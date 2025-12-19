@@ -3,7 +3,6 @@
          xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
          bootstrap="tests/bootstrap.php"
          colors="true"
-         verbose="true"
          stopOnFailure="false"
          executionOrder="random"
          failOnWarning="true"
@@ -20,13 +19,16 @@
         </testsuite>
     </testsuites>
 
-    <coverage>
+    <source>
         <include>
             <directory suffix=".php">src</directory>
         </include>
         <exclude>
             <directory>src/Framework</directory>
         </exclude>
+    </source>
+
+    <coverage>
         <report>
             <html outputDirectory="coverage/html"/>
             <clover outputFile="coverage/clover.xml"/>
