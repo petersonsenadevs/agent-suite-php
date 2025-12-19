@@ -47,13 +47,6 @@ class AgentExtension extends Extension
         $container->setParameter('agent.name', $config['name']);
         $container->setParameter('agent.system_prompt', $config['system_prompt']);
 
-        // Load services
-        $loader = new YamlFileLoader(
-            $container,
-            new FileLocator(__DIR__ . '/../Resources/config')
-        );
-        $loader->load('services.yaml');
-
         // Configure provider
         $this->configureProvider($container, $config);
 

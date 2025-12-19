@@ -50,7 +50,7 @@ class AgentServiceProvider extends ServiceProvider
         );
 
         // Register the provider
-        $this->app->singleton(ProviderInterface::class, function (Application $app) {
+        $this->app->singleton(ProviderInterface::class, function ($app) {
             return $this->createProvider($app);
         });
 
@@ -60,22 +60,22 @@ class AgentServiceProvider extends ServiceProvider
         });
 
         // Register memory interface
-        $this->app->singleton(MemoryInterface::class, function (Application $app) {
+        $this->app->singleton(MemoryInterface::class, function ($app) {
             return $this->createMemory($app);
         });
 
         // Register human loop handler
-        $this->app->singleton(HumanLoopInterface::class, function (Application $app) {
+        $this->app->singleton(HumanLoopInterface::class, function ($app) {
             return $this->createHumanLoop($app);
         });
 
         // Register agent config
-        $this->app->singleton(AgentConfig::class, function (Application $app) {
+        $this->app->singleton(AgentConfig::class, function ($app) {
             return $this->createAgentConfig($app);
         });
 
         // Register the main Agent
-        $this->app->singleton(Agent::class, function (Application $app) {
+        $this->app->singleton(Agent::class, function ($app) {
             return $this->createAgent($app);
         });
 
@@ -107,11 +107,11 @@ class AgentServiceProvider extends ServiceProvider
     /**
      * Creates the LLM provider.
      *
-     * @param Application $app The application
+     * @param mixed $app The application instance
      *
      * @return ProviderInterface
      */
-    protected function createProvider(Application $app): ProviderInterface
+    protected function createProvider($app): ProviderInterface
     {
         $config = $app['config']['agent'];
         $default = $config['default'] ?? 'openai';
@@ -123,11 +123,11 @@ class AgentServiceProvider extends ServiceProvider
     /**
      * Creates the memory backend.
      *
-     * @param Application $app The application
+     * @param mixed $app The application instance
      *
      * @return MemoryInterface
      */
-    protected function createMemory(Application $app): MemoryInterface
+    protected function createMemory($app): MemoryInterface
     {
         $config = $app['config']['agent']['memory'] ?? [];
         $driver = $config['driver'] ?? 'conversation';
@@ -146,11 +146,11 @@ class AgentServiceProvider extends ServiceProvider
     /**
      * Creates the human loop handler.
      *
-     * @param Application $app The application
+     * @param mixed $app The application instance
      *
      * @return HumanLoopInterface|null
      */
-    protected function createHumanLoop(Application $app): ?HumanLoopInterface
+    protected function createHumanLoop($app): ?HumanLoopInterface
     {
         $config = $app['config']['agent']['human_loop'] ?? [];
 
@@ -164,11 +164,11 @@ class AgentServiceProvider extends ServiceProvider
     /**
      * Creates the agent configuration.
      *
-     * @param Application $app The application
+     * @param mixed $app The application instance
      *
      * @return AgentConfig
      */
-    protected function createAgentConfig(Application $app): AgentConfig
+    protected function createAgentConfig($app): AgentConfig
     {
         $config = $app['config']['agent'];
 
@@ -208,11 +208,11 @@ class AgentServiceProvider extends ServiceProvider
     /**
      * Creates the main agent.
      *
-     * @param Application $app The application
+     * @param mixed $app The application instance
      *
      * @return Agent
      */
-    protected function createAgent(Application $app): Agent
+    protected function createAgent($app): Agent
     {
         $config = $app['config']['agent'];
         $builder = AgentBuilder::create();

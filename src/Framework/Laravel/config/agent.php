@@ -9,6 +9,8 @@ declare(strict_types=1);
  * You can publish this file using:
  *
  *   php artisan vendor:publish --tag=agent-config
+ *
+ * After publishing, you can use env() calls for sensitive values like API keys.
  */
 
 return [
@@ -26,7 +28,7 @@ return [
     |
     */
 
-    'default' => env('AGENT_PROVIDER', 'openai'),
+    'default' => 'openai',
 
     /*
     |--------------------------------------------------------------------------
@@ -37,7 +39,7 @@ return [
     |
     */
 
-    'name' => env('AGENT_NAME', 'AgentPHP'),
+    'name' => 'AgentPHP',
 
     /*
     |--------------------------------------------------------------------------
@@ -49,7 +51,7 @@ return [
     |
     */
 
-    'system_prompt' => env('AGENT_SYSTEM_PROMPT', 'You are a helpful assistant.'),
+    'system_prompt' => 'You are a helpful assistant.',
 
     /*
     |--------------------------------------------------------------------------
@@ -59,30 +61,33 @@ return [
     | Here you may configure the settings for each LLM provider. Add your
     | API keys and preferred models for each provider you plan to use.
     |
+    | After publishing this config, use env() for sensitive values:
+    |   'api_key' => env('OPENAI_API_KEY'),
+    |
     */
 
     'providers' => [
 
         'openai' => [
-            'api_key' => env('OPENAI_API_KEY'),
-            'model' => env('OPENAI_MODEL', 'gpt-4'),
-            'base_url' => env('OPENAI_BASE_URL'),
-            'organization' => env('OPENAI_ORGANIZATION'),
-            'timeout' => env('OPENAI_TIMEOUT', 30),
+            'api_key' => null, // Set via env('OPENAI_API_KEY') after publishing
+            'model' => 'gpt-4',
+            'base_url' => null,
+            'organization' => null,
+            'timeout' => 30,
         ],
 
         'anthropic' => [
-            'api_key' => env('ANTHROPIC_API_KEY'),
-            'model' => env('ANTHROPIC_MODEL', 'claude-3-sonnet-20240229'),
-            'base_url' => env('ANTHROPIC_BASE_URL'),
-            'timeout' => env('ANTHROPIC_TIMEOUT', 30),
+            'api_key' => null, // Set via env('ANTHROPIC_API_KEY') after publishing
+            'model' => 'claude-3-sonnet-20240229',
+            'base_url' => null,
+            'timeout' => 30,
         ],
 
         'google' => [
-            'api_key' => env('GOOGLE_API_KEY'),
-            'model' => env('GOOGLE_MODEL', 'gemini-pro'),
-            'base_url' => env('GOOGLE_BASE_URL'),
-            'timeout' => env('GOOGLE_TIMEOUT', 30),
+            'api_key' => null, // Set via env('GOOGLE_API_KEY') after publishing
+            'model' => 'gemini-pro',
+            'base_url' => null,
+            'timeout' => 30,
         ],
 
     ],
@@ -100,8 +105,8 @@ return [
     */
 
     'memory' => [
-        'driver' => env('AGENT_MEMORY_DRIVER', 'conversation'),
-        'max_tokens' => env('AGENT_MEMORY_MAX_TOKENS', 4000),
+        'driver' => 'conversation',
+        'max_tokens' => 4000,
     ],
 
     /*
@@ -113,11 +118,11 @@ return [
     |
     */
 
-    'max_iterations' => env('AGENT_MAX_ITERATIONS', 10),
-    'temperature' => env('AGENT_TEMPERATURE', 0.7),
-    'max_tokens' => env('AGENT_MAX_TOKENS'),
-    'timeout' => env('AGENT_TIMEOUT', 30),
-    'streaming' => env('AGENT_STREAMING', false),
+    'max_iterations' => 10,
+    'temperature' => 0.7,
+    'max_tokens' => null,
+    'timeout' => 30,
+    'streaming' => false,
 
     /*
     |--------------------------------------------------------------------------
@@ -129,9 +134,9 @@ return [
     */
 
     'human_loop' => [
-        'enabled' => env('AGENT_HUMAN_LOOP_ENABLED', false),
-        'timeout' => env('AGENT_HUMAN_LOOP_TIMEOUT', 300),
-        'auto_approve' => env('AGENT_HUMAN_LOOP_AUTO_APPROVE', false),
+        'enabled' => false,
+        'timeout' => 300,
+        'auto_approve' => false,
     ],
 
     /*
@@ -146,26 +151,26 @@ return [
     'middleware' => [
 
         'logging' => [
-            'enabled' => env('AGENT_LOGGING_ENABLED', false),
-            'level' => env('AGENT_LOGGING_LEVEL', 'debug'),
+            'enabled' => false,
+            'level' => 'debug',
         ],
 
         'retry' => [
-            'enabled' => env('AGENT_RETRY_ENABLED', true),
-            'max_retries' => env('AGENT_RETRY_MAX', 3),
-            'delay' => env('AGENT_RETRY_DELAY', 1000),
-            'multiplier' => env('AGENT_RETRY_MULTIPLIER', 2.0),
+            'enabled' => true,
+            'max_retries' => 3,
+            'delay' => 1000,
+            'multiplier' => 2.0,
         ],
 
         'rate_limit' => [
-            'enabled' => env('AGENT_RATE_LIMIT_ENABLED', false),
-            'max_requests' => env('AGENT_RATE_LIMIT_MAX', 60),
-            'window' => env('AGENT_RATE_LIMIT_WINDOW', 60),
+            'enabled' => false,
+            'max_requests' => 60,
+            'window' => 60,
         ],
 
         'cache' => [
-            'enabled' => env('AGENT_CACHE_ENABLED', false),
-            'ttl' => env('AGENT_CACHE_TTL', 3600),
+            'enabled' => false,
+            'ttl' => 3600,
         ],
 
     ],
