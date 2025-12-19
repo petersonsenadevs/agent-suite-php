@@ -1,0 +1,69 @@
+# AgentPHP Services Configuration
+#
+# This file defines the default service configuration for AgentPHP.
+# Most services are configured dynamically by the AgentExtension.
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        public: false
+
+    # Middleware services (can be overridden)
+    AgentPHP\Middleware\Pipeline:
+        public: true
+
+    AgentPHP\Middleware\LoggingMiddleware:
+        arguments:
+            $logger: '@logger'
+            $level: 'debug'
+        public: true
+
+    AgentPHP\Middleware\RetryMiddleware:
+        arguments:
+            $maxRetries: 3
+            $delayMs: 1000
+            $multiplier: 2.0
+        public: true
+
+    AgentPHP\Middleware\RateLimitMiddleware:
+        arguments:
+            $maxRequests: 60
+            $windowSeconds: 60
+        public: true
+
+    AgentPHP\Middleware\CacheMiddleware:
+        arguments:
+            $cache: null
+            $ttl: 3600
+        public: true
+
+    AgentPHP\Middleware\TimeoutMiddleware:
+        arguments:
+            $timeoutSeconds: 30
+        public: true
+
+    # Tool services
+    AgentPHP\Tools\ToolValidator:
+        public: true
+
+    AgentPHP\Tools\ToolExecutor:
+        arguments:
+            $registry: '@AgentPHP\Tools\ToolRegistry'
+            $validator: '@AgentPHP\Tools\ToolValidator'
+            $humanLoop: null
+        public: true
+
+    # Streaming services
+    AgentPHP\Streaming\ChunkProcessor:
+        public: true
+
+    AgentPHP\Streaming\SSEEmitter:
+        public: true
+
+    # Human loop services
+    AgentPHP\HumanLoop\InMemoryApprovalStore:
+        public: true
+
+    AgentPHP\HumanLoop\TimeoutHandler:
+        public: true
