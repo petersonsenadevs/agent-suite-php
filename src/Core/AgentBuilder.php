@@ -1,0 +1,698 @@
+<?php
+
+declare(strict_types=1);
+
+namespace AgentPHP\Core;
+
+use AgentPHP\Contracts\HumanLoopInterface;
+use AgentPHP\Contracts\MemoryInterface;
+use AgentPHP\Contracts\MiddlewareInterface;
+use AgentPHP\Contracts\ProviderInterface;
+use AgentPHP\Contracts\ToolInterface;
+use AgentPHP\Exceptions\ValidationException;
+use AgentPHP\HumanLoop\ApprovalHandler;
+use AgentPHP\Memory\ConversationMemory;
+use AgentPHP\Memory\SlidingWindowMemory;
+use AgentPHP\Middleware\CacheMiddleware;
+use AgentPHP\Middleware\LoggingMiddleware;
+use AgentPHP\Middleware\Pipeline;
+use AgentPHP\Middleware\RateLimitMiddleware;
+use AgentPHP\Middleware\RetryMiddleware;
+use AgentPHP\Middleware\TimeoutMiddleware;
+use AgentPHP\Providers\AnthropicProvider;
+use AgentPHP\Providers\GoogleProvider;
+use AgentPHP\Providers\OpenAIProvider;
+use AgentPHP\Providers\ProviderConfig;
+use AgentPHP\Providers\ProviderFactory;
+use AgentPHP\Tools\ToolRegistry;
+use Psr\Cache\CacheItemPoolInterface;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Fluent builder for creating Agent instances.
+ *
+ * Provides an intuitive API for configuring all aspects of an agent
+ * including provider, tools, middleware, memory, and more.
+ *
+ * @package AgentPHP\Core
+ */
+class AgentBuilder
+{
+    /**
+     * @var ProviderInterface|null The provider
+     */
+    private ?ProviderInterface $provider = null;
+
+    /**
+     * @var ToolInterface[] Tools to register
+     */
+    private array $tools = [];
+
+    /**
+     * @var MiddlewareInterface[] Middlewares to add
+     */
+    private array $middlewares = [];
+
+    /**
+     * @var MemoryInterface|null The memory backend
+     */
+    private ?MemoryInterface $memory = null;
+
+    /**
+     * @var HumanLoopInterface|null The human loop handler
+     */
+    private ?HumanLoopInterface $humanLoop = null;
+
+    /**
+     * @var AgentConfig The configuration
+     */
+    private AgentConfig $config;
+
+    /**
+     * Creates a new AgentBuilder instance.
+     */
+    public function __construct()
+    {
+        $this->config = new AgentConfig();
+    }
+
+    /**
+     * Creates a new builder instance.
+     *
+     * @return self
+     */
+    public static function create(): self
+    {
+        return new self();
+    }
+
+    /**
+     * Sets the provider using a provider name and config.
+     *
+     * @param string $provider The provider name (openai, anthropic, google)
+     * @param array  $config   The provider configuration
+     *
+     * @return self
+     */
+    public function withProvider(string $provider, array $config): self
+    {
+        $this->provider = ProviderFactory::create($provider, $config);
+
+        return $this;
+    }
+
+    /**
+     * Sets an OpenAI provider.
+     *
+     * @param string      $apiKey  The API key
+     * @param string      $model   The model name
+     * @param string|null $baseUrl Optional base URL
+     *
+     * @return self
+     */
+    public function withOpenAI(
+        string $apiKey,
+        string $model = 'gpt-4',
+        ?string $baseUrl = null
+    ): self {
+        $config = new ProviderConfig([
+            'api_key' => $apiKey,
+            'model' => $model,
+            'base_url' => $baseUrl,
+        ]);
+
+        $this->provider = new OpenAIProvider($config);
+
+        return $this;
+    }
+
+    /**
+     * Sets an Anthropic provider.
+     *
+     * @param string      $apiKey  The API key
+     * @param string      $model   The model name
+     * @param string|null $baseUrl Optional base URL
+     *
+     * @return self
+     */
+    public function withAnthropic(
+        string $apiKey,
+        string $model = 'claude-3-sonnet-20240229',
+        ?string $baseUrl = null
+    ): self {
+        $config = new ProviderConfig([
+            'api_key' => $apiKey,
+            'model' => $model,
+            'base_url' => $baseUrl,
+        ]);
+
+        $this->provider = new AnthropicProvider($config);
+
+        return $this;
+    }
+
+    /**
+     * Sets a Google provider.
+     *
+     * @param string      $apiKey  The API key
+     * @param string      $model   The model name
+     * @param string|null $baseUrl Optional base URL
+     *
+     * @return self
+     */
+    public function withGoogle(
+        string $apiKey,
+        string $model = 'gemini-pro',
+        ?string $baseUrl = null
+    ): self {
+        $config = new ProviderConfig([
+            'api_key' => $apiKey,
+            'model' => $model,
+            'base_url' => $baseUrl,
+        ]);
+
+        $this->provider = new GoogleProvider($config);
+
+        return $this;
+    }
+
+    /**
+     * Sets a custom provider instance.
+     *
+     * @param ProviderInterface $provider The provider
+     *
+     * @return self
+     */
+    public function withCustomProvider(ProviderInterface $provider): self
+    {
+        $this->provider = $provider;
+
+        return $this;
+    }
+
+    /**
+     * Adds a tool.
+     *
+     * @param ToolInterface $tool The tool
+     *
+     * @return self
+     */
+    public function withTool(ToolInterface $tool): self
+    {
+        $this->tools[] = $tool;
+
+        return $this;
+    }
+
+    /**
+     * Adds multiple tools.
+     *
+     * @param ToolInterface[] $tools The tools
+     *
+     * @return self
+     */
+    public function withTools(array $tools): self
+    {
+        foreach ($tools as $tool) {
+            $this->withTool($tool);
+        }
+
+        return $this;
+    }
+
+    /**
+     * Adds a middleware.
+     *
+     * @param MiddlewareInterface $middleware The middleware
+     *
+     * @return self
+     */
+    public function withMiddleware(MiddlewareInterface $middleware): self
+    {
+        $this->middlewares[] = $middleware;
+
+        return $this;
+    }
+
+    /**
+     * Adds multiple middlewares.
+     *
+     * @param MiddlewareInterface[] $middlewares The middlewares
+     *
+     * @return self
+     */
+    public function withMiddlewares(array $middlewares): self
+    {
+        foreach ($middlewares as $middleware) {
+            $this->withMiddleware($middleware);
+        }
+
+        return $this;
+    }
+
+    /**
+     * Adds logging middleware.
+     *
+     * @param LoggerInterface $logger The logger
+     * @param string          $level  The log level
+     *
+     * @return self
+     */
+    public function withLogging(LoggerInterface $logger, string $level = 'debug'): self
+    {
+        $this->middlewares[] = new LoggingMiddleware($logger, $level);
+
+        return $this;
+    }
+
+    /**
+     * Adds retry middleware.
+     *
+     * @param int   $maxRetries Maximum retry attempts
+     * @param int   $delayMs    Initial delay in milliseconds
+     * @param float $multiplier Backoff multiplier
+     *
+     * @return self
+     */
+    public function withRetry(
+        int $maxRetries = 3,
+        int $delayMs = 1000,
+        float $multiplier = 2.0
+    ): self {
+        $this->middlewares[] = new RetryMiddleware($maxRetries, $delayMs, $multiplier);
+
+        return $this;
+    }
+
+    /**
+     * Adds rate limit middleware.
+     *
+     * @param int   $maxRequests Maximum requests per window
+     * @param int   $windowSecs  Window size in seconds
+     * @param array $storage     Optional storage backend
+     *
+     * @return self
+     */
+    public function withRateLimit(
+        int $maxRequests,
+        int $windowSecs,
+        array $storage = []
+    ): self {
+        $this->middlewares[] = new RateLimitMiddleware($maxRequests, $windowSecs, $storage);
+
+        return $this;
+    }
+
+    /**
+     * Adds cache middleware.
+     *
+     * @param CacheItemPoolInterface|null $cache The cache backend
+     * @param int                         $ttl   Cache TTL in seconds
+     *
+     * @return self
+     */
+    public function withCache(?CacheItemPoolInterface $cache = null, int $ttl = 3600): self
+    {
+        $this->middlewares[] = new CacheMiddleware($cache, $ttl);
+
+        return $this;
+    }
+
+    /**
+     * Adds timeout middleware.
+     *
+     * @param int $timeoutSecs Timeout in seconds
+     *
+     * @return self
+     */
+    public function withTimeout(int $timeoutSecs): self
+    {
+        $this->middlewares[] = new TimeoutMiddleware($timeoutSecs);
+
+        return $this;
+    }
+
+    /**
+     * Sets the memory backend.
+     *
+     * @param MemoryInterface $memory The memory backend
+     *
+     * @return self
+     */
+    public function withMemory(MemoryInterface $memory): self
+    {
+        $this->memory = $memory;
+
+        return $this;
+    }
+
+    /**
+     * Sets conversation memory.
+     *
+     * @return self
+     */
+    public function withConversationMemory(): self
+    {
+        $this->memory = new ConversationMemory();
+
+        return $this;
+    }
+
+    /**
+     * Sets sliding window memory.
+     *
+     * @param int $maxTokens Maximum tokens to keep
+     *
+     * @return self
+     */
+    public function withSlidingWindowMemory(int $maxTokens = 4000): self
+    {
+        $this->memory = new SlidingWindowMemory($maxTokens);
+        $this->config->setMaxContextTokens($maxTokens);
+
+        return $this;
+    }
+
+    /**
+     * Sets the human-in-the-loop handler.
+     *
+     * @param HumanLoopInterface $handler The handler
+     *
+     * @return self
+     */
+    public function withHumanApproval(HumanLoopInterface $handler): self
+    {
+        $this->humanLoop = $handler;
+
+        return $this;
+    }
+
+    /**
+     * Sets auto-approval for all tools.
+     *
+     * @return self
+     */
+    public function withAutoApproval(): self
+    {
+        $this->humanLoop = ApprovalHandler::autoApprove();
+
+        return $this;
+    }
+
+    /**
+     * Sets the system prompt.
+     *
+     * @param string $prompt The system prompt
+     *
+     * @return self
+     */
+    public function withSystemPrompt(string $prompt): self
+    {
+        $this->config->setSystemPrompt($prompt);
+
+        return $this;
+    }
+
+    /**
+     * Sets the agent name.
+     *
+     * @param string $name The agent name
+     *
+     * @return self
+     */
+    public function withName(string $name): self
+    {
+        $this->config->setName($name);
+
+        return $this;
+    }
+
+    /**
+     * Sets the temperature.
+     *
+     * @param float $temperature The temperature (0.0 - 2.0)
+     *
+     * @return self
+     */
+    public function withTemperature(float $temperature): self
+    {
+        $this->config->setTemperature($temperature);
+
+        return $this;
+    }
+
+    /**
+     * Sets the max tokens.
+     *
+     * @param int $maxTokens Maximum tokens for response
+     *
+     * @return self
+     */
+    public function withMaxTokens(int $maxTokens): self
+    {
+        $this->config->setMaxTokens($maxTokens);
+
+        return $this;
+    }
+
+    /**
+     * Sets the maximum iterations for tool loops.
+     *
+     * @param int $max Maximum iterations
+     *
+     * @return self
+     */
+    public function withMaxIterations(int $max): self
+    {
+        $this->config->setMaxIterations($max);
+
+        return $this;
+    }
+
+    /**
+     * Enables streaming mode.
+     *
+     * @param bool $enabled Whether to enable
+     *
+     * @return self
+     */
+    public function withStreaming(bool $enabled = true): self
+    {
+        $this->config->setStreaming($enabled);
+
+        return $this;
+    }
+
+    /**
+     * Disables tool argument validation.
+     *
+     * @return self
+     */
+    public function withoutToolValidation(): self
+    {
+        $this->config->setValidateToolArguments(false);
+
+        return $this;
+    }
+
+    /**
+     * Skips human approval requirements.
+     *
+     * @return self
+     */
+    public function skipApproval(): self
+    {
+        $this->config->setSkipApproval(true);
+
+        return $this;
+    }
+
+    /**
+     * Disables auto tool execution.
+     *
+     * @return self
+     */
+    public function withoutAutoToolExecution(): self
+    {
+        $this->config->setAutoExecuteTools(false);
+
+        return $this;
+    }
+
+    /**
+     * Sets throw on error.
+     *
+     * @param bool $throw Whether to throw
+     *
+     * @return self
+     */
+    public function throwOnError(bool $throw = true): self
+    {
+        $this->config->setThrowOnError($throw);
+
+        return $this;
+    }
+
+    /**
+     * Adds a provider option.
+     *
+     * @param string $key   The option key
+     * @param mixed  $value The option value
+     *
+     * @return self
+     */
+    public function withOption(string $key, $value): self
+    {
+        $this->config->addProviderOption($key, $value);
+
+        return $this;
+    }
+
+    /**
+     * Sets multiple provider options.
+     *
+     * @param array $options The options
+     *
+     * @return self
+     */
+    public function withOptions(array $options): self
+    {
+        foreach ($options as $key => $value) {
+            $this->withOption($key, $value);
+        }
+
+        return $this;
+    }
+
+    /**
+     * Adds metadata.
+     *
+     * @param string $key   The key
+     * @param mixed  $value The value
+     *
+     * @return self
+     */
+    public function withMetadata(string $key, $value): self
+    {
+        $this->config->addMetadata($key, $value);
+
+        return $this;
+    }
+
+    /**
+     * Sets the configuration.
+     *
+     * @param AgentConfig $config The configuration
+     *
+     * @return self
+     */
+    public function withConfig(AgentConfig $config): self
+    {
+        $this->config = $config;
+
+        return $this;
+    }
+
+    /**
+     * Builds the agent.
+     *
+     * @return Agent
+     *
+     * @throws ValidationException If configuration is invalid
+     */
+    public function build(): Agent
+    {
+        $this->validate();
+
+        // Build tool registry
+        $toolRegistry = new ToolRegistry();
+        foreach ($this->tools as $tool) {
+            $toolRegistry->register($tool);
+        }
+
+        // Build pipeline
+        $pipeline = new Pipeline($this->middlewares);
+
+        // Build memory
+        $memory = $this->memory ?? new ConversationMemory();
+
+        return new Agent(
+            $this->provider,
+            $toolRegistry,
+            $memory,
+            $pipeline,
+            $this->config,
+            $this->humanLoop
+        );
+    }
+
+    /**
+     * Validates the builder state.
+     *
+     * @return void
+     *
+     * @throws ValidationException If invalid
+     */
+    private function validate(): void
+    {
+        $errors = [];
+
+        if ($this->provider === null) {
+            $errors[] = 'Provider is required. Use withOpenAI(), withAnthropic(), withGoogle(), or withProvider()';
+        }
+
+        if (!empty($errors)) {
+            throw ValidationException::withErrors($errors);
+        }
+
+        $this->config->validate();
+    }
+
+    /**
+     * Gets the current configuration.
+     *
+     * @return AgentConfig
+     */
+    public function getConfig(): AgentConfig
+    {
+        return $this->config;
+    }
+
+    /**
+     * Gets the tools.
+     *
+     * @return ToolInterface[]
+     */
+    public function getTools(): array
+    {
+        return $this->tools;
+    }
+
+    /**
+     * Gets the middlewares.
+     *
+     * @return MiddlewareInterface[]
+     */
+    public function getMiddlewares(): array
+    {
+        return $this->middlewares;
+    }
+
+    /**
+     * Creates a clone of this builder.
+     *
+     * @return self
+     */
+    public function copy(): self
+    {
+        $copy = new self();
+        $copy->provider = $this->provider;
+        $copy->tools = $this->tools;
+        $copy->middlewares = $this->middlewares;
+        $copy->memory = $this->memory;
+        $copy->humanLoop = $this->humanLoop;
+        $copy->config = clone $this->config;
+
+        return $copy;
+    }
+}
