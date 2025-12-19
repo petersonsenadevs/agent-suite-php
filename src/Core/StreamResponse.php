@@ -168,6 +168,11 @@ class StreamResponse implements StreamInterface
             }
 
             yield $chunk;
+
+            // Stop iteration on done/final chunks
+            if ($chunk->isDone()) {
+                break;
+            }
         }
 
         // Build final response after consuming all chunks

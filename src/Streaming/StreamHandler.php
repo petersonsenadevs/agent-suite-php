@@ -169,7 +169,22 @@ class StreamHandler
     public function handleString(string $data): StreamResponse
     {
         $generator = $this->processStringData($data);
-        return new StreamResponse($generator);
+        $response = new StreamResponse($generator);
+
+        // Register callbacks on the response
+        foreach ($this->onChunkCallbacks as $callback) {
+            $response->onChunk($callback);
+        }
+
+        foreach ($this->onCompleteCallbacks as $callback) {
+            $response->onComplete($callback);
+        }
+
+        foreach ($this->onErrorCallbacks as $callback) {
+            $response->onError($callback);
+        }
+
+        return $response;
     }
 
     /**
@@ -182,7 +197,22 @@ class StreamHandler
     public function handleLines(iterable $lines): StreamResponse
     {
         $generator = $this->processLines($lines);
-        return new StreamResponse($generator);
+        $response = new StreamResponse($generator);
+
+        // Register callbacks on the response
+        foreach ($this->onChunkCallbacks as $callback) {
+            $response->onChunk($callback);
+        }
+
+        foreach ($this->onCompleteCallbacks as $callback) {
+            $response->onComplete($callback);
+        }
+
+        foreach ($this->onErrorCallbacks as $callback) {
+            $response->onError($callback);
+        }
+
+        return $response;
     }
 
     /**
