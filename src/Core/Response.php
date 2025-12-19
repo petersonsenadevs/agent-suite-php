@@ -264,6 +264,25 @@ class Response implements JsonSerializable
     }
 
     /**
+     * Creates a copy with usage statistics.
+     *
+     * @param Usage $usage The usage statistics
+     *
+     * @return self
+     */
+    public function withUsage(Usage $usage): self
+    {
+        return new self(
+            $this->message,
+            $usage,
+            $this->toolCalls,
+            $this->finishReason,
+            $this->model,
+            $this->metadata
+        );
+    }
+
+    /**
      * Creates a copy with additional metadata.
      *
      * @param Metadata|array $metadata The metadata to add

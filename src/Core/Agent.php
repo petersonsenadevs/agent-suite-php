@@ -135,17 +135,15 @@ class Agent
         $this->fireCallback('before_chat', $input, $options);
 
         try {
-            // Add user message
+            // Add user message (conversation.addMessage adds to memory internally)
             $userMessage = Message::user($input);
             $this->memory->add($userMessage);
-            $this->conversation->addMessage($userMessage);
 
             // Get response from provider (with tool loop)
             $response = $this->executeWithToolLoop($options);
 
             // Add final response to memory
             $this->memory->add($response->getMessage());
-            $this->conversation->addResponse($response);
 
             $this->fireCallback('after_chat', $input, $response);
 
@@ -257,7 +255,7 @@ class Agent
         }
 
         // Create request
-        $request = Request::create($this->memory->getMessages(), $chatOptions);
+        $request = Request::chat($this->memory->getMessages(), $chatOptions);
 
         // If pipeline has middlewares, process through pipeline
         if (!$this->pipeline->isEmpty()) {

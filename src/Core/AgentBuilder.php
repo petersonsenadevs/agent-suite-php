@@ -287,18 +287,18 @@ class AgentBuilder
     /**
      * Adds rate limit middleware.
      *
-     * @param int   $maxRequests Maximum requests per window
-     * @param int   $windowSecs  Window size in seconds
-     * @param array $storage     Optional storage backend
+     * @param int  $maxRequests Maximum requests per window
+     * @param int  $windowSecs  Window size in seconds
+     * @param bool $waitOnLimit Whether to wait when rate limited
      *
      * @return self
      */
     public function withRateLimit(
         int $maxRequests,
         int $windowSecs,
-        array $storage = []
+        bool $waitOnLimit = false
     ): self {
-        $this->middlewares[] = new RateLimitMiddleware($maxRequests, $windowSecs, $storage);
+        $this->middlewares[] = new RateLimitMiddleware($maxRequests, $windowSecs, $waitOnLimit);
 
         return $this;
     }
