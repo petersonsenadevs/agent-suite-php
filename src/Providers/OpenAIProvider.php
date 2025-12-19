@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace AgentPHP\Providers;
 
+use AgentPHP\Contracts\StreamInterface;
 use AgentPHP\Core\Message;
 use AgentPHP\Core\Metadata;
 use AgentPHP\Core\Response;
 use AgentPHP\Core\Usage;
+use AgentPHP\Streaming\StreamHandler;
 use AgentPHP\Tools\ToolCall;
 
 /**
@@ -125,6 +127,26 @@ class OpenAIProvider extends AbstractProvider
         }
 
         return $payload;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function chatStream(array $messages, array $options = []): StreamInterface
+    {
+        $formattedMessages = $this->formatMessages($messages);
+        $payload = $this->formatRequest($formattedMessages, $options);
+
+        // Enable streaming
+        $payload['stream'] = true;
+
+        // Enable stream options for usage data
+        $payload['stream_options'] = ['include_usage' => true];
+
+        $response = $this->sendStreamingRequest($payload);
+        $streamHandler = StreamHandler::forProvider(StreamHandler::PROVIDER_OPENAI);
+
+        return $streamHandler->handle($response->getBody());
     }
 
     /**

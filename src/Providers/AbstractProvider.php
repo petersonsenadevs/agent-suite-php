@@ -129,6 +129,100 @@ abstract class AbstractProvider implements ProviderInterface
     }
 
     /**
+     * Sends a streaming request to the provider API.
+     *
+     * @param array  $payload  The request payload
+     * @param string $endpoint Optional custom endpoint
+     *
+     * @return \Psr\Http\Message\ResponseInterface The streaming response
+     *
+     * @throws ProviderException
+     * @throws RateLimitException
+     */
+    protected function sendStreamingRequest(array $payload, ?string $endpoint = null): ResponseInterface
+    {
+        try {
+            $response = $this->httpClient->request('POST', $endpoint ?? $this->getEndpoint(), [
+                'headers' => $this->getHeaders(),
+                'json' => $payload,
+                'stream' => true,
+                'timeout' => $this->config->getTimeout(),
+            ]);
+
+            $statusCode = $response->getStatusCode();
+
+            // Handle errors
+            if ($statusCode === 429) {
+                $retryAfter = $this->parseRetryAfter($response);
+                throw RateLimitException::providerLimit($this->getName(), $retryAfter);
+            }
+
+            if ($statusCode === 401 || $statusCode === 403) {
+                throw ProviderException::authenticationFailed($this->getName());
+            }
+
+            if ($statusCode >= 400) {
+                $body = (string) $response->getBody();
+                $data = json_decode($body, true) ?? [];
+                $errorMessage = $this->extractErrorMessage($data);
+                throw new ProviderException(
+                    $errorMessage,
+                    ProviderException::CODE_PROVIDER,
+                    null,
+                    ['response' => $data],
+                    $this->getName(),
+                    $statusCode
+                );
+            }
+
+            return $response;
+        } catch (ConnectException $e) {
+            throw ProviderException::connectionFailed(
+                $this->getName(),
+                $e->getMessage(),
+                $e
+            );
+        } catch (RequestException $e) {
+            if ($e->hasResponse()) {
+                $response = $e->getResponse();
+                $statusCode = $response->getStatusCode();
+
+                if ($statusCode === 429) {
+                    $retryAfter = $this->parseRetryAfter($response);
+                    throw RateLimitException::providerLimit($this->getName(), $retryAfter);
+                }
+
+                $body = (string) $response->getBody();
+                $data = json_decode($body, true) ?? [];
+                throw new ProviderException(
+                    $this->extractErrorMessage($data),
+                    ProviderException::CODE_PROVIDER,
+                    $e,
+                    ['response' => $data],
+                    $this->getName(),
+                    $statusCode
+                );
+            }
+
+            throw ProviderException::connectionFailed(
+                $this->getName(),
+                $e->getMessage(),
+                $e
+            );
+        }
+    }
+
+    /**
+     * Checks if the provider supports streaming.
+     *
+     * @return bool
+     */
+    public function supportsStreaming(): bool
+    {
+        return true;
+    }
+
+    /**
      * {@inheritdoc}
      */
     public function supportsTools(): bool

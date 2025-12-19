@@ -25,8 +25,8 @@ use AgentPHP\Providers\OpenAIProvider;
 use AgentPHP\Providers\ProviderConfig;
 use AgentPHP\Providers\ProviderFactory;
 use AgentPHP\Tools\ToolRegistry;
-use Psr\Cache\CacheItemPoolInterface;
 use Psr\Log\LoggerInterface;
+use Psr\SimpleCache\CacheInterface;
 
 /**
  * Fluent builder for creating Agent instances.
@@ -115,11 +115,11 @@ class AgentBuilder
         string $model = 'gpt-4',
         ?string $baseUrl = null
     ): self {
-        $config = new ProviderConfig([
-            'api_key' => $apiKey,
-            'model' => $model,
-            'base_url' => $baseUrl,
-        ]);
+        $config = ProviderConfig::forOpenAI($apiKey, $model);
+
+        if ($baseUrl !== null) {
+            $config = $config->withBaseUrl($baseUrl);
+        }
 
         $this->provider = new OpenAIProvider($config);
 
@@ -140,11 +140,11 @@ class AgentBuilder
         string $model = 'claude-3-sonnet-20240229',
         ?string $baseUrl = null
     ): self {
-        $config = new ProviderConfig([
-            'api_key' => $apiKey,
-            'model' => $model,
-            'base_url' => $baseUrl,
-        ]);
+        $config = ProviderConfig::forAnthropic($apiKey, $model);
+
+        if ($baseUrl !== null) {
+            $config = $config->withBaseUrl($baseUrl);
+        }
 
         $this->provider = new AnthropicProvider($config);
 
@@ -165,11 +165,11 @@ class AgentBuilder
         string $model = 'gemini-pro',
         ?string $baseUrl = null
     ): self {
-        $config = new ProviderConfig([
-            'api_key' => $apiKey,
-            'model' => $model,
-            'base_url' => $baseUrl,
-        ]);
+        $config = ProviderConfig::forGoogle($apiKey, $model);
+
+        if ($baseUrl !== null) {
+            $config = $config->withBaseUrl($baseUrl);
+        }
 
         $this->provider = new GoogleProvider($config);
 
@@ -306,12 +306,12 @@ class AgentBuilder
     /**
      * Adds cache middleware.
      *
-     * @param CacheItemPoolInterface|null $cache The cache backend
-     * @param int                         $ttl   Cache TTL in seconds
+     * @param CacheInterface|null $cache The PSR-16 cache backend
+     * @param int                 $ttl   Cache TTL in seconds
      *
      * @return self
      */
-    public function withCache(?CacheItemPoolInterface $cache = null, int $ttl = 3600): self
+    public function withCache(?CacheInterface $cache = null, int $ttl = 3600): self
     {
         $this->middlewares[] = new CacheMiddleware($cache, $ttl);
 

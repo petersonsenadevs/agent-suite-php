@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace AgentPHP\Providers;
 
+use AgentPHP\Contracts\StreamInterface;
 use AgentPHP\Core\Message;
 use AgentPHP\Core\Metadata;
 use AgentPHP\Core\Response;
 use AgentPHP\Core\Usage;
+use AgentPHP\Streaming\StreamHandler;
 use AgentPHP\Tools\ToolCall;
 
 /**
@@ -123,6 +125,23 @@ class AnthropicProvider extends AbstractProvider
         }
 
         return $payload;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function chatStream(array $messages, array $options = []): StreamInterface
+    {
+        $formattedMessages = $this->formatMessages($messages);
+        $payload = $this->formatRequest($formattedMessages, $options);
+
+        // Enable streaming
+        $payload['stream'] = true;
+
+        $response = $this->sendStreamingRequest($payload);
+        $streamHandler = StreamHandler::forProvider(StreamHandler::PROVIDER_ANTHROPIC);
+
+        return $streamHandler->handle($response->getBody());
     }
 
     /**

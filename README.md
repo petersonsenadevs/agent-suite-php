@@ -298,9 +298,10 @@ $response = Agent::chat('Hello!');
 echo $response->getContent();
 
 // With streaming
-Agent::stream('Tell me a story', function ($chunk) {
-    echo $chunk;
-});
+$stream = Agent::chatStream('Tell me a story');
+foreach ($stream->getChunks() as $chunk) {
+    echo $chunk->getContent();
+}
 
 // Get conversation history
 $history = Agent::getHistory();
@@ -373,26 +374,38 @@ public function boot(ToolRegistry $registry)
 ### Laravel Streaming Response
 
 ```php
+use AgentPHP\Core\Agent;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-public function stream(Request $request)
+public function stream(Request $request): StreamedResponse
 {
     $message = $request->input('message');
 
     return new StreamedResponse(function () use ($message) {
         $agent = app(Agent::class);
+        $stream = $agent->chatStream($message);
 
-        $agent->stream($message, function ($chunk) {
-            echo "data: " . json_encode(['content' => $chunk]) . "\n\n";
-            ob_flush();
-            flush();
-        });
+        foreach ($stream->getChunks() as $chunk) {
+            if ($chunk->hasContent()) {
+                echo "data: " . json_encode(['content' => $chunk->getContent()]) . "\n\n";
+                ob_flush();
+                flush();
+            }
+
+            if ($chunk->isDone()) {
+                break;
+            }
+        }
 
         echo "data: [DONE]\n\n";
+        ob_flush();
+        flush();
     }, 200, [
         'Content-Type' => 'text/event-stream',
         'Cache-Control' => 'no-cache',
         'Connection' => 'keep-alive',
+        'X-Accel-Buffering' => 'no',
     ]);
 }
 ```
@@ -510,6 +523,8 @@ class ChatController extends AbstractController
 ### Symfony Streaming Response
 
 ```php
+use AgentPHP\Core\Agent;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 public function stream(Request $request): StreamedResponse
@@ -517,16 +532,27 @@ public function stream(Request $request): StreamedResponse
     $message = $request->request->get('message');
 
     return new StreamedResponse(function () use ($message) {
-        $this->agent->stream($message, function ($chunk) {
-            echo "data: " . json_encode(['content' => $chunk]) . "\n\n";
-            ob_flush();
-            flush();
-        });
+        $stream = $this->agent->chatStream($message);
+
+        foreach ($stream->getChunks() as $chunk) {
+            if ($chunk->hasContent()) {
+                echo "data: " . json_encode(['content' => $chunk->getContent()]) . "\n\n";
+                ob_flush();
+                flush();
+            }
+
+            if ($chunk->isDone()) {
+                break;
+            }
+        }
 
         echo "data: [DONE]\n\n";
+        ob_flush();
+        flush();
     }, 200, [
         'Content-Type' => 'text/event-stream',
         'Cache-Control' => 'no-cache',
+        'Connection' => 'keep-alive',
         'X-Accel-Buffering' => 'no',
     ]);
 }
@@ -781,23 +807,16 @@ Tools allow your agent to perform actions and access external data.
 
 ### Creating a Tool
 
+Extend `AbstractTool` and implement the `handle()` method:
+
 ```php
 use AgentPHP\Tools\AbstractTool;
 use AgentPHP\Tools\ToolSchemaBuilder;
-use AgentPHP\Tools\ToolCall;
-use AgentPHP\Tools\ToolResult;
 
 class WeatherTool extends AbstractTool
 {
-    public function getName(): string
-    {
-        return 'get_weather';
-    }
-
-    public function getDescription(): string
-    {
-        return 'Get the current weather for a location';
-    }
+    protected string $name = 'get_weather';
+    protected string $description = 'Get the current weather for a location';
 
     public function getParameters(): array
     {
@@ -807,24 +826,25 @@ class WeatherTool extends AbstractTool
             ->build();
     }
 
-    public function execute(ToolCall $call): ToolResult
+    /**
+     * Handle the tool execution.
+     *
+     * @param array $arguments The validated arguments from the LLM
+     * @return mixed The result (will be wrapped in ToolResult automatically)
+     */
+    protected function handle(array $arguments)
     {
-        $location = $call->getArgument('location');
-        $unit = $call->getArgument('unit', 'celsius');
+        $location = $arguments['location'];
+        $unit = $arguments['unit'] ?? 'celsius';
 
         // Call weather API
         $weather = $this->fetchWeather($location, $unit);
 
-        return ToolResult::success($call, [
+        return [
             'temperature' => $weather['temp'],
             'condition' => $weather['condition'],
             'humidity' => $weather['humidity'],
-        ]);
-    }
-
-    public function requiresApproval(): bool
-    {
-        return false; // No approval needed for read-only operations
+        ];
     }
 
     private function fetchWeather(string $location, string $unit): array
@@ -838,6 +858,12 @@ class WeatherTool extends AbstractTool
     }
 }
 ```
+
+The `AbstractTool` base class:
+- Provides `execute(array $arguments): ToolResult` which wraps your `handle()` result
+- Automatically converts your return value to a `ToolResult::success()`
+- Catches exceptions and converts them to `ToolResult::failure()`
+- Sets `requiresApproval()` to `false` by default (override if needed)
 
 ### Registering Tools
 
@@ -898,18 +924,14 @@ $schema = ToolSchemaBuilder::create()
 
 ### Tool with Approval Required
 
+For sensitive operations, set `$requiresApproval = true`:
+
 ```php
 class DeleteUserTool extends AbstractTool
 {
-    public function getName(): string
-    {
-        return 'delete_user';
-    }
-
-    public function getDescription(): string
-    {
-        return 'Permanently delete a user account';
-    }
+    protected string $name = 'delete_user';
+    protected string $description = 'Permanently delete a user account';
+    protected bool $requiresApproval = true; // Requires human approval
 
     public function getParameters(): array
     {
@@ -919,22 +941,17 @@ class DeleteUserTool extends AbstractTool
             ->build();
     }
 
-    public function execute(ToolCall $call): ToolResult
+    protected function handle(array $arguments)
     {
-        $userId = $call->getArgument('user_id');
+        $userId = $arguments['user_id'];
 
         // Delete user logic
         $this->userService->delete($userId);
 
-        return ToolResult::success($call, [
+        return [
             'deleted' => true,
             'user_id' => $userId,
-        ]);
-    }
-
-    public function requiresApproval(): bool
-    {
-        return true; // Requires human approval
+        ];
     }
 }
 ```
@@ -1011,56 +1028,107 @@ if ($result->isSuccess()) {
 
 ## Streaming
 
-Streaming allows you to receive tokens in real-time as they are generated.
+Streaming allows you to receive tokens in real-time as they are generated. All providers (OpenAI, Anthropic, Google) support streaming.
 
-### Basic Streaming
+### Basic Streaming (Terminal)
 
 ```php
 use AgentPHP\Core\AgentBuilder;
 
 $agent = AgentBuilder::create()
     ->withOpenAI('your-api-key')
-    ->withStreaming(true)
     ->build();
 
-// Stream with callback
-$agent->stream('Tell me a long story', function (string $chunk) {
-    echo $chunk;
-    flush(); // Send to browser immediately
+// Get the stream response
+$stream = $agent->chatStream('Tell me a long story');
+
+// Iterate over chunks as they arrive
+foreach ($stream->getChunks() as $chunk) {
+    echo $chunk->getContent();
+    // flush() if needed in web context
+}
+
+// Or use the Iterator interface directly
+foreach ($stream as $chunk) {
+    echo $chunk->getText(); // Alias for getContent()
+}
+```
+
+### Streaming with Callbacks
+
+```php
+$stream = $agent->chatStream('Explain quantum physics');
+
+// Register callbacks before consuming
+$stream->onChunk(function ($chunk) {
+    echo $chunk->getContent();
 });
+
+$stream->onComplete(function ($response) {
+    echo "\n\nTotal tokens: " . $response->getUsage()->getTotalTokens();
+});
+
+$stream->onError(function ($chunk) {
+    echo "Error: " . $chunk->getContent();
+});
+
+// Consume the stream (triggers callbacks)
+$fullResponse = $stream->getFullResponse();
 ```
 
 ### Streaming with Full Response
 
 ```php
-$response = $agent->chatStream('Explain quantum physics', function ($chunk) {
-    echo $chunk;
-});
+$stream = $agent->chatStream('Explain quantum physics');
 
-// After streaming completes, you can access the full response
-echo "\n\nTotal tokens: " . $response->getUsage()->getTotalTokens();
+// Process chunks while streaming
+foreach ($stream->getChunks() as $chunk) {
+    if ($chunk->hasContent()) {
+        echo $chunk->getContent();
+    }
+
+    // Check for tool calls during streaming
+    if ($chunk->hasToolCallDelta()) {
+        // Handle partial tool call data
+    }
+}
+
+// After consuming, get the complete response
+$response = $stream->getFullResponse();
+echo "\n\nModel: " . $response->getModel();
+echo "\nTotal tokens: " . $response->getUsage()->getTotalTokens();
 ```
 
 ### SSE (Server-Sent Events) Streaming
 
 ```php
-// In a controller
+// In a controller (Legacy PHP)
 header('Content-Type: text/event-stream');
 header('Cache-Control: no-cache');
 header('Connection: keep-alive');
+header('X-Accel-Buffering: no'); // For nginx
 
 $agent = AgentBuilder::create()
     ->withOpenAI('your-api-key')
-    ->withStreaming(true)
     ->build();
 
-$agent->stream($message, function ($chunk) {
-    echo "data: " . json_encode(['content' => $chunk]) . "\n\n";
-    ob_flush();
-    flush();
-});
+$stream = $agent->chatStream($message);
+
+foreach ($stream->getChunks() as $chunk) {
+    if ($chunk->hasContent()) {
+        echo "data: " . json_encode(['content' => $chunk->getContent()]) . "\n\n";
+        ob_flush();
+        flush();
+    }
+
+    if ($chunk->isDone()) {
+        break;
+    }
+}
 
 echo "data: [DONE]\n\n";
+ob_flush();
+flush();
 ```
 
 ### JavaScript Client for Streaming

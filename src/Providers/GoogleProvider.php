@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace AgentPHP\Providers;
 
+use AgentPHP\Contracts\StreamInterface;
 use AgentPHP\Core\Message;
 use AgentPHP\Core\Metadata;
 use AgentPHP\Core\Response;
 use AgentPHP\Core\Usage;
+use AgentPHP\Streaming\StreamHandler;
 use AgentPHP\Tools\ToolCall;
 
 /**
@@ -41,6 +43,19 @@ class GoogleProvider extends AbstractProvider
         $model = $this->config->getModel();
 
         return rtrim($baseUrl, '/') . "/models/{$model}:generateContent";
+    }
+
+    /**
+     * Gets the streaming endpoint URL.
+     *
+     * @return string
+     */
+    protected function getStreamingEndpoint(): string
+    {
+        $baseUrl = $this->config->getBaseUrl() ?? 'https://generativelanguage.googleapis.com/v1';
+        $model = $this->config->getModel();
+
+        return rtrim($baseUrl, '/') . "/models/{$model}:streamGenerateContent?alt=sse";
     }
 
     /**
@@ -131,6 +146,20 @@ class GoogleProvider extends AbstractProvider
         }
 
         return $payload;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function chatStream(array $messages, array $options = []): StreamInterface
+    {
+        $formattedMessages = $this->formatMessages($messages);
+        $payload = $this->formatRequest($formattedMessages, $options);
+
+        $response = $this->sendStreamingRequest($payload, $this->getStreamingEndpoint());
+        $streamHandler = StreamHandler::forProvider(StreamHandler::PROVIDER_GOOGLE);
+
+        return $streamHandler->handle($response->getBody());
     }
 
     /**
