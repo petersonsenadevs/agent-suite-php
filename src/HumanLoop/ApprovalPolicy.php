@@ -503,7 +503,10 @@ class ApprovalPolicy
 
         // Wildcard match
         if (strpos($pattern, '*') !== false) {
-            $regex = '/^' . str_replace('*', '.*', preg_quote($pattern, '/')) . '$/';
+            // Split pattern by wildcard, quote each part, then join with .*
+            $parts = explode('*', $pattern);
+            $quotedParts = array_map(fn($part) => preg_quote($part, '/'), $parts);
+            $regex = '/^' . implode('.*', $quotedParts) . '$/';
             return (bool) preg_match($regex, $toolName);
         }
 
