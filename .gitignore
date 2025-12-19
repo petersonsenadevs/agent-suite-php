@@ -1,0 +1,67 @@
+# Composer
+/vendor/
+composer.lock
+
+# PHPUnit
+/coverage/
+.phpunit.result.cache
+.phpunit.cache/
+phpunit.xml.dist.bak
+
+# PHP CS Fixer
+.php-cs-fixer.cache
+.php_cs.cache
+
+# PHPStan
+phpstan.neon.dist.bak
+
+# IDE
+/.idea/
+/.vscode/
+*.sublime-project
+*.sublime-workspace
+.project
+.settings/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Environment
+.env
+.env.local
+.env.*.local
+.env.testing
+
+# Logs
+*.log
+/logs/
+
+# Build
+/build/
+/dist/
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.backup
+
+# Documentation build
+/docs/_build/
+/docs/api/
+
+# Test artifacts
+/tests/fixtures/temp/
+/tests/output/
+
+# Cache directories
+/.cache/
+/cache/
+
+# Generated files
+*.generated.php
