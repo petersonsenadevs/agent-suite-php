@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace AgentPHP\Providers;
 
+use AgentPHP\Contracts\Formatting\MessageFormatterInterface;
+use AgentPHP\Contracts\Formatting\ResponseParserInterface;
+use AgentPHP\Contracts\Formatting\ToolFormatterInterface;
 use AgentPHP\Contracts\ProviderInterface;
 use AgentPHP\Contracts\StreamInterface;
+use AgentPHP\Contracts\Streaming\StreamParserInterface;
 use AgentPHP\Core\Message;
 use AgentPHP\Core\Response;
 use AgentPHP\Core\Usage;
@@ -24,6 +28,12 @@ use Psr\Http\Message\ResponseInterface;
  *
  * This class provides common functionality for all LLM provider implementations,
  * including HTTP client management, request sending, and error handling.
+ *
+ * Providers use composition with SOLID-compliant formatting components:
+ * - MessageFormatterInterface for message formatting
+ * - ToolFormatterInterface for tool/function formatting
+ * - ResponseParserInterface for response parsing
+ * - StreamParserInterface for stream parsing
  */
 abstract class AbstractProvider implements ProviderInterface
 {
@@ -35,6 +45,18 @@ abstract class AbstractProvider implements ProviderInterface
 
     /** @var array Registered tools */
     protected array $tools = [];
+
+    /** @var MessageFormatterInterface|null Message formatter component */
+    protected ?MessageFormatterInterface $messageFormatter = null;
+
+    /** @var ToolFormatterInterface|null Tool formatter component */
+    protected ?ToolFormatterInterface $toolFormatter = null;
+
+    /** @var ResponseParserInterface|null Response parser component */
+    protected ?ResponseParserInterface $responseParser = null;
+
+    /** @var StreamParserInterface|null Stream parser component */
+    protected ?StreamParserInterface $streamParser = null;
 
     /**
      * Creates a new provider instance.
@@ -130,6 +152,121 @@ abstract class AbstractProvider implements ProviderInterface
     public function getModel(): string
     {
         return $this->config->getModel();
+    }
+
+    /**
+     * Initializes the formatting components for this provider.
+     *
+     * This method is called by concrete providers during construction
+     * to set up the SOLID-compliant formatting components.
+     *
+     * @param array $options Optional configuration options for components
+     */
+    protected function initializeComponents(array $options = []): void
+    {
+        $providerName = $this->getName();
+        $components = ProviderComponentFactory::createAll($providerName, $options);
+
+        $this->messageFormatter = $components['messageFormatter'];
+        $this->toolFormatter = $components['toolFormatter'];
+        $this->responseParser = $components['responseParser'];
+        $this->streamParser = $components['streamParser'];
+    }
+
+    /**
+     * Sets a custom message formatter.
+     *
+     * @param MessageFormatterInterface $formatter The message formatter
+     *
+     * @return $this
+     */
+    public function setMessageFormatter(MessageFormatterInterface $formatter): self
+    {
+        $this->messageFormatter = $formatter;
+
+        return $this;
+    }
+
+    /**
+     * Gets the message formatter component.
+     *
+     * @return MessageFormatterInterface|null The message formatter or null if not initialized
+     */
+    public function getMessageFormatter(): ?MessageFormatterInterface
+    {
+        return $this->messageFormatter;
+    }
+
+    /**
+     * Sets a custom tool formatter.
+     *
+     * @param ToolFormatterInterface $formatter The tool formatter
+     *
+     * @return $this
+     */
+    public function setToolFormatter(ToolFormatterInterface $formatter): self
+    {
+        $this->toolFormatter = $formatter;
+
+        return $this;
+    }
+
+    /**
+     * Gets the tool formatter component.
+     *
+     * @return ToolFormatterInterface|null The tool formatter or null if not initialized
+     */
+    public function getToolFormatter(): ?ToolFormatterInterface
+    {
+        return $this->toolFormatter;
+    }
+
+    /**
+     * Sets a custom response parser.
+     *
+     * @param ResponseParserInterface $parser The response parser
+     *
+     * @return $this
+     */
+    public function setResponseParser(ResponseParserInterface $parser): self
+    {
+        $this->responseParser = $parser;
+
+        return $this;
+    }
+
+    /**
+     * Gets the response parser component.
+     *
+     * @return ResponseParserInterface|null The response parser or null if not initialized
+     */
+    public function getResponseParser(): ?ResponseParserInterface
+    {
+        return $this->responseParser;
+    }
+
+    /**
+     * Sets a custom stream parser.
+     *
+     * @param StreamParserInterface $parser The stream parser
+     *
+     * @return $this
+     */
+    public function setStreamParser(StreamParserInterface $parser): self
+    {
+        $this->streamParser = $parser;
+
+        return $this;
+    }
+
+    /**
+     * Gets the stream parser component.
+     *
+     * @return StreamParserInterface|null The stream parser or null if not initialized
+     */
+    public function getStreamParser(): ?StreamParserInterface
+    {
+        return $this->streamParser;
     }
 
     /**

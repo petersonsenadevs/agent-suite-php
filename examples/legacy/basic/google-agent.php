@@ -16,6 +16,7 @@ use AgentPHP\Core\AgentBuilder;
 $apiKey = requireEnv('GOOGLE_API_KEY');
 
 // Create an agent with Google Gemini
+// Using gemini-1.5-flash which supports systemInstruction
 $agent = AgentBuilder::create()
     ->withGoogle($apiKey, 'gemini-1.5-flash')
     ->withSystemPrompt('You are a helpful assistant specialized in technology topics.')

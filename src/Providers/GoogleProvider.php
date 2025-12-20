@@ -9,19 +9,45 @@ use AgentPHP\Core\Message;
 use AgentPHP\Core\Metadata;
 use AgentPHP\Core\Response;
 use AgentPHP\Core\Usage;
+use AgentPHP\Formatting\Messages\GoogleMessageFormatter;
 use AgentPHP\Streaming\StreamHandler;
 use AgentPHP\Tools\ToolCall;
+use GuzzleHttp\ClientInterface;
 use stdClass;
 
 /**
  * Google Gemini provider implementation.
  *
  * Supports Gemini Pro, Gemini Pro Vision and other Google AI models.
+ * Uses SOLID-compliant formatting components for message/tool formatting and response parsing.
  */
 class GoogleProvider extends AbstractProvider
 {
     /** Provider name constant. */
     public const NAME = 'google';
+
+    /**
+     * Creates a new Google provider instance.
+     *
+     * @param ProviderConfig $config Provider configuration
+     * @param ClientInterface|null $httpClient Optional HTTP client
+     */
+    public function __construct(ProviderConfig $config, ?ClientInterface $httpClient = null)
+    {
+        parent::__construct($config, $httpClient);
+
+        // Initialize components with Google-specific options
+        // Use 'fresh' to avoid cached formatter with wrong settings
+        $this->initializeComponents([
+            'supportsSystemInstruction' => $this->supportsSystemInstruction(),
+            'fresh' => true,
+        ]);
+
+        // Ensure the message formatter has the correct system instruction support setting
+        if ($this->messageFormatter instanceof GoogleMessageFormatter) {
+            $this->messageFormatter->setSupportsSystemInstruction($this->supportsSystemInstruction());
+        }
+    }
 
     /**
      * Creates a Google provider with the given API key.
@@ -65,10 +91,11 @@ class GoogleProvider extends AbstractProvider
      */
     protected function getEndpoint(): string
     {
-        $baseUrl = $this->config->getBaseUrl() ?? 'https://generativelanguage.googleapis.com/v1';
+        $baseUrl = $this->config->getBaseUrl() ?? $this->getDefaultBaseUrl();
         $model = $this->config->getModel();
+        $apiKey = $this->config->getApiKey();
 
-        return rtrim($baseUrl, '/') . "/models/{$model}:generateContent";
+        return rtrim($baseUrl, '/') . "/models/{$model}:generateContent?key={$apiKey}";
     }
 
     /**
@@ -76,10 +103,40 @@ class GoogleProvider extends AbstractProvider
      */
     protected function getStreamingEndpoint(): string
     {
-        $baseUrl = $this->config->getBaseUrl() ?? 'https://generativelanguage.googleapis.com/v1';
+        $baseUrl = $this->config->getBaseUrl() ?? $this->getDefaultBaseUrl();
+        $model = $this->config->getModel();
+        $apiKey = $this->config->getApiKey();
+
+        return rtrim($baseUrl, '/') . "/models/{$model}:streamGenerateContent?key={$apiKey}&alt=sse";
+    }
+
+    /**
+     * Gets the default base URL based on model capabilities.
+     * Models like gemini-1.5-* support systemInstruction and need v1beta.
+     */
+    protected function getDefaultBaseUrl(): string
+    {
         $model = $this->config->getModel();
 
-        return rtrim($baseUrl, '/') . "/models/{$model}:streamGenerateContent?alt=sse";
+        // Models that support systemInstruction need v1beta
+        if ($this->supportsSystemInstruction()) {
+            return 'https://generativelanguage.googleapis.com/v1beta';
+        }
+
+        return 'https://generativelanguage.googleapis.com/v1';
+    }
+
+    /**
+     * Checks if the current model supports systemInstruction.
+     */
+    protected function supportsSystemInstruction(): bool
+    {
+        $model = $this->config->getModel();
+
+        // Gemini 1.5 and newer models support systemInstruction
+        return str_contains($model, 'gemini-1.5')
+            || str_contains($model, 'gemini-2')
+            || str_contains($model, 'gemini-exp');
     }
 
     /**
@@ -101,15 +158,36 @@ class GoogleProvider extends AbstractProvider
      */
     protected function formatRequest(array $messages, array $options): array
     {
-        // Separate system instruction from content
-        $systemInstruction = null;
-        $contents = [];
+        // Use the message formatter component if available
+        if ($this->messageFormatter !== null) {
+            $extracted = $this->messageFormatter->extractSystemMessage($messages);
+            $systemInstruction = $extracted['system'];
+            $contents = $this->messageFormatter->formatMessages($extracted['messages']);
+        } else {
+            // Fallback: Separate system instruction from content manually
+            $systemInstruction = null;
+            $contents = [];
 
-        foreach ($messages as $message) {
-            if ($message['role'] === 'system') {
-                $systemInstruction = $message['content'];
-            } else {
-                $contents[] = $this->formatMessage($message);
+            foreach ($messages as $message) {
+                if ($message['role'] === 'system') {
+                    $systemInstruction = $message['content'];
+                } else {
+                    $contents[] = $this->formatMessage($message);
+                }
+            }
+
+            // For models that don't support systemInstruction, prepend as user message
+            if ($systemInstruction !== null && !$this->supportsSystemInstruction()) {
+                array_unshift($contents, [
+                    'role' => 'user',
+                    'parts' => [['text' => "[System Instructions]\n" . $systemInstruction]],
+                ]);
+                // Add a model acknowledgment to maintain conversation flow
+                array_splice($contents, 1, 0, [[
+                    'role' => 'model',
+                    'parts' => [['text' => 'I understand and will follow these instructions.']],
+                ]]);
+                $systemInstruction = null; // Don't add as systemInstruction
             }
         }
 
@@ -117,8 +195,8 @@ class GoogleProvider extends AbstractProvider
             'contents' => $contents,
         ];
 
-        // Add system instruction
-        if ($systemInstruction !== null) {
+        // Add system instruction only for supported models
+        if ($systemInstruction !== null && $this->supportsSystemInstruction()) {
             $payload['systemInstruction'] = [
                 'parts' => [['text' => $systemInstruction]],
             ];
@@ -154,13 +232,21 @@ class GoogleProvider extends AbstractProvider
         // Add tools if available
         if (!empty($this->tools) || !empty($options['tools'])) {
             $tools = $options['tools'] ?? $this->tools;
+
+            // Use the tool formatter component for formatting
+            $formattedTools = $this->toolFormatter !== null
+                ? $this->toolFormatter->formatTools($tools)
+                : $this->formatTools($tools);
+
             $payload['tools'] = [
-                ['functionDeclarations' => $this->formatTools($tools)],
+                ['functionDeclarations' => $formattedTools],
             ];
 
             // Tool config
             if (isset($options['tool_choice'])) {
-                $payload['toolConfig'] = $this->formatToolConfig($options['tool_choice']);
+                $payload['toolConfig'] = $this->toolFormatter !== null
+                    ? $this->toolFormatter->formatToolChoice($options['tool_choice'])
+                    : $this->formatToolConfig($options['tool_choice']);
             }
         }
 
@@ -174,6 +260,9 @@ class GoogleProvider extends AbstractProvider
 
     /**
      * Formats a single message for Google API.
+     *
+     * @deprecated Use MessageFormatterInterface::formatMessage() via the messageFormatter property instead.
+     *             This method is kept for backward compatibility.
      *
      * @param array $message The message data
      *
@@ -233,6 +322,9 @@ class GoogleProvider extends AbstractProvider
     /**
      * Maps message roles to Google format.
      *
+     * @deprecated Use MessageFormatterInterface::mapRole() via the messageFormatter property instead.
+     *             This method is kept for backward compatibility.
+     *
      * @param string $role The role to map
      *
      * @return string Google role
@@ -248,6 +340,9 @@ class GoogleProvider extends AbstractProvider
 
     /**
      * Formats tool config for Google API.
+     *
+     * @deprecated Use ToolFormatterInterface::formatToolChoice() via the toolFormatter property instead.
+     *             This method is kept for backward compatibility.
      *
      * @param mixed $toolChoice The tool choice option
      *
@@ -276,6 +371,27 @@ class GoogleProvider extends AbstractProvider
      * {@inheritdoc}
      */
     protected function parseResponse(array $response): Response
+    {
+        // Use the response parser component if available
+        if ($this->responseParser !== null) {
+            return $this->responseParser->parseResponse($response, $this->config->getModel());
+        }
+
+        // Fallback to inline parsing for backward compatibility
+        return $this->parseResponseLegacy($response);
+    }
+
+    /**
+     * Legacy response parsing method.
+     *
+     * @deprecated Use ResponseParserInterface::parseResponse() via the responseParser property instead.
+     *             This method is kept for backward compatibility.
+     *
+     * @param array $response Raw response data
+     *
+     * @return Response Parsed response
+     */
+    protected function parseResponseLegacy(array $response): Response
     {
         $candidate = $response['candidates'][0] ?? [];
         $content = $candidate['content'] ?? [];
@@ -342,6 +458,9 @@ class GoogleProvider extends AbstractProvider
     /**
      * Maps Google finish reason to Response constants.
      *
+     * @deprecated Use ResponseParserInterface::mapFinishReason() via the responseParser property instead.
+     *             This method is kept for backward compatibility.
+     *
      * @param string $reason Google finish reason
      *
      * @return string Response finish reason constant
@@ -359,9 +478,17 @@ class GoogleProvider extends AbstractProvider
 
     /**
      * {@inheritdoc}
+     *
+     * @deprecated Use ToolFormatterInterface::parseToolCall() via the toolFormatter property instead.
+     *             This method is kept for backward compatibility.
      */
     protected function parseToolCall(array $data): ToolCall
     {
+        // Use the tool formatter component if available
+        if ($this->toolFormatter !== null) {
+            return $this->toolFormatter->parseToolCall($data);
+        }
+
         return new ToolCall(
             $this->generateToolCallId(),
             $data['functionCall']['name'] ?? '',
@@ -372,6 +499,9 @@ class GoogleProvider extends AbstractProvider
 
     /**
      * {@inheritdoc}
+     *
+     * @deprecated Use ToolFormatterInterface::formatTools() via the toolFormatter property instead.
+     *             This method is kept for backward compatibility.
      */
     protected function formatTools(array $tools): array
     {

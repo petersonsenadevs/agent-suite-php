@@ -463,6 +463,57 @@ class AgentBuilderTest extends TestCase
         $this->assertSame(5, $agent->getConfig()->getMaxIterations());
     }
 
+    public function testWithVerbose(): void
+    {
+        $provider = $this->createMockProvider();
+
+        $builder = AgentBuilder::create()
+            ->withCustomProvider($provider)
+            ->withVerbose(true);
+
+        $config = $builder->getConfig();
+        $this->assertTrue($config->isVerbose());
+        $this->assertSame(2, $config->getVerboseLevel());
+    }
+
+    public function testWithVerboseLevel(): void
+    {
+        $provider = $this->createMockProvider();
+
+        $builder = AgentBuilder::create()
+            ->withCustomProvider($provider)
+            ->withVerbose(true, 3);
+
+        $config = $builder->getConfig();
+        $this->assertTrue($config->isVerbose());
+        $this->assertSame(3, $config->getVerboseLevel());
+    }
+
+    public function testWithDebugMode(): void
+    {
+        $provider = $this->createMockProvider();
+
+        $builder = AgentBuilder::create()
+            ->withCustomProvider($provider)
+            ->withDebugMode(true);
+
+        $config = $builder->getConfig();
+        $this->assertTrue($config->isVerbose());
+        $this->assertSame(3, $config->getVerboseLevel()); // Debug mode uses level 3
+    }
+
+    public function testWithVerboseDisabled(): void
+    {
+        $provider = $this->createMockProvider();
+
+        $builder = AgentBuilder::create()
+            ->withCustomProvider($provider)
+            ->withVerbose(false);
+
+        $config = $builder->getConfig();
+        $this->assertFalse($config->isVerbose());
+    }
+
     private function createMockProvider(): ProviderInterface
     {
         $provider = $this->createMock(ProviderInterface::class);

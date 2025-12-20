@@ -20,6 +20,7 @@ use AgentPHP\Middleware\RateLimitMiddleware;
 use AgentPHP\Middleware\RetryMiddleware;
 use AgentPHP\Middleware\TimeoutMiddleware;
 use AgentPHP\Providers\AnthropicProvider;
+use AgentPHP\Providers\GoogleInteractionsProvider;
 use AgentPHP\Providers\GoogleProvider;
 use AgentPHP\Providers\OpenAIProvider;
 use AgentPHP\Providers\ProviderConfig;
@@ -148,6 +149,30 @@ class AgentBuilder
         }
 
         $this->provider = new GoogleProvider($config);
+
+        return $this;
+    }
+
+    /**
+     * Sets a Google Gemini provider using the new Interactions API.
+     *
+     * Uses the unified Interactions API that supports:
+     * - Stateful conversations
+     * - Built-in tools (Google Search, Code Execution, URL Context)
+     * - Agents (Deep Research)
+     * - MCP (Model Context Protocol)
+     *
+     * @param string $apiKey The API key
+     * @param string $model The model (default: gemini-2.5-flash)
+     *
+     * @see https://ai.google.dev/gemini-api/docs/interactions
+     */
+    public function withGoogleInteractions(
+        string $apiKey,
+        string $model = 'gemini-2.5-flash'
+    ): self {
+        $config = ProviderConfig::forGoogleInteractions($apiKey, $model);
+        $this->provider = new GoogleInteractionsProvider($config);
 
         return $this;
     }
@@ -517,6 +542,33 @@ class AgentBuilder
         $this->config->setRequireThought($require);
 
         return $this;
+    }
+
+    /**
+     * Enables verbose/debug mode.
+     *
+     * When enabled, the agent will output detailed debug information
+     * including API calls, tool executions, and timing.
+     *
+     * @param bool $enabled Whether to enable verbose mode
+     * @param int $level Verbosity level (1=minimal, 2=normal, 3=detailed)
+     */
+    public function withVerbose(bool $enabled = true, int $level = 2): self
+    {
+        $this->config->setVerbose($enabled);
+        $this->config->setVerboseLevel($level);
+
+        return $this;
+    }
+
+    /**
+     * Enables debug mode (alias for withVerbose with detailed level).
+     *
+     * @param bool $enabled Whether to enable debug mode
+     */
+    public function withDebugMode(bool $enabled = true): self
+    {
+        return $this->withVerbose($enabled, 3);
     }
 
     /**

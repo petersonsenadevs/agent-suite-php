@@ -11,12 +11,14 @@ use AgentPHP\Core\Response;
 use AgentPHP\Core\Usage;
 use AgentPHP\Streaming\StreamHandler;
 use AgentPHP\Tools\ToolCall;
+use GuzzleHttp\ClientInterface;
 use stdClass;
 
 /**
  * Anthropic Claude provider implementation.
  *
  * Supports Claude 3 Opus, Sonnet, Haiku and other Anthropic models.
+ * Uses SOLID-compliant formatting components for message/tool formatting and response parsing.
  */
 class AnthropicProvider extends AbstractProvider
 {
@@ -25,6 +27,18 @@ class AnthropicProvider extends AbstractProvider
 
     /** Default API version. */
     private const DEFAULT_API_VERSION = '2023-06-01';
+
+    /**
+     * Creates a new Anthropic provider instance.
+     *
+     * @param ProviderConfig $config Provider configuration
+     * @param ClientInterface|null $httpClient Optional HTTP client
+     */
+    public function __construct(ProviderConfig $config, ?ClientInterface $httpClient = null)
+    {
+        parent::__construct($config, $httpClient);
+        $this->initializeComponents();
+    }
 
     /**
      * Creates an Anthropic provider with the given API key.
@@ -98,21 +112,30 @@ class AnthropicProvider extends AbstractProvider
      */
     protected function formatRequest(array $messages, array $options): array
     {
-        // Separate system message from other messages
-        $systemMessage = null;
-        $conversationMessages = [];
+        // Use the message formatter component to extract system message and format messages
+        if ($this->messageFormatter !== null) {
+            $extracted = $this->messageFormatter->extractSystemMessage($messages);
+            $systemMessage = $extracted['system'];
+            $formattedMessages = $this->messageFormatter->formatMessages($extracted['messages']);
+        } else {
+            // Fallback: Separate system message from other messages manually
+            $systemMessage = null;
+            $conversationMessages = [];
 
-        foreach ($messages as $message) {
-            if ($message['role'] === 'system') {
-                $systemMessage = $message['content'];
-            } else {
-                $conversationMessages[] = $message;
+            foreach ($messages as $message) {
+                if ($message['role'] === 'system') {
+                    $systemMessage = $message['content'];
+                } else {
+                    $conversationMessages[] = $message;
+                }
             }
+
+            $formattedMessages = $this->formatMessagesForAnthropic($conversationMessages);
         }
 
         $payload = [
             'model' => $options['model'] ?? $this->config->getModel(),
-            'messages' => $this->formatMessagesForAnthropic($conversationMessages),
+            'messages' => $formattedMessages,
             'max_tokens' => $options['max_tokens'] ?? 4096,
         ];
 
@@ -146,10 +169,16 @@ class AnthropicProvider extends AbstractProvider
         // Add tools if available
         if (!empty($this->tools) || !empty($options['tools'])) {
             $tools = $options['tools'] ?? $this->tools;
-            $payload['tools'] = $this->formatTools($tools);
+
+            // Use the tool formatter component for formatting
+            $payload['tools'] = $this->toolFormatter !== null
+                ? $this->toolFormatter->formatTools($tools)
+                : $this->formatTools($tools);
 
             if (isset($options['tool_choice'])) {
-                $payload['tool_choice'] = $this->formatToolChoice($options['tool_choice']);
+                $payload['tool_choice'] = $this->toolFormatter !== null
+                    ? $this->toolFormatter->formatToolChoice($options['tool_choice'])
+                    : $this->formatToolChoice($options['tool_choice']);
             }
         }
 
@@ -158,6 +187,9 @@ class AnthropicProvider extends AbstractProvider
 
     /**
      * Formats messages for Anthropic API.
+     *
+     * @deprecated Use MessageFormatterInterface::formatMessages() via the messageFormatter property instead.
+     *             This method is kept for backward compatibility.
      *
      * @param array $messages Raw messages
      *
@@ -181,6 +213,9 @@ class AnthropicProvider extends AbstractProvider
 
     /**
      * Maps message roles to Anthropic format.
+     *
+     * @deprecated Use MessageFormatterInterface::mapRole() via the messageFormatter property instead.
+     *             This method is kept for backward compatibility.
      *
      * @param string $role The role to map
      *
@@ -252,6 +287,9 @@ class AnthropicProvider extends AbstractProvider
     /**
      * Formats tool choice for Anthropic.
      *
+     * @deprecated Use ToolFormatterInterface::formatToolChoice() via the toolFormatter property instead.
+     *             This method is kept for backward compatibility.
+     *
      * @param mixed $toolChoice The tool choice option
      *
      * @return array Formatted tool choice
@@ -274,6 +312,27 @@ class AnthropicProvider extends AbstractProvider
      * {@inheritdoc}
      */
     protected function parseResponse(array $response): Response
+    {
+        // Use the response parser component if available
+        if ($this->responseParser !== null) {
+            return $this->responseParser->parseResponse($response, $this->config->getModel());
+        }
+
+        // Fallback to inline parsing for backward compatibility
+        return $this->parseResponseLegacy($response);
+    }
+
+    /**
+     * Legacy response parsing method.
+     *
+     * @deprecated Use ResponseParserInterface::parseResponse() via the responseParser property instead.
+     *             This method is kept for backward compatibility.
+     *
+     * @param array $response Raw response data
+     *
+     * @return Response Parsed response
+     */
+    protected function parseResponseLegacy(array $response): Response
     {
         $content = '';
         $toolCalls = [];
@@ -323,6 +382,9 @@ class AnthropicProvider extends AbstractProvider
     /**
      * Maps Anthropic stop reason to Response constants.
      *
+     * @deprecated Use ResponseParserInterface::mapFinishReason() via the responseParser property instead.
+     *             This method is kept for backward compatibility.
+     *
      * @param string $reason Anthropic stop reason
      *
      * @return string Response finish reason constant
@@ -339,14 +401,25 @@ class AnthropicProvider extends AbstractProvider
 
     /**
      * {@inheritdoc}
+     *
+     * @deprecated Use ToolFormatterInterface::parseToolCall() via the toolFormatter property instead.
+     *             This method is kept for backward compatibility.
      */
     protected function parseToolCall(array $data): ToolCall
     {
+        // Use the tool formatter component if available
+        if ($this->toolFormatter !== null) {
+            return $this->toolFormatter->parseToolCall($data);
+        }
+
         return ToolCall::fromAnthropicFormat($data);
     }
 
     /**
      * {@inheritdoc}
+     *
+     * @deprecated Use ToolFormatterInterface::formatTools() via the toolFormatter property instead.
+     *             This method is kept for backward compatibility.
      */
     protected function formatTools(array $tools): array
     {

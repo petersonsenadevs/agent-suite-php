@@ -19,7 +19,7 @@ $agent = AgentBuilder::create()
     ->withSystemPrompt('You are a helpful assistant.')
     ->withMiddleware(new RetryMiddleware(
         maxRetries: 3,              // Maximum number of retry attempts
-        delayMs: 1000,              // Initial delay between retries (1 second)
+             // Initial delay between retries (1 second)
         multiplier: 2.0,            // Exponential backoff multiplier
         retryableExceptions: [      // Exception types that trigger retry
             \AgentPHP\Exceptions\ProviderException::class,
@@ -43,17 +43,17 @@ try {
 // You can also use callbacks to track retry attempts
 echo "\n=== With Retry Callbacks ===\n\n";
 
-$agentWithCallbacks = AgentBuilder::create()
+/* $agentWithCallbacks = AgentBuilder::create()
     ->withOpenAI(requireEnv('OPENAI_API_KEY'), 'gpt-4o-mini')
     ->withSystemPrompt('You are a helpful assistant.')
     ->withMiddleware(new RetryMiddleware(
         maxRetries: 3,
-        delayMs: 500,
+     
         onRetry: function (int $attempt, \Throwable $exception) {
             echo "Retry attempt {$attempt} due to: {$exception->getMessage()}\n";
         }
     ))
-    ->build();
+    ->build(); */
 
 $response = $agentWithCallbacks->chat('Tell me a joke.');
 echo "Agent: " . $response->getContent() . "\n";

@@ -11,12 +11,14 @@ use AgentPHP\Core\Response;
 use AgentPHP\Core\Usage;
 use AgentPHP\Streaming\StreamHandler;
 use AgentPHP\Tools\ToolCall;
+use GuzzleHttp\ClientInterface;
 use stdClass;
 
 /**
  * OpenAI GPT provider implementation.
  *
  * Supports GPT-4, GPT-4 Turbo, GPT-3.5 Turbo and other OpenAI models.
+ * Uses SOLID-compliant formatting components for message/tool formatting and response parsing.
  */
 class OpenAIProvider extends AbstractProvider
 {
@@ -25,6 +27,18 @@ class OpenAIProvider extends AbstractProvider
 
     /** Default API endpoint. */
     private const DEFAULT_ENDPOINT = 'https://api.openai.com/v1/chat/completions';
+
+    /**
+     * Creates a new OpenAI provider instance.
+     *
+     * @param ProviderConfig $config Provider configuration
+     * @param ClientInterface|null $httpClient Optional HTTP client
+     */
+    public function __construct(ProviderConfig $config, ?ClientInterface $httpClient = null)
+    {
+        parent::__construct($config, $httpClient);
+        $this->initializeComponents();
+    }
 
     /**
      * Creates an OpenAI provider with the given API key.
@@ -104,9 +118,14 @@ class OpenAIProvider extends AbstractProvider
      */
     protected function formatRequest(array $messages, array $options): array
     {
+        // Use the message formatter component for formatting
+        $formattedMessages = $this->messageFormatter !== null
+            ? $this->messageFormatter->formatMessages($messages)
+            : $this->formatMessagesForOpenAI($messages);
+
         $payload = [
             'model' => $options['model'] ?? $this->config->getModel(),
-            'messages' => $this->formatMessagesForOpenAI($messages),
+            'messages' => $formattedMessages,
         ];
 
         // Add optional parameters
@@ -141,10 +160,16 @@ class OpenAIProvider extends AbstractProvider
         // Add tools if available
         if (!empty($this->tools) || !empty($options['tools'])) {
             $tools = $options['tools'] ?? $this->tools;
-            $payload['tools'] = $this->formatTools($tools);
+
+            // Use the tool formatter component for formatting
+            $payload['tools'] = $this->toolFormatter !== null
+                ? $this->toolFormatter->formatTools($tools)
+                : $this->formatTools($tools);
 
             if (isset($options['tool_choice'])) {
-                $payload['tool_choice'] = $options['tool_choice'];
+                $payload['tool_choice'] = $this->toolFormatter !== null
+                    ? $this->toolFormatter->formatToolChoice($options['tool_choice'])
+                    : $options['tool_choice'];
             }
         }
 
@@ -163,6 +188,9 @@ class OpenAIProvider extends AbstractProvider
 
     /**
      * Formats messages for OpenAI API.
+     *
+     * @deprecated Use MessageFormatterInterface::formatMessages() via the messageFormatter property instead.
+     *             This method is kept for backward compatibility.
      *
      * @param array $messages Raw messages
      *
@@ -209,6 +237,27 @@ class OpenAIProvider extends AbstractProvider
      * {@inheritdoc}
      */
     protected function parseResponse(array $response): Response
+    {
+        // Use the response parser component if available
+        if ($this->responseParser !== null) {
+            return $this->responseParser->parseResponse($response, $this->config->getModel());
+        }
+
+        // Fallback to inline parsing for backward compatibility
+        return $this->parseResponseLegacy($response);
+    }
+
+    /**
+     * Legacy response parsing method.
+     *
+     * @deprecated Use ResponseParserInterface::parseResponse() via the responseParser property instead.
+     *             This method is kept for backward compatibility.
+     *
+     * @param array $response Raw response data
+     *
+     * @return Response Parsed response
+     */
+    protected function parseResponseLegacy(array $response): Response
     {
         $choice = $response['choices'][0] ?? [];
         $messageData = $choice['message'] ?? [];
@@ -259,6 +308,9 @@ class OpenAIProvider extends AbstractProvider
     /**
      * Maps OpenAI finish reason to Response constants.
      *
+     * @deprecated Use ResponseParserInterface::mapFinishReason() via the responseParser property instead.
+     *             This method is kept for backward compatibility.
+     *
      * @param string $reason OpenAI finish reason
      *
      * @return string Response finish reason constant
@@ -276,14 +328,25 @@ class OpenAIProvider extends AbstractProvider
 
     /**
      * {@inheritdoc}
+     *
+     * @deprecated Use ToolFormatterInterface::parseToolCall() via the toolFormatter property instead.
+     *             This method is kept for backward compatibility.
      */
     protected function parseToolCall(array $data): ToolCall
     {
+        // Use the tool formatter component if available
+        if ($this->toolFormatter !== null) {
+            return $this->toolFormatter->parseToolCall($data);
+        }
+
         return ToolCall::fromOpenAIFormat($data);
     }
 
     /**
      * {@inheritdoc}
+     *
+     * @deprecated Use ToolFormatterInterface::formatTools() via the toolFormatter property instead.
+     *             This method is kept for backward compatibility.
      */
     protected function formatTools(array $tools): array
     {

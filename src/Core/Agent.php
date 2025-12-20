@@ -9,6 +9,7 @@ use AgentPHP\Contracts\MemoryInterface;
 use AgentPHP\Contracts\MiddlewareInterface;
 use AgentPHP\Contracts\ProviderInterface;
 use AgentPHP\Contracts\StreamInterface;
+use AgentPHP\Debug\VerboseLogger;
 use AgentPHP\Exceptions\AgentException;
 use AgentPHP\Exceptions\ProviderException;
 use AgentPHP\Memory\ConversationMemory;
@@ -53,6 +54,9 @@ class Agent
 
     /** @var ReActLoop|null The ReAct loop handler */
     private ?ReActLoop $reactLoop = null;
+
+    /** @var VerboseLogger|null The verbose logger */
+    private ?VerboseLogger $verboseLogger = null;
 
     /** @var array Event callbacks */
     private array $callbacks = [
@@ -111,6 +115,61 @@ class Agent
         if ($this->config->isReActEnabled()) {
             $this->initReActLoop();
         }
+
+        // Initialize verbose logger if enabled
+        if ($this->config->isVerbose()) {
+            $this->initVerboseLogger();
+        }
+    }
+
+    /**
+     * Initializes the verbose logger and hooks.
+     */
+    private function initVerboseLogger(): void
+    {
+        $this->verboseLogger = new VerboseLogger($this->config->getVerboseLevel());
+
+        // Hook verbose logging into callbacks
+        $this->on('before_chat', function (string $input, array $options) {
+            $this->verboseLogger->logChatStart($input, $options);
+        });
+
+        $this->on('after_chat', function (string $input, Response $response) {
+            $this->verboseLogger->logChatEnd($response);
+        });
+
+        $this->on('before_tool', function (ToolCall $toolCall) {
+            $this->verboseLogger->logToolCall($toolCall);
+        });
+
+        $this->on('after_tool', function (ToolCall $toolCall, ToolResult $result) {
+            $this->verboseLogger->logToolResult($result);
+        });
+
+        $this->on('on_error', function (Throwable $error) {
+            $this->verboseLogger->logError($error);
+        });
+
+        $this->on('on_iteration', function (int $iteration) {
+            $this->verboseLogger->logIteration($iteration);
+        });
+
+        // ReAct mode callbacks
+        $this->on('on_thought', function (int $step, ?string $thought) {
+            $this->verboseLogger->logThought($step, $thought);
+        });
+
+        $this->on('on_action', function (int $step, Response $response) {
+            $this->verboseLogger->logAction($step, $response);
+        });
+
+        $this->on('on_observation', function (int $step, array $results) {
+            $this->verboseLogger->logObservation($step, $results);
+        });
+
+        $this->on('on_final', function (ReActStep $finalStep) {
+            $this->verboseLogger->logFinalAnswer($finalStep);
+        });
     }
 
     /**
@@ -338,6 +397,34 @@ class Agent
     public function isReActEnabled(): bool
     {
         return $this->config->isReActEnabled();
+    }
+
+    /**
+     * Checks if verbose mode is enabled.
+     */
+    public function isVerbose(): bool
+    {
+        return $this->config->isVerbose();
+    }
+
+    /**
+     * Gets the verbose logger.
+     */
+    public function getVerboseLogger(): ?VerboseLogger
+    {
+        return $this->verboseLogger;
+    }
+
+    /**
+     * Sets a custom verbose logger.
+     *
+     * @param VerboseLogger|null $logger The verbose logger
+     */
+    public function setVerboseLogger(?VerboseLogger $logger): self
+    {
+        $this->verboseLogger = $logger;
+
+        return $this;
     }
 
     /**
@@ -661,22 +748,49 @@ class Agent
 
         // Create request
         $request = Request::chat($this->memory->getMessages(), $chatOptions);
+        $messages = $request->getMessages();
 
-        // If pipeline has middlewares, process through pipeline
-        if (!$this->pipeline->isEmpty()) {
-            return $this->pipeline->handle($request, function (Request $req) {
-                return $this->provider->chat(
-                    $req->getMessages(),
-                    $req->getOptions()
-                );
-            });
+        // Log API call if verbose mode is enabled
+        if ($this->verboseLogger !== null) {
+            $this->verboseLogger->logApiCall(
+                $this->provider->getName(),
+                $this->provider->getModel(),
+                $messages
+            );
         }
 
-        // Direct provider call
-        return $this->provider->chat(
-            $request->getMessages(),
-            $request->getOptions()
-        );
+        $startTime = microtime(true);
+        $success = true;
+
+        try {
+            // If pipeline has middlewares, process through pipeline
+            if (!$this->pipeline->isEmpty()) {
+                $response = $this->pipeline->handle($request, function (Request $req) {
+                    return $this->provider->chat(
+                        $req->getMessages(),
+                        $req->getOptions()
+                    );
+                });
+            } else {
+                // Direct provider call
+                $response = $this->provider->chat(
+                    $request->getMessages(),
+                    $request->getOptions()
+                );
+            }
+
+            return $response;
+        } catch (Throwable $e) {
+            $success = false;
+
+            throw $e;
+        } finally {
+            // Log API result if verbose mode is enabled
+            if ($this->verboseLogger !== null) {
+                $duration = microtime(true) - $startTime;
+                $this->verboseLogger->logApiResult($success, $duration);
+            }
+        }
     }
 
     /**

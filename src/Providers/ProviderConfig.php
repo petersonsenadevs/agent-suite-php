@@ -171,10 +171,40 @@ class ProviderConfig implements JsonSerializable
         string $apiKey,
         string $model = 'gemini-pro'
     ): self {
+        // Don't set base URL - let GoogleProvider determine it based on model capabilities
+        // (v1beta for models supporting systemInstruction, v1 for legacy models)
         return new self(
             $apiKey,
             $model,
-            'https://generativelanguage.googleapis.com/v1',
+            null,
+            self::DEFAULT_TIMEOUT,
+            self::DEFAULT_MAX_RETRIES,
+            [],
+            [],
+            null,
+            null
+        );
+    }
+
+    /**
+     * Creates a Google Interactions API config.
+     *
+     * Uses the new unified Interactions API that supports stateful conversations,
+     * built-in tools, agents, and MCP.
+     *
+     * @param string $apiKey The API key
+     * @param string $model The model (default: gemini-2.5-flash)
+     *
+     * @see https://ai.google.dev/gemini-api/docs/interactions
+     */
+    public static function forGoogleInteractions(
+        string $apiKey,
+        string $model = 'gemini-2.5-flash'
+    ): self {
+        return new self(
+            $apiKey,
+            $model,
+            'https://generativelanguage.googleapis.com/v1beta',
             self::DEFAULT_TIMEOUT,
             self::DEFAULT_MAX_RETRIES,
             [],

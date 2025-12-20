@@ -5,6 +5,114 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2024-12-20
+
+### Added
+- **SOLID-Compliant Provider Architecture**: Complete refactoring following Single Responsibility Principle
+  - **Message Formatters** (`src/Formatting/Messages/`):
+    - `MessageFormatterInterface` - Contract for message formatting
+    - `OpenAIMessageFormatter` - OpenAI-specific message formatting
+    - `AnthropicMessageFormatter` - Anthropic-specific message formatting
+    - `GoogleMessageFormatter` - Google Gemini-specific message formatting
+  - **Tool Formatters** (`src/Formatting/Tools/`):
+    - `ToolFormatterInterface` - Contract for tool definition formatting
+    - `OpenAIToolFormatter` - OpenAI function calling format
+    - `AnthropicToolFormatter` - Anthropic input_schema format
+    - `GoogleToolFormatter` - Google functionDeclarations format
+  - **Response Parsers** (`src/Formatting/Response/`):
+    - `ResponseParserInterface` - Contract for response parsing
+    - `OpenAIResponseParser` - Parse OpenAI API responses
+    - `AnthropicResponseParser` - Parse Anthropic API responses
+    - `GoogleResponseParser` - Parse Google Gemini responses
+  - **Stream Parsers** (`src/Streaming/Parsers/`):
+    - `StreamParserInterface` - Contract for SSE stream parsing
+    - `OpenAIStreamParser` - Parse OpenAI SSE streams
+    - `AnthropicStreamParser` - Parse Anthropic SSE streams
+    - `GoogleStreamParser` - Parse Google SSE streams
+  - **Provider Component Factory**: `ProviderComponentFactory` creates all components for a provider
+  - **Custom Formatter Support**: Inject custom formatters via `setMessageFormatter()`, `setToolFormatter()`, etc.
+
+- **New Interfaces** (`src/Contracts/Formatting/`, `src/Contracts/Streaming/`):
+  - `MessageFormatterInterface`
+  - `ToolFormatterInterface`
+  - `ResponseParserInterface`
+  - `StreamParserInterface`
+
+- **Documentation**:
+  - `doc/PROVIDER_REFACTORING.md` - SOLID architecture documentation
+  - `doc/PROVIDER_INTEGRATION_PLAN.md` - Integration plan details
+  - `examples/legacy/formatting/custom-formatter.php` - Custom formatter example
+
+- **Google Interactions API Provider** (`GoogleInteractionsProvider`):
+  - New unified API supporting stateful conversations, built-in tools, and agents
+  - `AgentBuilder::withGoogleInteractions()` - Create agents using the new API
+  - **Built-in Tools**:
+    - `withGoogleSearch()` - Search the web for current information
+    - `withCodeExecution()` - Execute Python code for calculations
+    - `withUrlContext()` - Fetch and analyze web content
+  - **Stateful Conversations**:
+    - `withStatefulMode(true)` - Enable server-side conversation state
+    - `getLastInteractionId()` - Get the interaction ID for resuming
+    - `setPreviousInteractionId()` - Resume a previous conversation
+  - Documentation: `doc/GOOGLE_INTERACTIONS_API.md`
+  - Example: `examples/legacy/basic/google-interactions-agent.php`
+
+### Fixed
+- **Google Provider `systemInstruction` error**: Fixed "Unknown name 'systemInstruction'" error
+  - Added model capability detection (`supportsSystemInstruction()`)
+  - Automatic API version selection (v1beta for Gemini 1.5+, v1 for legacy)
+  - Fallback to user/model message pair for models without systemInstruction support
+- **Google Provider API key**: Fixed authentication by adding API key as URL query parameter
+
+### Changed
+- **AbstractProvider**: Now uses composition with formatting components
+  - Added `$messageFormatter`, `$toolFormatter`, `$responseParser`, `$streamParser` properties
+  - Added `initializeComponents()` method
+  - Added getter/setter methods for each component
+- **All Providers**: Updated to delegate formatting/parsing to SOLID components
+  - Legacy methods marked as `@deprecated` but still functional
+  - Automatic fallback to legacy code if components not initialized
+
+### Architecture
+
+```
+Provider (OpenAI/Anthropic/Google)
+    │
+    ├── MessageFormatter ──► Formats messages for API
+    ├── ToolFormatter ────► Formats tool definitions
+    ├── ResponseParser ───► Parses API responses
+    └── StreamParser ─────► Parses SSE streams
+```
+
+### Example: Custom Formatter
+```php
+use AgentPHP\Formatting\Messages\OpenAIMessageFormatter;
+
+class LoggingFormatter implements MessageFormatterInterface
+{
+    private OpenAIMessageFormatter $base;
+
+    public function formatMessage(Message|array $message): array
+    {
+        error_log("Formatting message: " . $message->getRole());
+        return $this->base->formatMessage($message);
+    }
+    // ... other methods
+}
+
+$provider = OpenAIProvider::create($apiKey);
+$provider->setMessageFormatter(new LoggingFormatter());
+```
+
+### Backward Compatibility
+- All existing code continues to work without changes
+- Deprecated methods remain functional with fallback logic
+- New components are optional - providers work without them
+
+### Tests
+- Added 136 new tests for formatting components
+- Total test count: 1369 tests, 3204 assertions
+
 ## [1.1.0] - 2024-12-20
 
 ### Added

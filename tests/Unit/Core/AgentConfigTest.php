@@ -380,4 +380,80 @@ class AgentConfigTest extends TestCase
 
         $config->validate();
     }
+
+    public function testVerboseDefaults(): void
+    {
+        $config = new AgentConfig();
+
+        $this->assertFalse($config->isVerbose());
+        $this->assertSame(2, $config->getVerboseLevel());
+    }
+
+    public function testSetVerbose(): void
+    {
+        $config = new AgentConfig();
+        $config->setVerbose(true);
+
+        $this->assertTrue($config->isVerbose());
+    }
+
+    public function testSetVerboseLevel(): void
+    {
+        $config = new AgentConfig();
+        $config->setVerboseLevel(3);
+
+        $this->assertSame(3, $config->getVerboseLevel());
+    }
+
+    public function testSetVerboseLevelClamped(): void
+    {
+        $config = new AgentConfig();
+
+        $config->setVerboseLevel(0);
+        $this->assertSame(1, $config->getVerboseLevel());
+
+        $config->setVerboseLevel(5);
+        $this->assertSame(3, $config->getVerboseLevel());
+    }
+
+    public function testVerboseFromArray(): void
+    {
+        $config = AgentConfig::fromArray([
+            'verbose' => true,
+            'verbose_level' => 3,
+        ]);
+
+        $this->assertTrue($config->isVerbose());
+        $this->assertSame(3, $config->getVerboseLevel());
+    }
+
+    public function testVerboseToArray(): void
+    {
+        $config = new AgentConfig();
+        $config->setVerbose(true);
+        $config->setVerboseLevel(3);
+
+        $array = $config->toArray();
+
+        $this->assertArrayHasKey('verbose', $array);
+        $this->assertArrayHasKey('verbose_level', $array);
+        $this->assertTrue($array['verbose']);
+        $this->assertSame(3, $array['verbose_level']);
+    }
+
+    public function testVerboseMerge(): void
+    {
+        $config1 = new AgentConfig();
+        $config1->setVerbose(false);
+        $config1->setVerboseLevel(1);
+
+        $config2 = new AgentConfig();
+        $config2->setVerbose(true);
+        $config2->setVerboseLevel(3);
+
+        $merged = $config1->merge($config2);
+
+        $this->assertTrue($merged->isVerbose());
+        $this->assertSame(3, $merged->getVerboseLevel());
+    }
 }

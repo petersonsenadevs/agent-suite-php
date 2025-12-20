@@ -114,7 +114,17 @@ class ProviderConfigTest extends TestCase
 
         $this->assertSame('google-api-key', $config->getApiKey());
         $this->assertSame('gemini-pro', $config->getModel());
-        $this->assertSame('https://generativelanguage.googleapis.com/v1', $config->getBaseUrl());
+        // Base URL is null - GoogleProvider determines it based on model capabilities
+        $this->assertNull($config->getBaseUrl());
+    }
+
+    public function testForGoogleInteractions(): void
+    {
+        $config = ProviderConfig::forGoogleInteractions('google-api-key', 'gemini-2.5-flash');
+
+        $this->assertSame('google-api-key', $config->getApiKey());
+        $this->assertSame('gemini-2.5-flash', $config->getModel());
+        $this->assertSame('https://generativelanguage.googleapis.com/v1beta', $config->getBaseUrl());
     }
 
     public function testGetDefaultOption(): void

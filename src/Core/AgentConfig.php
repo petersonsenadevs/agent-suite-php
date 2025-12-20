@@ -69,6 +69,12 @@ class AgentConfig implements JsonSerializable
     /** @var bool Whether to require explicit thought step before actions */
     private bool $requireThought = false;
 
+    /** @var bool Whether verbose/debug mode is enabled */
+    private bool $verbose = false;
+
+    /** @var int Verbose output level (1=minimal, 2=normal, 3=detailed) */
+    private int $verboseLevel = 2;
+
     /**
      * Creates a new AgentConfig instance.
      *
@@ -497,6 +503,46 @@ class AgentConfig implements JsonSerializable
     }
 
     /**
+     * Checks if verbose mode is enabled.
+     */
+    public function isVerbose(): bool
+    {
+        return $this->verbose;
+    }
+
+    /**
+     * Enables or disables verbose mode.
+     *
+     * @param bool $verbose Whether to enable verbose mode
+     */
+    public function setVerbose(bool $verbose): self
+    {
+        $this->verbose = $verbose;
+
+        return $this;
+    }
+
+    /**
+     * Gets the verbose output level.
+     */
+    public function getVerboseLevel(): int
+    {
+        return $this->verboseLevel;
+    }
+
+    /**
+     * Sets the verbose output level.
+     *
+     * @param int $level Level (1=minimal, 2=normal, 3=detailed)
+     */
+    public function setVerboseLevel(int $level): self
+    {
+        $this->verboseLevel = max(1, min(3, $level));
+
+        return $this;
+    }
+
+    /**
      * Merges with another config.
      *
      * Values from the other config override this config.
@@ -536,6 +582,8 @@ class AgentConfig implements JsonSerializable
         $merged->reactMode = $other->reactMode;
         $merged->maxReasoningSteps = $other->maxReasoningSteps;
         $merged->requireThought = $other->requireThought;
+        $merged->verbose = $other->verbose;
+        $merged->verboseLevel = $other->verboseLevel;
 
         if ($other->thoughtPrompt !== null) {
             $merged->thoughtPrompt = $other->thoughtPrompt;
@@ -584,6 +632,8 @@ class AgentConfig implements JsonSerializable
             'max_reasoning_steps' => $this->maxReasoningSteps,
             'thought_prompt' => $this->thoughtPrompt,
             'require_thought' => $this->requireThought,
+            'verbose' => $this->verbose,
+            'verbose_level' => $this->verboseLevel,
         ];
     }
 
@@ -708,6 +758,14 @@ class AgentConfig implements JsonSerializable
 
         if (isset($options['require_thought'])) {
             $this->requireThought = (bool) $options['require_thought'];
+        }
+
+        if (isset($options['verbose'])) {
+            $this->verbose = (bool) $options['verbose'];
+        }
+
+        if (isset($options['verbose_level'])) {
+            $this->verboseLevel = max(1, min(3, (int) $options['verbose_level']));
         }
     }
 }
