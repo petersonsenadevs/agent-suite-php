@@ -216,10 +216,15 @@ class Agent
             }
 
             // Execute tools
-            $toolResults = $this->executeTools($response->getToolCalls());
+            $toolCalls = $response->getToolCalls();
+            $toolResults = $this->executeTools($toolCalls);
 
-            // Add assistant message with tool calls
-            $this->memory->add($response->getMessage());
+            // Add assistant message with tool calls (required by OpenAI)
+            $assistantMessage = Message::assistantWithToolCalls(
+                $response->getContent(),
+                $toolCalls
+            );
+            $this->memory->add($assistantMessage);
 
             // Add tool results as messages
             foreach ($toolResults as $result) {

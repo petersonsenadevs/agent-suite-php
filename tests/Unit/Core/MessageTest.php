@@ -149,12 +149,12 @@ class MessageTest extends TestCase
         Message::fromArray(['content' => 'Hello']);
     }
 
-    public function testFromArrayMissingContentThrowsException(): void
+    public function testFromArrayMissingContentDefaultsToEmpty(): void
     {
-        $this->expectException(ValidationException::class);
-        $this->expectExceptionMessage('Message content is required');
+        // Content is optional (defaults to empty string) for assistant messages with tool calls
+        $message = Message::fromArray(['role' => 'assistant']);
 
-        Message::fromArray(['role' => 'user']);
+        $this->assertSame('', $message->getContent());
     }
 
     public function testWithMetadata(): void

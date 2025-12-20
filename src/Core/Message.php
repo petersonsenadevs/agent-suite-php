@@ -61,6 +61,11 @@ class Message implements JsonSerializable
     private array $metadata;
 
     /**
+     * @var array Tool calls for assistant messages (when the assistant invokes tools)
+     */
+    private array $toolCalls;
+
+    /**
      * Creates a new Message instance.
      *
      * @param string      $role       The role of the message sender
@@ -68,6 +73,7 @@ class Message implements JsonSerializable
      * @param string|null $name       Optional name for the sender
      * @param string|null $toolCallId Tool call ID for tool messages
      * @param array       $metadata   Additional metadata
+     * @param array       $toolCalls  Tool calls for assistant messages
      *
      * @throws ValidationException If the role is invalid
      */
@@ -76,7 +82,8 @@ class Message implements JsonSerializable
         string $content,
         ?string $name = null,
         ?string $toolCallId = null,
-        array $metadata = []
+        array $metadata = [],
+        array $toolCalls = []
     ) {
         $this->validateRole($role);
 
@@ -85,6 +92,7 @@ class Message implements JsonSerializable
         $this->name = $name;
         $this->toolCallId = $toolCallId;
         $this->metadata = $metadata;
+        $this->toolCalls = $toolCalls;
     }
 
     /**
@@ -110,7 +118,21 @@ class Message implements JsonSerializable
      */
     public static function assistant(string $content, array $metadata = []): self
     {
-        return new self(self::ROLE_ASSISTANT, $content, null, null, $metadata);
+        return new self(self::ROLE_ASSISTANT, $content, null, null, $metadata, []);
+    }
+
+    /**
+     * Creates an assistant message with tool calls.
+     *
+     * @param string $content   The message content (can be empty)
+     * @param array  $toolCalls Array of ToolCall objects or arrays
+     * @param array  $metadata  Optional metadata
+     *
+     * @return self
+     */
+    public static function assistantWithToolCalls(string $content, array $toolCalls, array $metadata = []): self
+    {
+        return new self(self::ROLE_ASSISTANT, $content, null, null, $metadata, $toolCalls);
     }
 
     /**
@@ -196,6 +218,26 @@ class Message implements JsonSerializable
     }
 
     /**
+     * Gets the tool calls for assistant messages.
+     *
+     * @return array
+     */
+    public function getToolCalls(): array
+    {
+        return $this->toolCalls;
+    }
+
+    /**
+     * Checks if this message has tool calls.
+     *
+     * @return bool
+     */
+    public function hasToolCalls(): bool
+    {
+        return !empty($this->toolCalls);
+    }
+
+    /**
      * Gets a specific metadata value.
      *
      * @param string $key     The metadata key
@@ -262,7 +304,27 @@ class Message implements JsonSerializable
             $this->content,
             $this->name,
             $this->toolCallId,
-            array_merge($this->metadata, $metadata)
+            array_merge($this->metadata, $metadata),
+            $this->toolCalls
+        );
+    }
+
+    /**
+     * Creates a copy with tool calls.
+     *
+     * @param array $toolCalls The tool calls to add
+     *
+     * @return self
+     */
+    public function withToolCalls(array $toolCalls): self
+    {
+        return new self(
+            $this->role,
+            $this->content,
+            $this->name,
+            $this->toolCallId,
+            $this->metadata,
+            $toolCalls
         );
     }
 
@@ -284,6 +346,23 @@ class Message implements JsonSerializable
 
         if ($this->toolCallId !== null) {
             $data['tool_call_id'] = $this->toolCallId;
+        }
+
+        if (!empty($this->toolCalls)) {
+            $data['tool_calls'] = array_map(function ($tc) {
+                // OpenAI requires arguments as JSON string
+                if (is_object($tc) && method_exists($tc, 'toOpenAIFormat')) {
+                    return $tc->toOpenAIFormat();
+                }
+                // If it's already an array, ensure arguments is JSON encoded
+                if (is_array($tc)) {
+                    if (isset($tc['function']['arguments']) && !is_string($tc['function']['arguments'])) {
+                        $tc['function']['arguments'] = json_encode($tc['function']['arguments']);
+                    }
+                    return $tc;
+                }
+                return $tc;
+            }, $this->toolCalls);
         }
 
         if (!empty($this->metadata)) {
@@ -308,16 +387,16 @@ class Message implements JsonSerializable
             throw new ValidationException('Message role is required');
         }
 
-        if (!isset($data['content'])) {
-            throw new ValidationException('Message content is required');
-        }
+        // Content might be null/empty for tool call responses
+        $content = $data['content'] ?? '';
 
         return new self(
             $data['role'],
-            $data['content'],
+            $content,
             $data['name'] ?? null,
             $data['tool_call_id'] ?? null,
-            $data['metadata'] ?? []
+            $data['metadata'] ?? [],
+            $data['tool_calls'] ?? []
         );
     }
 

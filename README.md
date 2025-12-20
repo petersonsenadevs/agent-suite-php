@@ -154,21 +154,12 @@ require 'vendor/autoload.php';
 use AgentPHP\Core\AgentBuilder;
 use AgentPHP\Tools\AbstractTool;
 use AgentPHP\Tools\ToolSchemaBuilder;
-use AgentPHP\Tools\ToolCall;
-use AgentPHP\Tools\ToolResult;
 
 // Define a custom tool
 class WeatherTool extends AbstractTool
 {
-    public function getName(): string
-    {
-        return 'get_weather';
-    }
-
-    public function getDescription(): string
-    {
-        return 'Get the current weather for a location';
-    }
+    protected string $name = 'get_weather';
+    protected string $description = 'Get the current weather for a location';
 
     public function getParameters(): array
     {
@@ -177,14 +168,14 @@ class WeatherTool extends AbstractTool
             ->build();
     }
 
-    public function execute(ToolCall $call): ToolResult
+    protected function handle(array $arguments)
     {
-        $location = $call->getArgument('location');
+        $location = $arguments['location'];
         // Simulate weather API
-        return ToolResult::success($call, [
+        return [
             'temperature' => 22,
             'condition' => 'sunny'
-        ]);
+        ];
     }
 }
 
