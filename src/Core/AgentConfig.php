@@ -57,6 +57,18 @@ class AgentConfig implements JsonSerializable
     /** @var bool Whether to throw exceptions on errors */
     private bool $throwOnError = true;
 
+    /** @var bool Whether ReAct (Reasoning + Acting) mode is enabled */
+    private bool $reactMode = false;
+
+    /** @var int Maximum reasoning steps in ReAct mode */
+    private int $maxReasoningSteps = 5;
+
+    /** @var string|null Custom thought prompt for ReAct mode */
+    private ?string $thoughtPrompt = null;
+
+    /** @var bool Whether to require explicit thought step before actions */
+    private bool $requireThought = false;
+
     /**
      * Creates a new AgentConfig instance.
      *
@@ -405,6 +417,86 @@ class AgentConfig implements JsonSerializable
     }
 
     /**
+     * Checks if ReAct mode is enabled.
+     */
+    public function isReActEnabled(): bool
+    {
+        return $this->reactMode;
+    }
+
+    /**
+     * Enables or disables ReAct mode.
+     *
+     * @param bool $enabled Whether to enable ReAct mode
+     */
+    public function setReActMode(bool $enabled): self
+    {
+        $this->reactMode = $enabled;
+
+        return $this;
+    }
+
+    /**
+     * Gets the maximum reasoning steps for ReAct mode.
+     */
+    public function getMaxReasoningSteps(): int
+    {
+        return $this->maxReasoningSteps;
+    }
+
+    /**
+     * Sets the maximum reasoning steps.
+     *
+     * @param int $steps Maximum steps (1-20)
+     */
+    public function setMaxReasoningSteps(int $steps): self
+    {
+        $this->maxReasoningSteps = max(1, min(20, $steps));
+
+        return $this;
+    }
+
+    /**
+     * Gets the thought prompt for ReAct mode.
+     */
+    public function getThoughtPrompt(): ?string
+    {
+        return $this->thoughtPrompt;
+    }
+
+    /**
+     * Sets the thought prompt for ReAct mode.
+     *
+     * @param string|null $prompt The thought prompt
+     */
+    public function setThoughtPrompt(?string $prompt): self
+    {
+        $this->thoughtPrompt = $prompt;
+
+        return $this;
+    }
+
+    /**
+     * Checks if thought step is required before actions.
+     */
+    public function shouldRequireThought(): bool
+    {
+        return $this->requireThought;
+    }
+
+    /**
+     * Sets whether thought step is required.
+     *
+     * @param bool $require Whether to require thought
+     */
+    public function setRequireThought(bool $require): self
+    {
+        $this->requireThought = $require;
+
+        return $this;
+    }
+
+    /**
      * Merges with another config.
      *
      * Values from the other config override this config.
@@ -441,6 +533,13 @@ class AgentConfig implements JsonSerializable
         $merged->autoExecuteTools = $other->autoExecuteTools;
         $merged->maxContextTokens = $other->maxContextTokens;
         $merged->throwOnError = $other->throwOnError;
+        $merged->reactMode = $other->reactMode;
+        $merged->maxReasoningSteps = $other->maxReasoningSteps;
+        $merged->requireThought = $other->requireThought;
+
+        if ($other->thoughtPrompt !== null) {
+            $merged->thoughtPrompt = $other->thoughtPrompt;
+        }
 
         return $merged;
     }
@@ -481,6 +580,10 @@ class AgentConfig implements JsonSerializable
             'auto_execute_tools' => $this->autoExecuteTools,
             'max_context_tokens' => $this->maxContextTokens,
             'throw_on_error' => $this->throwOnError,
+            'react_mode' => $this->reactMode,
+            'max_reasoning_steps' => $this->maxReasoningSteps,
+            'thought_prompt' => $this->thoughtPrompt,
+            'require_thought' => $this->requireThought,
         ];
     }
 
@@ -589,6 +692,22 @@ class AgentConfig implements JsonSerializable
 
         if (isset($options['throw_on_error'])) {
             $this->throwOnError = (bool) $options['throw_on_error'];
+        }
+
+        if (isset($options['react_mode'])) {
+            $this->reactMode = (bool) $options['react_mode'];
+        }
+
+        if (isset($options['max_reasoning_steps'])) {
+            $this->maxReasoningSteps = max(1, min(20, (int) $options['max_reasoning_steps']));
+        }
+
+        if (isset($options['thought_prompt'])) {
+            $this->thoughtPrompt = (string) $options['thought_prompt'];
+        }
+
+        if (isset($options['require_thought'])) {
+            $this->requireThought = (bool) $options['require_thought'];
         }
     }
 }

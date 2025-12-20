@@ -460,6 +460,66 @@ class AgentBuilder
     }
 
     /**
+     * Enables ReAct (Reasoning + Acting) mode.
+     *
+     * In ReAct mode, the agent follows a thought -> action -> observation
+     * loop, allowing it to reason about what tools to use and when.
+     *
+     * @param bool $enabled Whether to enable ReAct mode
+     */
+    public function withReActMode(bool $enabled = true): self
+    {
+        $this->config->setReActMode($enabled);
+
+        return $this;
+    }
+
+    /**
+     * Sets the maximum reasoning steps for ReAct mode.
+     *
+     * This limits how many thought-action-observation cycles the agent
+     * can perform before providing a final answer.
+     *
+     * @param int $steps Maximum steps (1-20)
+     */
+    public function withMaxReasoningSteps(int $steps): self
+    {
+        $this->config->setMaxReasoningSteps($steps);
+
+        return $this;
+    }
+
+    /**
+     * Sets a custom thought prompt for ReAct mode.
+     *
+     * This prompt is injected into the system prompt to guide the
+     * agent's reasoning process.
+     *
+     * @param string $prompt The thought prompt
+     */
+    public function withThoughtPrompt(string $prompt): self
+    {
+        $this->config->setThoughtPrompt($prompt);
+
+        return $this;
+    }
+
+    /**
+     * Requires explicit thought step before actions.
+     *
+     * When enabled, the agent must explain its reasoning before
+     * deciding which tools to use.
+     *
+     * @param bool $require Whether to require thought
+     */
+    public function withRequiredThought(bool $require = true): self
+    {
+        $this->config->setRequireThought($require);
+
+        return $this;
+    }
+
+    /**
      * Adds a provider option.
      *
      * @param string $key The option key

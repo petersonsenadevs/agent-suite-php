@@ -51,6 +51,9 @@ class Agent
     /** @var HumanLoopInterface|null Human approval handler */
     private ?HumanLoopInterface $humanLoop = null;
 
+    /** @var ReActLoop|null The ReAct loop handler */
+    private ?ReActLoop $reactLoop = null;
+
     /** @var array Event callbacks */
     private array $callbacks = [
         'before_chat' => [],
@@ -59,6 +62,10 @@ class Agent
         'after_tool' => [],
         'on_error' => [],
         'on_iteration' => [],
+        'on_thought' => [],
+        'on_action' => [],
+        'on_observation' => [],
+        'on_final' => [],
     ];
 
     /**
@@ -99,6 +106,43 @@ class Agent
         if ($this->config->getSystemPrompt() !== null && $this->memory instanceof ConversationMemory) {
             $this->memory->setSystemMessage($this->config->getSystemPrompt());
         }
+
+        // Initialize ReAct loop if enabled
+        if ($this->config->isReActEnabled()) {
+            $this->initReActLoop();
+        }
+    }
+
+    /**
+     * Initializes the ReAct loop.
+     */
+    private function initReActLoop(): void
+    {
+        $this->reactLoop = new ReActLoop(
+            $this->provider,
+            $this->tools,
+            $this->toolExecutor,
+            $this->memory,
+            $this->pipeline,
+            $this->config
+        );
+
+        // Forward ReAct callbacks to agent callbacks
+        $this->reactLoop->on('on_thought', function (int $step, ?string $thought) {
+            $this->fireCallback('on_thought', $step, $thought);
+        });
+
+        $this->reactLoop->on('on_action', function (int $step, Response $response) {
+            $this->fireCallback('on_action', $step, $response);
+        });
+
+        $this->reactLoop->on('on_observation', function (int $step, array $results) {
+            $this->fireCallback('on_observation', $step, $results);
+        });
+
+        $this->reactLoop->on('on_final', function (ReActStep $finalStep) {
+            $this->fireCallback('on_final', $finalStep);
+        });
     }
 
     /**
@@ -116,7 +160,19 @@ class Agent
         $this->fireCallback('before_chat', $input, $options);
 
         try {
-            // Add user message (conversation.addMessage adds to memory internally)
+            // Use ReAct loop if enabled
+            if ($this->config->isReActEnabled() && $this->reactLoop !== null) {
+                $response = $this->reactLoop->execute($input, $options);
+
+                // Add final response to memory
+                $this->memory->add($response->getMessage());
+
+                $this->fireCallback('after_chat', $input, $response);
+
+                return $response;
+            }
+
+            // Standard flow: Add user message
             $userMessage = Message::user($input);
             $this->memory->add($userMessage);
 
@@ -259,6 +315,32 @@ class Agent
     }
 
     /**
+     * Gets the ReAct loop handler.
+     */
+    public function getReActLoop(): ?ReActLoop
+    {
+        return $this->reactLoop;
+    }
+
+    /**
+     * Gets the ReAct steps from the last execution.
+     *
+     * @return ReActStep[]
+     */
+    public function getReActSteps(): array
+    {
+        return $this->reactLoop !== null ? $this->reactLoop->getSteps() : [];
+    }
+
+    /**
+     * Checks if ReAct mode is enabled.
+     */
+    public function isReActEnabled(): bool
+    {
+        return $this->config->isReActEnabled();
+    }
+
+    /**
      * Sets the human loop handler.
      *
      * @param HumanLoopInterface|null $handler The handler
@@ -396,6 +478,54 @@ class Agent
     public function onError(callable $callback): self
     {
         return $this->on('on_error', $callback);
+    }
+
+    /**
+     * Registers an on_thought callback (ReAct mode).
+     *
+     * Called when the agent generates a thought/reasoning step.
+     *
+     * @param callable $callback The callback (int $step, ?string $thought)
+     */
+    public function onThought(callable $callback): self
+    {
+        return $this->on('on_thought', $callback);
+    }
+
+    /**
+     * Registers an on_action callback (ReAct mode).
+     *
+     * Called when the agent decides to take an action (call tools).
+     *
+     * @param callable $callback The callback (int $step, Response $response)
+     */
+    public function onAction(callable $callback): self
+    {
+        return $this->on('on_action', $callback);
+    }
+
+    /**
+     * Registers an on_observation callback (ReAct mode).
+     *
+     * Called when the agent receives results from tool executions.
+     *
+     * @param callable $callback The callback (int $step, ToolResult[] $results)
+     */
+    public function onObservation(callable $callback): self
+    {
+        return $this->on('on_observation', $callback);
+    }
+
+    /**
+     * Registers an on_final callback (ReAct mode).
+     *
+     * Called when the agent produces its final answer.
+     *
+     * @param callable $callback The callback (ReActStep $finalStep)
+     */
+    public function onFinal(callable $callback): self
+    {
+        return $this->on('on_final', $callback);
     }
 
     /**
