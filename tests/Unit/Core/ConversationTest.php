@@ -9,6 +9,7 @@ use AgentPHP\Core\Message;
 use AgentPHP\Core\Response;
 use AgentPHP\Core\Usage;
 use AgentPHP\Memory\ConversationMemory;
+use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -389,6 +390,6 @@ class ConversationTest extends TestCase
     {
         $conversation = Conversation::create();
 
-        $this->assertInstanceOf(\DateTimeImmutable::class, $conversation->getStartedAt());
+        $this->assertInstanceOf(DateTimeImmutable::class, $conversation->getStartedAt());
     }
 }

@@ -14,52 +14,36 @@ use JsonSerializable;
  * Maintains recent conversation in full detail while storing
  * older conversations as summaries. Requires a summarization
  * callback to be set for automatic summarization.
- *
- * @package AgentPHP\Memory
  */
 class SummaryMemory implements MemoryInterface, JsonSerializable
 {
-    /**
-     * @var InMemoryStore Recent messages stored in full
-     */
+    /** @var InMemoryStore Recent messages stored in full */
     private InMemoryStore $recentMessages;
 
-    /**
-     * @var Message|null The current summary of older messages
-     */
+    /** @var Message|null The current summary of older messages */
     private ?Message $summary = null;
 
-    /**
-     * @var Message|null The system message
-     */
+    /** @var Message|null The system message */
     private ?Message $systemMessage = null;
 
-    /**
-     * @var TokenCounter Token counter
-     */
+    /** @var TokenCounter Token counter */
     private TokenCounter $tokenCounter;
 
-    /**
-     * @var int Maximum tokens for recent messages before summarization
-     */
+    /** @var int Maximum tokens for recent messages before summarization */
     private int $maxRecentTokens;
 
-    /**
-     * @var int Number of recent messages to always keep
-     */
+    /** @var int Number of recent messages to always keep */
     private int $keepRecentCount;
 
-    /**
-     * @var callable|null Summarization callback
-     */
-    private $summarizer = null;
+    /** @var callable|null Summarization callback */
+    private $summarizer;
 
     /**
      * Creates a new SummaryMemory instance.
      *
-     * @param int               $maxRecentTokens Max tokens for recent messages
-     * @param int               $keepRecentCount Number of messages to always keep
-     * @param TokenCounter|null $tokenCounter    Optional token counter
+     * @param int $maxRecentTokens Max tokens for recent messages
+     * @param int $keepRecentCount Number of messages to always keep
+     * @param TokenCounter|null $tokenCounter Optional token counter
      */
     public function __construct(
         int $maxRecentTokens = 2000,
@@ -73,14 +57,43 @@ class SummaryMemory implements MemoryInterface, JsonSerializable
     }
 
     /**
+     * Creates from array format.
+     *
+     * @param array $data The data array
+     * @param TokenCounter|null $tokenCounter Optional token counter
+     */
+    public static function fromArray(array $data, ?TokenCounter $tokenCounter = null): self
+    {
+        $memory = new self(
+            $data['max_recent_tokens'] ?? 2000,
+            $data['keep_recent_count'] ?? 4,
+            $tokenCounter
+        );
+
+        if (isset($data['system_message'])) {
+            $memory->setSystemMessage(Message::fromArray($data['system_message']));
+        }
+
+        if (isset($data['summary'])) {
+            $memory->setSummary($data['summary']);
+        }
+
+        if (isset($data['recent_messages'])) {
+            foreach ($data['recent_messages'] as $messageData) {
+                $memory->recentMessages->add(Message::fromArray($messageData));
+            }
+        }
+
+        return $memory;
+    }
+
+    /**
      * Sets the summarization callback.
      *
      * The callback receives an array of Message objects and should return
      * a summary string.
      *
      * @param callable $summarizer Function(Message[] $messages): string
-     *
-     * @return self
      */
     public function setSummarizer(callable $summarizer): self
     {
@@ -93,8 +106,6 @@ class SummaryMemory implements MemoryInterface, JsonSerializable
      * Sets the system message.
      *
      * @param Message|string $message The system message
-     *
-     * @return self
      */
     public function setSystemMessage($message): self
     {
@@ -109,8 +120,6 @@ class SummaryMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Gets the system message.
-     *
-     * @return Message|null
      */
     public function getSystemMessage(): ?Message
     {
@@ -121,8 +130,6 @@ class SummaryMemory implements MemoryInterface, JsonSerializable
      * Sets the summary directly.
      *
      * @param string $summary The summary text
-     *
-     * @return self
      */
     public function setSummary(string $summary): self
     {
@@ -135,8 +142,6 @@ class SummaryMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Gets the current summary.
-     *
-     * @return string|null
      */
     public function getSummary(): ?string
     {
@@ -157,8 +162,6 @@ class SummaryMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Checks if a summary exists.
-     *
-     * @return bool
      */
     public function hasSummary(): bool
     {
@@ -169,8 +172,6 @@ class SummaryMemory implements MemoryInterface, JsonSerializable
      * Adds a message.
      *
      * @param Message $message The message to add
-     *
-     * @return void
      */
     public function add($message): void
     {
@@ -181,10 +182,8 @@ class SummaryMemory implements MemoryInterface, JsonSerializable
     /**
      * Adds a user message.
      *
-     * @param string $content  The message content
-     * @param array  $metadata Optional metadata
-     *
-     * @return self
+     * @param string $content The message content
+     * @param array $metadata Optional metadata
      */
     public function addUserMessage(string $content, array $metadata = []): self
     {
@@ -197,10 +196,8 @@ class SummaryMemory implements MemoryInterface, JsonSerializable
     /**
      * Adds an assistant message.
      *
-     * @param string $content  The message content
-     * @param array  $metadata Optional metadata
-     *
-     * @return self
+     * @param string $content The message content
+     * @param array $metadata Optional metadata
      */
     public function addAssistantMessage(string $content, array $metadata = []): self
     {
@@ -245,8 +242,6 @@ class SummaryMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Clears all memory.
-     *
-     * @return void
      */
     public function clear(): void
     {
@@ -257,8 +252,6 @@ class SummaryMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Clears conversation but keeps system message.
-     *
-     * @return self
      */
     public function clearConversation(): self
     {
@@ -270,8 +263,6 @@ class SummaryMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Gets the token count.
-     *
-     * @return int
      */
     public function getTokenCount(): int
     {
@@ -290,8 +281,6 @@ class SummaryMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Gets the recent messages token count.
-     *
-     * @return int
      */
     public function getRecentTokenCount(): int
     {
@@ -300,8 +289,6 @@ class SummaryMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Gets the message count.
-     *
-     * @return int
      */
     public function getMessageCount(): int
     {
@@ -310,8 +297,6 @@ class SummaryMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Checks if memory is empty.
-     *
-     * @return bool
      */
     public function isEmpty(): bool
     {
@@ -361,29 +346,9 @@ class SummaryMemory implements MemoryInterface, JsonSerializable
     }
 
     /**
-     * Checks if summarization is needed and performs it.
-     *
-     * @return void
-     */
-    private function checkAndSummarize(): void
-    {
-        if ($this->summarizer === null) {
-            return;
-        }
-
-        $recentTokens = $this->getRecentTokenCount();
-
-        if ($recentTokens > $this->maxRecentTokens) {
-            $this->forceSummarize();
-        }
-    }
-
-    /**
      * Sets the max recent tokens.
      *
      * @param int $maxTokens The maximum tokens
-     *
-     * @return self
      */
     public function setMaxRecentTokens(int $maxTokens): self
     {
@@ -396,8 +361,6 @@ class SummaryMemory implements MemoryInterface, JsonSerializable
      * Sets the number of recent messages to keep.
      *
      * @param int $count The count
-     *
-     * @return self
      */
     public function setKeepRecentCount(int $count): self
     {
@@ -408,8 +371,6 @@ class SummaryMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Converts to array format.
-     *
-     * @return array
      */
     public function toArray(): array
     {
@@ -431,43 +392,26 @@ class SummaryMemory implements MemoryInterface, JsonSerializable
     }
 
     /**
-     * Creates from array format.
-     *
-     * @param array             $data         The data array
-     * @param TokenCounter|null $tokenCounter Optional token counter
-     *
-     * @return self
-     */
-    public static function fromArray(array $data, ?TokenCounter $tokenCounter = null): self
-    {
-        $memory = new self(
-            $data['max_recent_tokens'] ?? 2000,
-            $data['keep_recent_count'] ?? 4,
-            $tokenCounter
-        );
-
-        if (isset($data['system_message'])) {
-            $memory->setSystemMessage(Message::fromArray($data['system_message']));
-        }
-
-        if (isset($data['summary'])) {
-            $memory->setSummary($data['summary']);
-        }
-
-        if (isset($data['recent_messages'])) {
-            foreach ($data['recent_messages'] as $messageData) {
-                $memory->recentMessages->add(Message::fromArray($messageData));
-            }
-        }
-
-        return $memory;
-    }
-
-    /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function jsonSerialize(): array
     {
         return $this->toArray();
+    }
+
+    /**
+     * Checks if summarization is needed and performs it.
+     */
+    private function checkAndSummarize(): void
+    {
+        if ($this->summarizer === null) {
+            return;
+        }
+
+        $recentTokens = $this->getRecentTokenCount();
+
+        if ($recentTokens > $this->maxRecentTokens) {
+            $this->forceSummarize();
+        }
     }
 }

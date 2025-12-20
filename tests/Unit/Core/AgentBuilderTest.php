@@ -22,15 +22,6 @@ use Psr\Log\LoggerInterface;
  */
 class AgentBuilderTest extends TestCase
 {
-    private function createMockProvider(): ProviderInterface
-    {
-        $provider = $this->createMock(ProviderInterface::class);
-        $provider->method('getName')->willReturn('test');
-        $provider->method('supportsTools')->willReturn(true);
-
-        return $provider;
-    }
-
     public function testCreate(): void
     {
         $builder = AgentBuilder::create();
@@ -470,5 +461,14 @@ class AgentBuilderTest extends TestCase
         $this->assertSame(0.8, $agent->getConfig()->getTemperature());
         $this->assertSame(1000, $agent->getConfig()->getMaxTokens());
         $this->assertSame(5, $agent->getConfig()->getMaxIterations());
+    }
+
+    private function createMockProvider(): ProviderInterface
+    {
+        $provider = $this->createMock(ProviderInterface::class);
+        $provider->method('getName')->willReturn('test');
+        $provider->method('supportsTools')->willReturn(true);
+
+        return $provider;
     }
 }

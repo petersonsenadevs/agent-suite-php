@@ -7,68 +7,49 @@ namespace AgentPHP\HumanLoop;
 use AgentPHP\Contracts\HumanLoopInterface;
 use AgentPHP\Exceptions\HumanApprovalException;
 use AgentPHP\Exceptions\TimeoutException;
+use InvalidArgumentException;
 
 /**
  * Callback-based approval handler for async workflows.
  *
  * This handler uses callbacks to resolve approval requests,
  * making it suitable for async or event-driven architectures.
- *
- * @package AgentPHP\HumanLoop
  */
 class CallbackApprovalHandler implements HumanLoopInterface
 {
-    /**
-     * @var int Default timeout in seconds
-     */
+    /** @var int Default timeout in seconds */
     private int $timeout = 300;
 
-    /**
-     * @var callable|null Approval callback
-     */
-    private $onApprovalCallback = null;
+    /** @var callable|null Approval callback */
+    private $onApprovalCallback;
 
-    /**
-     * @var callable|null Rejection callback
-     */
-    private $onRejectionCallback = null;
+    /** @var callable|null Rejection callback */
+    private $onRejectionCallback;
 
-    /**
-     * @var callable|null Request callback (called when approval is needed)
-     */
-    private $onRequestCallback = null;
+    /** @var callable|null Request callback (called when approval is needed) */
+    private $onRequestCallback;
 
-    /**
-     * @var callable|null Resolution callback (determines approval/rejection)
-     */
-    private $resolverCallback = null;
+    /** @var callable|null Resolution callback (determines approval/rejection) */
+    private $resolverCallback;
 
-    /**
-     * @var ApprovalStoreInterface Storage for pending requests
-     */
+    /** @var ApprovalStoreInterface Storage for pending requests */
     private ApprovalStoreInterface $store;
 
-    /**
-     * @var TimeoutHandler Timeout handler
-     */
+    /** @var TimeoutHandler Timeout handler */
     private TimeoutHandler $timeoutHandler;
 
-    /**
-     * @var bool Whether to block until resolution
-     */
+    /** @var bool Whether to block until resolution */
     private bool $blocking = true;
 
-    /**
-     * @var int Polling interval in milliseconds
-     */
+    /** @var int Polling interval in milliseconds */
     private int $pollIntervalMs = 100;
 
     /**
      * Creates a new CallbackApprovalHandler instance.
      *
-     * @param ApprovalStoreInterface|null $store          Optional storage backend
-     * @param TimeoutHandler|null         $timeoutHandler Optional timeout handler
-     * @param int                         $timeout        Default timeout in seconds
+     * @param ApprovalStoreInterface|null $store Optional storage backend
+     * @param TimeoutHandler|null $timeoutHandler Optional timeout handler
+     * @param int $timeout Default timeout in seconds
      */
     public function __construct(
         ?ApprovalStoreInterface $store = null,
@@ -84,8 +65,6 @@ class CallbackApprovalHandler implements HumanLoopInterface
      * Creates a non-blocking handler.
      *
      * @param callable $onRequest Callback when approval is requested
-     *
-     * @return self
      */
     public static function nonBlocking(callable $onRequest): self
     {
@@ -100,8 +79,6 @@ class CallbackApprovalHandler implements HumanLoopInterface
      * Creates a blocking handler with a resolver.
      *
      * @param callable $resolver Function(ApprovalRequest): ?bool
-     *
-     * @return self
      */
     public static function withResolver(callable $resolver): self
     {
@@ -117,7 +94,7 @@ class CallbackApprovalHandler implements HumanLoopInterface
     public function requestApproval($request): bool
     {
         if (!$request instanceof ApprovalRequest) {
-            throw new \InvalidArgumentException(
+            throw new InvalidArgumentException(
                 'Request must be an instance of ApprovalRequest'
             );
         }
@@ -170,8 +147,8 @@ class CallbackApprovalHandler implements HumanLoopInterface
     /**
      * Resolves a pending request as rejected.
      *
-     * @param string      $requestId The request ID
-     * @param string|null $reason    Optional rejection reason
+     * @param string $requestId The request ID
+     * @param string|null $reason Optional rejection reason
      *
      * @return bool True if resolved, false if not found
      */
@@ -184,6 +161,7 @@ class CallbackApprovalHandler implements HumanLoopInterface
         }
 
         $rejected = $request->reject();
+
         if ($reason !== null) {
             $rejected = $rejected->withMetadata(['rejection_reason' => $reason]);
         }
@@ -227,8 +205,6 @@ class CallbackApprovalHandler implements HumanLoopInterface
      * Checks if a request has been resolved.
      *
      * @param string $requestId The request ID
-     *
-     * @return bool
      */
     public function isResolved(string $requestId): bool
     {
@@ -261,8 +237,6 @@ class CallbackApprovalHandler implements HumanLoopInterface
      * Sets the callback for when approval is requested.
      *
      * @param callable $callback Function(ApprovalRequest): void
-     *
-     * @return self
      */
     public function onRequest(callable $callback): self
     {
@@ -275,8 +249,6 @@ class CallbackApprovalHandler implements HumanLoopInterface
      * Sets the resolver callback.
      *
      * @param callable $callback Function(ApprovalRequest): ?bool
-     *
-     * @return self
      */
     public function setResolver(callable $callback): self
     {
@@ -295,8 +267,6 @@ class CallbackApprovalHandler implements HumanLoopInterface
 
     /**
      * Gets the timeout.
-     *
-     * @return int
      */
     public function getTimeout(): int
     {
@@ -307,8 +277,6 @@ class CallbackApprovalHandler implements HumanLoopInterface
      * Sets whether to block until resolution.
      *
      * @param bool $blocking Whether to block
-     *
-     * @return self
      */
     public function setBlocking(bool $blocking): self
     {
@@ -319,8 +287,6 @@ class CallbackApprovalHandler implements HumanLoopInterface
 
     /**
      * Checks if handler is blocking.
-     *
-     * @return bool
      */
     public function isBlocking(): bool
     {
@@ -331,8 +297,6 @@ class CallbackApprovalHandler implements HumanLoopInterface
      * Sets the polling interval.
      *
      * @param int $milliseconds Interval in milliseconds
-     *
-     * @return self
      */
     public function setPollInterval(int $milliseconds): self
     {
@@ -343,8 +307,6 @@ class CallbackApprovalHandler implements HumanLoopInterface
 
     /**
      * Gets the store.
-     *
-     * @return ApprovalStoreInterface
      */
     public function getStore(): ApprovalStoreInterface
     {
@@ -360,7 +322,7 @@ class CallbackApprovalHandler implements HumanLoopInterface
     {
         return array_filter(
             $this->store->all(),
-            fn(ApprovalRequest $r) => $r->isPending()
+            fn (ApprovalRequest $r) => $r->isPending()
         );
     }
 
@@ -379,9 +341,9 @@ class CallbackApprovalHandler implements HumanLoopInterface
      *
      * @param ApprovalRequest $request The request to wait for
      *
-     * @return bool True if approved, false if rejected
-     *
      * @throws TimeoutException If request times out
+     *
+     * @return bool True if approved, false if rejected
      */
     private function waitForResolution(ApprovalRequest $request): bool
     {
@@ -393,18 +355,23 @@ class CallbackApprovalHandler implements HumanLoopInterface
 
             if ($elapsed >= $timeoutSeconds) {
                 $this->store->remove($request->getId());
+
                 throw TimeoutException::approvalTimeout($request->getId(), $timeoutSeconds);
             }
 
             // Check if resolved externally
             $stored = $this->store->get($request->getId());
+
             if ($stored !== null) {
                 if ($stored->isApproved()) {
                     $this->store->remove($request->getId());
+
                     return true;
                 }
+
                 if ($stored->isRejected()) {
                     $this->store->remove($request->getId());
+
                     return false;
                 }
             }
@@ -416,12 +383,14 @@ class CallbackApprovalHandler implements HumanLoopInterface
                 if ($result === true) {
                     $this->resolveApproved($request->getId());
                     $this->store->remove($request->getId());
+
                     return true;
                 }
 
                 if ($result === false) {
                     $this->resolveRejected($request->getId());
                     $this->store->remove($request->getId());
+
                     return false;
                 }
             }

@@ -14,34 +14,22 @@ use Throwable;
  * - Tool execution timeouts
  * - Human approval timeouts
  * - Connection timeouts
- *
- * @package AgentPHP\Exceptions
  */
 class TimeoutException extends AgentException
 {
-    /**
-     * Error code for timeout errors.
-     */
+    /** Error code for timeout errors. */
     public const CODE_TIMEOUT = 6000;
 
-    /**
-     * Error code for request timeout.
-     */
+    /** Error code for request timeout. */
     public const CODE_REQUEST = 6001;
 
-    /**
-     * Error code for connection timeout.
-     */
+    /** Error code for connection timeout. */
     public const CODE_CONNECTION = 6002;
 
-    /**
-     * Error code for tool execution timeout.
-     */
+    /** Error code for tool execution timeout. */
     public const CODE_TOOL = 6003;
 
-    /**
-     * Error code for approval timeout.
-     */
+    /** Error code for approval timeout. */
     public const CODE_APPROVAL = 6004;
 
     /**
@@ -61,12 +49,12 @@ class TimeoutException extends AgentException
     /**
      * Creates a new TimeoutException instance.
      *
-     * @param string         $message   The exception message
-     * @param int            $code      The exception code
-     * @param Throwable|null $previous  The previous throwable
-     * @param array          $context   Additional context data
-     * @param int|null       $timeout   The timeout duration in seconds
-     * @param string|null    $operation The operation that timed out
+     * @param string $message The exception message
+     * @param int $code The exception code
+     * @param Throwable|null $previous The previous throwable
+     * @param array $context Additional context data
+     * @param int|null $timeout The timeout duration in seconds
+     * @param string|null $operation The operation that timed out
      */
     public function __construct(
         string $message = '',
@@ -82,30 +70,10 @@ class TimeoutException extends AgentException
     }
 
     /**
-     * Gets the timeout duration in seconds.
-     *
-     * @return int|null
-     */
-    public function getTimeout(): ?int
-    {
-        return $this->timeout;
-    }
-
-    /**
-     * Gets the operation that timed out.
-     *
-     * @return string|null
-     */
-    public function getOperation(): ?string
-    {
-        return $this->operation;
-    }
-
-    /**
      * Creates an exception for request timeout.
      *
-     * @param int            $timeout  The timeout duration in seconds
-     * @param string|null    $endpoint The endpoint that timed out
+     * @param int $timeout The timeout duration in seconds
+     * @param string|null $endpoint The endpoint that timed out
      * @param Throwable|null $previous The previous throwable
      *
      * @return static
@@ -116,6 +84,7 @@ class TimeoutException extends AgentException
         ?Throwable $previous = null
     ): self {
         $message = "Request timed out after {$timeout} seconds";
+
         if ($endpoint !== null) {
             $message .= " for endpoint: {$endpoint}";
         }
@@ -133,8 +102,8 @@ class TimeoutException extends AgentException
     /**
      * Creates an exception for connection timeout.
      *
-     * @param int            $timeout  The timeout duration in seconds
-     * @param string|null    $host     The host that timed out
+     * @param int $timeout The timeout duration in seconds
+     * @param string|null $host The host that timed out
      * @param Throwable|null $previous The previous throwable
      *
      * @return static
@@ -145,6 +114,7 @@ class TimeoutException extends AgentException
         ?Throwable $previous = null
     ): self {
         $message = "Connection timed out after {$timeout} seconds";
+
         if ($host !== null) {
             $message .= " for host: {$host}";
         }
@@ -162,8 +132,8 @@ class TimeoutException extends AgentException
     /**
      * Creates an exception for tool execution timeout.
      *
-     * @param string         $toolName The tool name
-     * @param int            $timeout  The timeout duration in seconds
+     * @param string $toolName The tool name
+     * @param int $timeout The timeout duration in seconds
      * @param Throwable|null $previous The previous throwable
      *
      * @return static
@@ -187,7 +157,7 @@ class TimeoutException extends AgentException
      * Creates an exception for approval timeout.
      *
      * @param string $requestId The approval request ID
-     * @param int    $timeout   The timeout duration in seconds
+     * @param int $timeout The timeout duration in seconds
      *
      * @return static
      */
@@ -201,6 +171,22 @@ class TimeoutException extends AgentException
             $timeout,
             'approval'
         );
+    }
+
+    /**
+     * Gets the timeout duration in seconds.
+     */
+    public function getTimeout(): ?int
+    {
+        return $this->timeout;
+    }
+
+    /**
+     * Gets the operation that timed out.
+     */
+    public function getOperation(): ?string
+    {
+        return $this->operation;
     }
 
     /**

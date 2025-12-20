@@ -5,59 +5,45 @@ declare(strict_types=1);
 namespace AgentPHP\HumanLoop;
 
 use AgentPHP\Tools\ToolCall;
+use InvalidArgumentException;
 
 /**
  * Defines policies for when approval is required.
  *
  * ApprovalPolicy provides a flexible rule system for determining
  * which operations require human approval.
- *
- * @package AgentPHP\HumanLoop
  */
 class ApprovalPolicy
 {
-    /**
-     * Policy mode constants.
-     */
+    /** Policy mode constants. */
     public const MODE_ALLOWLIST = 'allowlist';
+
     public const MODE_BLOCKLIST = 'blocklist';
+
     public const MODE_ALL = 'all';
+
     public const MODE_NONE = 'none';
 
-    /**
-     * @var string Current policy mode
-     */
+    /** @var string Current policy mode */
     private string $mode = self::MODE_BLOCKLIST;
 
-    /**
-     * @var array Tools that require approval (blocklist mode)
-     */
+    /** @var array Tools that require approval (blocklist mode) */
     private array $blockedTools = [];
 
-    /**
-     * @var array Tools that don't require approval (allowlist mode)
-     */
+    /** @var array Tools that don't require approval (allowlist mode) */
     private array $allowedTools = [];
 
-    /**
-     * @var array Custom rules for determining approval
-     */
+    /** @var array Custom rules for determining approval */
     private array $rules = [];
 
-    /**
-     * @var int Default timeout for approval requests
-     */
+    /** @var int Default timeout for approval requests */
     private int $defaultTimeout = 300;
 
-    /**
-     * @var array Per-tool timeout overrides
-     */
+    /** @var array Per-tool timeout overrides */
     private array $toolTimeouts = [];
 
-    /**
-     * @var callable|null Custom approval checker
-     */
-    private $customChecker = null;
+    /** @var callable|null Custom approval checker */
+    private $customChecker;
 
     /**
      * Creates a new ApprovalPolicy instance.
@@ -71,8 +57,6 @@ class ApprovalPolicy
 
     /**
      * Creates a policy that requires approval for all operations.
-     *
-     * @return self
      */
     public static function requireAll(): self
     {
@@ -81,8 +65,6 @@ class ApprovalPolicy
 
     /**
      * Creates a policy that requires no approvals.
-     *
-     * @return self
      */
     public static function requireNone(): self
     {
@@ -93,8 +75,6 @@ class ApprovalPolicy
      * Creates a policy with a blocklist of tools requiring approval.
      *
      * @param array $tools Tools that require approval
-     *
-     * @return self
      */
     public static function blocklist(array $tools): self
     {
@@ -108,8 +88,6 @@ class ApprovalPolicy
      * Creates a policy with an allowlist of tools not requiring approval.
      *
      * @param array $tools Tools that don't require approval
-     *
-     * @return self
      */
     public static function allowlist(array $tools): self
     {
@@ -136,6 +114,7 @@ class ApprovalPolicy
         // Check custom rules first
         foreach ($this->rules as $rule) {
             $result = $rule($toolCall);
+
             if ($result !== null) {
                 return $result;
             }
@@ -164,9 +143,7 @@ class ApprovalPolicy
      * Checks if approval is required for a tool by name.
      *
      * @param string $toolName The tool name
-     * @param array  $arguments Optional arguments for rule evaluation
-     *
-     * @return bool
+     * @param array $arguments Optional arguments for rule evaluation
      */
     public function requiresApprovalForTool(string $toolName, array $arguments = []): bool
     {
@@ -183,8 +160,6 @@ class ApprovalPolicy
      * Adds a tool to the blocklist.
      *
      * @param string $toolName The tool name
-     *
-     * @return self
      */
     public function block(string $toolName): self
     {
@@ -199,8 +174,6 @@ class ApprovalPolicy
      * Adds multiple tools to the blocklist.
      *
      * @param array $toolNames The tool names
-     *
-     * @return self
      */
     public function blockMany(array $toolNames): self
     {
@@ -215,14 +188,12 @@ class ApprovalPolicy
      * Removes a tool from the blocklist.
      *
      * @param string $toolName The tool name
-     *
-     * @return self
      */
     public function unblock(string $toolName): self
     {
         $this->blockedTools = array_values(array_filter(
             $this->blockedTools,
-            fn($name) => $name !== $toolName
+            fn ($name) => $name !== $toolName
         ));
 
         return $this;
@@ -232,8 +203,6 @@ class ApprovalPolicy
      * Adds a tool to the allowlist.
      *
      * @param string $toolName The tool name
-     *
-     * @return self
      */
     public function allow(string $toolName): self
     {
@@ -248,8 +217,6 @@ class ApprovalPolicy
      * Adds multiple tools to the allowlist.
      *
      * @param array $toolNames The tool names
-     *
-     * @return self
      */
     public function allowMany(array $toolNames): self
     {
@@ -264,14 +231,12 @@ class ApprovalPolicy
      * Removes a tool from the allowlist.
      *
      * @param string $toolName The tool name
-     *
-     * @return self
      */
     public function disallow(string $toolName): self
     {
         $this->allowedTools = array_values(array_filter(
             $this->allowedTools,
-            fn($name) => $name !== $toolName
+            fn ($name) => $name !== $toolName
         ));
 
         return $this;
@@ -284,8 +249,6 @@ class ApprovalPolicy
      * false to not require, or null to continue to next rule.
      *
      * @param callable $rule Function(ToolCall): ?bool
-     *
-     * @return self
      */
     public function addRule(callable $rule): self
     {
@@ -296,8 +259,6 @@ class ApprovalPolicy
 
     /**
      * Clears all custom rules.
-     *
-     * @return self
      */
     public function clearRules(): self
     {
@@ -310,8 +271,6 @@ class ApprovalPolicy
      * Sets a custom approval checker.
      *
      * @param callable $checker Function(ToolCall): bool
-     *
-     * @return self
      */
     public function setCustomChecker(callable $checker): self
     {
@@ -324,8 +283,6 @@ class ApprovalPolicy
      * Sets the policy mode.
      *
      * @param string $mode The policy mode
-     *
-     * @return self
      */
     public function setMode(string $mode): self
     {
@@ -337,7 +294,7 @@ class ApprovalPolicy
         ];
 
         if (!in_array($mode, $validModes, true)) {
-            throw new \InvalidArgumentException(
+            throw new InvalidArgumentException(
                 sprintf('Invalid policy mode: %s', $mode)
             );
         }
@@ -349,8 +306,6 @@ class ApprovalPolicy
 
     /**
      * Gets the current policy mode.
-     *
-     * @return string
      */
     public function getMode(): string
     {
@@ -361,8 +316,6 @@ class ApprovalPolicy
      * Sets the default timeout.
      *
      * @param int $seconds Timeout in seconds
-     *
-     * @return self
      */
     public function setDefaultTimeout(int $seconds): self
     {
@@ -373,8 +326,6 @@ class ApprovalPolicy
 
     /**
      * Gets the default timeout.
-     *
-     * @return int
      */
     public function getDefaultTimeout(): int
     {
@@ -385,9 +336,7 @@ class ApprovalPolicy
      * Sets timeout for a specific tool.
      *
      * @param string $toolName The tool name
-     * @param int    $seconds  Timeout in seconds
-     *
-     * @return self
+     * @param int $seconds Timeout in seconds
      */
     public function setToolTimeout(string $toolName, int $seconds): self
     {
@@ -400,8 +349,6 @@ class ApprovalPolicy
      * Gets timeout for a tool.
      *
      * @param string $toolName The tool name
-     *
-     * @return int
      */
     public function getTimeoutForTool(string $toolName): int
     {
@@ -410,8 +357,6 @@ class ApprovalPolicy
 
     /**
      * Gets the blocklist.
-     *
-     * @return array
      */
     public function getBlockedTools(): array
     {
@@ -420,8 +365,6 @@ class ApprovalPolicy
 
     /**
      * Gets the allowlist.
-     *
-     * @return array
      */
     public function getAllowedTools(): array
     {
@@ -432,8 +375,6 @@ class ApprovalPolicy
      * Checks if a tool is blocked.
      *
      * @param string $toolName The tool name
-     *
-     * @return bool
      */
     public function isBlocked(string $toolName): bool
     {
@@ -450,8 +391,6 @@ class ApprovalPolicy
      * Checks if a tool is allowed.
      *
      * @param string $toolName The tool name
-     *
-     * @return bool
      */
     public function isAllowed(string $toolName): bool
     {
@@ -468,9 +407,7 @@ class ApprovalPolicy
      * Creates an approval request for a tool call.
      *
      * @param ToolCall $toolCall The tool call
-     * @param array    $metadata Additional metadata
-     *
-     * @return ApprovalRequest
+     * @param array $metadata Additional metadata
      */
     public function createApprovalRequest(ToolCall $toolCall, array $metadata = []): ApprovalRequest
     {
@@ -490,9 +427,7 @@ class ApprovalPolicy
      * Supports wildcard patterns (e.g., "file_*", "*_delete").
      *
      * @param string $toolName The tool name
-     * @param string $pattern  The pattern to match
-     *
-     * @return bool
+     * @param string $pattern The pattern to match
      */
     private function matchesPattern(string $toolName, string $pattern): bool
     {
@@ -505,8 +440,9 @@ class ApprovalPolicy
         if (strpos($pattern, '*') !== false) {
             // Split pattern by wildcard, quote each part, then join with .*
             $parts = explode('*', $pattern);
-            $quotedParts = array_map(fn($part) => preg_quote($part, '/'), $parts);
+            $quotedParts = array_map(fn ($part) => preg_quote($part, '/'), $parts);
             $regex = '/^' . implode('.*', $quotedParts) . '$/';
+
             return (bool) preg_match($regex, $toolName);
         }
 

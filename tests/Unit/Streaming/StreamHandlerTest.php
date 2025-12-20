@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace AgentPHP\Tests\Unit\Streaming;
 
 use AgentPHP\Core\Response;
-use AgentPHP\Core\StreamChunk;
 use AgentPHP\Core\StreamResponse;
 use AgentPHP\Streaming\SSEParser;
 use AgentPHP\Streaming\StreamBuffer;
@@ -135,7 +134,7 @@ class StreamHandlerTest extends TestCase
         $chunks = $response->collect();
 
         $this->assertNotEmpty($chunks);
-        $contentChunks = array_filter($chunks, fn($c) => $c->hasContent());
+        $contentChunks = array_filter($chunks, fn ($c) => $c->hasContent());
         $this->assertNotEmpty($contentChunks);
 
         $firstContent = reset($contentChunks);
@@ -177,7 +176,7 @@ class StreamHandlerTest extends TestCase
         $chunks = $response->collect();
 
         $this->assertNotEmpty($chunks);
-        $toolChunks = array_filter($chunks, fn($c) => $c->isToolCallDelta());
+        $toolChunks = array_filter($chunks, fn ($c) => $c->isToolCallDelta());
         $this->assertNotEmpty($toolChunks);
     }
 
@@ -420,7 +419,7 @@ class StreamHandlerTest extends TestCase
 
         $chunkCount = 0;
         $handler->onChunk(function () use (&$chunkCount) {
-            $chunkCount++;
+            ++$chunkCount;
         });
 
         $data = "data: {\"choices\":[{\"delta\":{\"content\":\"Hello\"}}]}\n\n"

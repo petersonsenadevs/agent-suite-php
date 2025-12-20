@@ -13,34 +13,22 @@ use Throwable;
  * - Pausing execution for human review
  * - Indicating approval was rejected
  * - Signaling pending approval requests
- *
- * @package AgentPHP\Exceptions
  */
 class HumanApprovalException extends AgentException
 {
-    /**
-     * Error code for human approval errors.
-     */
+    /** Error code for human approval errors. */
     public const CODE_APPROVAL = 7000;
 
-    /**
-     * Error code for approval required.
-     */
+    /** Error code for approval required. */
     public const CODE_REQUIRED = 7001;
 
-    /**
-     * Error code for approval rejected.
-     */
+    /** Error code for approval rejected. */
     public const CODE_REJECTED = 7002;
 
-    /**
-     * Error code for approval pending.
-     */
+    /** Error code for approval pending. */
     public const CODE_PENDING = 7003;
 
-    /**
-     * Error code for approval expired.
-     */
+    /** Error code for approval expired. */
     public const CODE_EXPIRED = 7004;
 
     /**
@@ -67,13 +55,13 @@ class HumanApprovalException extends AgentException
     /**
      * Creates a new HumanApprovalException instance.
      *
-     * @param string         $message         The exception message
-     * @param int            $code            The exception code
-     * @param Throwable|null $previous        The previous throwable
-     * @param array          $context         Additional context data
-     * @param string|null    $requestId       The approval request ID
-     * @param string|null    $toolName        The tool name
-     * @param string|null    $rejectionReason The rejection reason
+     * @param string $message The exception message
+     * @param int $code The exception code
+     * @param Throwable|null $previous The previous throwable
+     * @param array $context Additional context data
+     * @param string|null $requestId The approval request ID
+     * @param string|null $toolName The tool name
+     * @param string|null $rejectionReason The rejection reason
      */
     public function __construct(
         string $message = '',
@@ -91,61 +79,11 @@ class HumanApprovalException extends AgentException
     }
 
     /**
-     * Gets the approval request ID.
-     *
-     * @return string|null
-     */
-    public function getRequestId(): ?string
-    {
-        return $this->requestId;
-    }
-
-    /**
-     * Gets the tool name.
-     *
-     * @return string|null
-     */
-    public function getToolName(): ?string
-    {
-        return $this->toolName;
-    }
-
-    /**
-     * Gets the rejection reason.
-     *
-     * @return string|null
-     */
-    public function getRejectionReason(): ?string
-    {
-        return $this->rejectionReason;
-    }
-
-    /**
-     * Checks if the approval was rejected.
-     *
-     * @return bool
-     */
-    public function wasRejected(): bool
-    {
-        return $this->getCode() === self::CODE_REJECTED;
-    }
-
-    /**
-     * Checks if the approval is pending.
-     *
-     * @return bool
-     */
-    public function isPending(): bool
-    {
-        return $this->getCode() === self::CODE_PENDING;
-    }
-
-    /**
      * Creates an exception for approval required.
      *
-     * @param string      $requestId The approval request ID
-     * @param string      $toolName  The tool name
-     * @param array       $arguments The tool arguments
+     * @param string $requestId The approval request ID
+     * @param string $toolName The tool name
+     * @param array $arguments The tool arguments
      *
      * @return static
      */
@@ -167,9 +105,9 @@ class HumanApprovalException extends AgentException
     /**
      * Creates an exception for approval rejected.
      *
-     * @param string      $requestId The approval request ID
-     * @param string      $toolName  The tool name
-     * @param string|null $reason    The rejection reason
+     * @param string $requestId The approval request ID
+     * @param string $toolName The tool name
+     * @param string|null $reason The rejection reason
      *
      * @return static
      */
@@ -179,6 +117,7 @@ class HumanApprovalException extends AgentException
         ?string $reason = null
     ): self {
         $message = "Human approval rejected for tool: {$toolName}";
+
         if ($reason !== null) {
             $message .= ". Reason: {$reason}";
         }
@@ -198,7 +137,7 @@ class HumanApprovalException extends AgentException
      * Creates an exception for approval pending.
      *
      * @param string $requestId The approval request ID
-     * @param string $toolName  The tool name
+     * @param string $toolName The tool name
      *
      * @return static
      */
@@ -218,8 +157,8 @@ class HumanApprovalException extends AgentException
      * Creates an exception for approval expired.
      *
      * @param string $requestId The approval request ID
-     * @param string $toolName  The tool name
-     * @param int    $timeout   The timeout duration in seconds
+     * @param string $toolName The tool name
+     * @param int $timeout The timeout duration in seconds
      *
      * @return static
      */
@@ -236,6 +175,46 @@ class HumanApprovalException extends AgentException
             $requestId,
             $toolName
         );
+    }
+
+    /**
+     * Gets the approval request ID.
+     */
+    public function getRequestId(): ?string
+    {
+        return $this->requestId;
+    }
+
+    /**
+     * Gets the tool name.
+     */
+    public function getToolName(): ?string
+    {
+        return $this->toolName;
+    }
+
+    /**
+     * Gets the rejection reason.
+     */
+    public function getRejectionReason(): ?string
+    {
+        return $this->rejectionReason;
+    }
+
+    /**
+     * Checks if the approval was rejected.
+     */
+    public function wasRejected(): bool
+    {
+        return $this->getCode() === self::CODE_REJECTED;
+    }
+
+    /**
+     * Checks if the approval is pending.
+     */
+    public function isPending(): bool
+    {
+        return $this->getCode() === self::CODE_PENDING;
     }
 
     /**

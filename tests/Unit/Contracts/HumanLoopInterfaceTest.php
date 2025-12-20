@@ -16,9 +16,7 @@ use ReflectionMethod;
  */
 class HumanLoopInterfaceTest extends TestCase
 {
-    /**
-     * @var ReflectionClass
-     */
+    /** @var ReflectionClass */
     private $reflection;
 
     protected function setUp(): void

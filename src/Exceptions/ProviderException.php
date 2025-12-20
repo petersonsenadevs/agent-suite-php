@@ -14,34 +14,22 @@ use Throwable;
  * - Authentication errors
  * - Invalid responses from providers
  * - Provider-specific errors
- *
- * @package AgentPHP\Exceptions
  */
 class ProviderException extends AgentException
 {
-    /**
-     * Error code for provider-related errors.
-     */
+    /** Error code for provider-related errors. */
     public const CODE_PROVIDER = 2000;
 
-    /**
-     * Error code for authentication failures.
-     */
+    /** Error code for authentication failures. */
     public const CODE_AUTHENTICATION = 2001;
 
-    /**
-     * Error code for invalid API responses.
-     */
+    /** Error code for invalid API responses. */
     public const CODE_INVALID_RESPONSE = 2002;
 
-    /**
-     * Error code for connection failures.
-     */
+    /** Error code for connection failures. */
     public const CODE_CONNECTION = 2003;
 
-    /**
-     * Error code for unsupported operations.
-     */
+    /** Error code for unsupported operations. */
     public const CODE_UNSUPPORTED = 2004;
 
     /**
@@ -61,12 +49,12 @@ class ProviderException extends AgentException
     /**
      * Creates a new ProviderException instance.
      *
-     * @param string         $message      The exception message
-     * @param int            $code         The exception code
-     * @param Throwable|null $previous     The previous throwable
-     * @param array          $context      Additional context data
-     * @param string|null    $providerName The provider name
-     * @param int|null       $statusCode   The HTTP status code
+     * @param string $message The exception message
+     * @param int $code The exception code
+     * @param Throwable|null $previous The previous throwable
+     * @param array $context Additional context data
+     * @param string|null $providerName The provider name
+     * @param int|null $statusCode The HTTP status code
      */
     public function __construct(
         string $message = '',
@@ -82,31 +70,11 @@ class ProviderException extends AgentException
     }
 
     /**
-     * Gets the provider name.
-     *
-     * @return string|null
-     */
-    public function getProviderName(): ?string
-    {
-        return $this->providerName;
-    }
-
-    /**
-     * Gets the HTTP status code.
-     *
-     * @return int|null
-     */
-    public function getStatusCode(): ?int
-    {
-        return $this->statusCode;
-    }
-
-    /**
      * Creates an exception for authentication failure.
      *
-     * @param string         $providerName The provider name
-     * @param string         $message      Optional custom message
-     * @param Throwable|null $previous     The previous throwable
+     * @param string $providerName The provider name
+     * @param string $message Optional custom message
+     * @param Throwable|null $previous The previous throwable
      *
      * @return static
      */
@@ -130,10 +98,10 @@ class ProviderException extends AgentException
     /**
      * Creates an exception for invalid API response.
      *
-     * @param string         $providerName The provider name
-     * @param string         $message      Optional custom message
-     * @param array          $response     The invalid response data
-     * @param Throwable|null $previous     The previous throwable
+     * @param string $providerName The provider name
+     * @param string $message Optional custom message
+     * @param array $response The invalid response data
+     * @param Throwable|null $previous The previous throwable
      *
      * @return static
      */
@@ -157,9 +125,9 @@ class ProviderException extends AgentException
     /**
      * Creates an exception for connection failure.
      *
-     * @param string         $providerName The provider name
-     * @param string         $message      Optional custom message
-     * @param Throwable|null $previous     The previous throwable
+     * @param string $providerName The provider name
+     * @param string $message Optional custom message
+     * @param Throwable|null $previous The previous throwable
      *
      * @return static
      */
@@ -183,7 +151,7 @@ class ProviderException extends AgentException
      * Creates an exception for unsupported operation.
      *
      * @param string $providerName The provider name
-     * @param string $operation    The unsupported operation
+     * @param string $operation The unsupported operation
      *
      * @return static
      */
@@ -198,6 +166,22 @@ class ProviderException extends AgentException
             ['provider' => $providerName, 'operation' => $operation],
             $providerName
         );
+    }
+
+    /**
+     * Gets the provider name.
+     */
+    public function getProviderName(): ?string
+    {
+        return $this->providerName;
+    }
+
+    /**
+     * Gets the HTTP status code.
+     */
+    public function getStatusCode(): ?int
+    {
+        return $this->statusCode;
     }
 
     /**

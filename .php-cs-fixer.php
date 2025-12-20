@@ -56,13 +56,20 @@ return (new PhpCsFixer\Config())
             ],
         ],
 
-        // Braces
-        'braces' => [
-            'allow_single_line_closure' => true,
-            'position_after_functions_and_oop_constructs' => 'next',
-            'position_after_control_structures' => 'same',
-            'position_after_anonymous_constructs' => 'same',
+        // Braces (using new rules that replaced deprecated 'braces')
+        'braces_position' => [
+            'allow_single_line_empty_anonymous_classes' => true,
+            'allow_single_line_anonymous_functions' => true,
+            'functions_opening_brace' => 'next_line_unless_newline_at_signature_end',
+            'classes_opening_brace' => 'next_line_unless_newline_at_signature_end',
+            'control_structures_opening_brace' => 'same_line',
+            'anonymous_classes_opening_brace' => 'same_line',
+            'anonymous_functions_opening_brace' => 'same_line',
         ],
+        'control_structure_braces' => true,
+        'control_structure_continuation_position' => ['position' => 'same_line'],
+        'no_multiple_statements_per_line' => true,
+        'statement_indentation' => true,
 
         // Casing
         'constant_case' => ['case' => 'lower'],
@@ -176,7 +183,7 @@ return (new PhpCsFixer\Config())
         // Namespace notation
         'clean_namespace' => true,
         'no_leading_namespace_whitespace' => true,
-        'single_blank_line_before_namespace' => true,
+        // Note: 'blank_lines_before_namespace' is already set by @PSR12
 
         // Operator
         'binary_operator_spaces' => [

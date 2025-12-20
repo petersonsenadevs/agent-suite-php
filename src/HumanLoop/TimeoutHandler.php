@@ -5,48 +5,38 @@ declare(strict_types=1);
 namespace AgentPHP\HumanLoop;
 
 use AgentPHP\Exceptions\TimeoutException;
+use InvalidArgumentException;
 
 /**
  * Handles approval request timeouts.
  *
  * Provides functionality for monitoring and processing expired
  * approval requests, with configurable timeout behaviors.
- *
- * @package AgentPHP\HumanLoop
  */
 class TimeoutHandler
 {
-    /**
-     * Timeout action constants.
-     */
+    /** Timeout action constants. */
     public const ACTION_REJECT = 'reject';
+
     public const ACTION_APPROVE = 'approve';
+
     public const ACTION_THROW = 'throw';
+
     public const ACTION_CALLBACK = 'callback';
 
-    /**
-     * @var string Default action when timeout occurs
-     */
+    /** @var string Default action when timeout occurs */
     private string $defaultAction = self::ACTION_THROW;
 
-    /**
-     * @var callable|null Callback for timeout events
-     */
-    private $onTimeoutCallback = null;
+    /** @var callable|null Callback for timeout events */
+    private $onTimeoutCallback;
 
-    /**
-     * @var callable|null Custom timeout handler
-     */
-    private $customHandler = null;
+    /** @var callable|null Custom timeout handler */
+    private $customHandler;
 
-    /**
-     * @var array Per-type timeout configurations
-     */
+    /** @var array Per-type timeout configurations */
     private array $typeConfigs = [];
 
-    /**
-     * @var int Check interval in milliseconds
-     */
+    /** @var int Check interval in milliseconds */
     private int $checkIntervalMs = 1000;
 
     /**
@@ -61,8 +51,6 @@ class TimeoutHandler
 
     /**
      * Creates a handler that rejects on timeout.
-     *
-     * @return self
      */
     public static function rejectOnTimeout(): self
     {
@@ -71,8 +59,6 @@ class TimeoutHandler
 
     /**
      * Creates a handler that approves on timeout.
-     *
-     * @return self
      */
     public static function approveOnTimeout(): self
     {
@@ -81,8 +67,6 @@ class TimeoutHandler
 
     /**
      * Creates a handler that throws on timeout.
-     *
-     * @return self
      */
     public static function throwOnTimeout(): self
     {
@@ -94,9 +78,9 @@ class TimeoutHandler
      *
      * @param ApprovalRequest $request The request that timed out
      *
-     * @return ApprovalRequest The updated request
-     *
      * @throws TimeoutException If action is throw
+     *
+     * @return ApprovalRequest The updated request
      */
     public function handleTimeout(ApprovalRequest $request): ApprovalRequest
     {
@@ -127,6 +111,7 @@ class TimeoutHandler
                 if ($this->onTimeoutCallback !== null) {
                     ($this->onTimeoutCallback)($request);
                 }
+
                 return $request->timeout();
 
             case self::ACTION_THROW:
@@ -176,14 +161,14 @@ class TimeoutHandler
     /**
      * Waits for a request to be resolved or timeout.
      *
-     * @param ApprovalRequest        $request    The request to wait for
-     * @param ApprovalStoreInterface $store      The store containing the request
-     * @param callable|null          $checkFn    Optional function to check for resolution
-     * @param int|null               $timeoutMs  Override timeout in milliseconds
-     *
-     * @return ApprovalRequest The resolved request
+     * @param ApprovalRequest $request The request to wait for
+     * @param ApprovalStoreInterface $store The store containing the request
+     * @param callable|null $checkFn Optional function to check for resolution
+     * @param int|null $timeoutMs Override timeout in milliseconds
      *
      * @throws TimeoutException If the request times out
+     *
+     * @return ApprovalRequest The resolved request
      */
     public function waitForResolution(
         ApprovalRequest $request,
@@ -203,6 +188,7 @@ class TimeoutHandler
 
             // Check if request was resolved externally
             $stored = $store->get($request->getId());
+
             if ($stored !== null && !$stored->isPending()) {
                 return $stored;
             }
@@ -210,6 +196,7 @@ class TimeoutHandler
             // Use custom check function if provided
             if ($checkFn !== null) {
                 $result = $checkFn($request);
+
                 if ($result !== null) {
                     return $result;
                 }
@@ -223,8 +210,6 @@ class TimeoutHandler
      * Sets the default timeout action.
      *
      * @param string $action The action to take
-     *
-     * @return self
      */
     public function setDefaultAction(string $action): self
     {
@@ -236,8 +221,6 @@ class TimeoutHandler
 
     /**
      * Gets the default timeout action.
-     *
-     * @return string
      */
     public function getDefaultAction(): string
     {
@@ -247,10 +230,8 @@ class TimeoutHandler
     /**
      * Sets timeout action for a specific request type.
      *
-     * @param string $type   The request type
+     * @param string $type The request type
      * @param string $action The action to take
-     *
-     * @return self
      */
     public function setActionForType(string $type, string $action): self
     {
@@ -264,8 +245,6 @@ class TimeoutHandler
      * Gets the action for a specific request type.
      *
      * @param string $type The request type
-     *
-     * @return string
      */
     public function getActionForType(string $type): string
     {
@@ -276,8 +255,6 @@ class TimeoutHandler
      * Sets the timeout callback.
      *
      * @param callable $callback The callback function
-     *
-     * @return self
      */
     public function onTimeout(callable $callback): self
     {
@@ -293,8 +270,6 @@ class TimeoutHandler
      * an updated ApprovalRequest.
      *
      * @param callable $handler Function(ApprovalRequest): ApprovalRequest
-     *
-     * @return self
      */
     public function setCustomHandler(callable $handler): self
     {
@@ -307,8 +282,6 @@ class TimeoutHandler
      * Sets the check interval for waiting.
      *
      * @param int $milliseconds The interval in milliseconds
-     *
-     * @return self
      */
     public function setCheckInterval(int $milliseconds): self
     {
@@ -319,8 +292,6 @@ class TimeoutHandler
 
     /**
      * Gets the check interval.
-     *
-     * @return int
      */
     public function getCheckInterval(): int
     {
@@ -331,8 +302,6 @@ class TimeoutHandler
      * Checks if a request has timed out.
      *
      * @param ApprovalRequest $request The request to check
-     *
-     * @return bool
      */
     public function isTimedOut(ApprovalRequest $request): bool
     {
@@ -356,7 +325,7 @@ class TimeoutHandler
      *
      * @param string $action The action to validate
      *
-     * @throws \InvalidArgumentException If action is invalid
+     * @throws InvalidArgumentException If action is invalid
      */
     private function validateAction(string $action): void
     {
@@ -368,7 +337,7 @@ class TimeoutHandler
         ];
 
         if (!in_array($action, $valid, true)) {
-            throw new \InvalidArgumentException(
+            throw new InvalidArgumentException(
                 sprintf('Invalid timeout action: %s. Valid actions: %s', $action, implode(', ', $valid))
             );
         }

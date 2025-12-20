@@ -13,14 +13,6 @@ use AgentPHP\Core\AgentConfig;
 use AgentPHP\HumanLoop\ApprovalHandler;
 use AgentPHP\Memory\ConversationMemory;
 use AgentPHP\Memory\SlidingWindowMemory;
-use AgentPHP\Middleware\CacheMiddleware;
-use AgentPHP\Middleware\LoggingMiddleware;
-use AgentPHP\Middleware\RateLimitMiddleware;
-use AgentPHP\Middleware\RetryMiddleware;
-use AgentPHP\Providers\AnthropicProvider;
-use AgentPHP\Providers\GoogleProvider;
-use AgentPHP\Providers\OpenAIProvider;
-use AgentPHP\Providers\ProviderConfig;
 use AgentPHP\Providers\ProviderFactory;
 use AgentPHP\Tools\ToolRegistry;
 use Illuminate\Contracts\Foundation\Application;
@@ -32,15 +24,11 @@ use Psr\Log\LoggerInterface;
  *
  * Registers AgentPHP services with Laravel's service container
  * and publishes configuration files.
- *
- * @package AgentPHP\Framework\Laravel
  */
 class AgentServiceProvider extends ServiceProvider
 {
     /**
      * Register AgentPHP services.
-     *
-     * @return void
      */
     public function register(): void
     {
@@ -90,8 +78,6 @@ class AgentServiceProvider extends ServiceProvider
 
     /**
      * Bootstrap AgentPHP services.
-     *
-     * @return void
      */
     public function boot(): void
     {
@@ -105,11 +91,26 @@ class AgentServiceProvider extends ServiceProvider
     }
 
     /**
+     * Gets the services provided by the provider.
+     */
+    public function provides(): array
+    {
+        return [
+            Agent::class,
+            AgentBuilder::class,
+            AgentConfig::class,
+            ProviderInterface::class,
+            MemoryInterface::class,
+            HumanLoopInterface::class,
+            ToolRegistry::class,
+            'agent',
+        ];
+    }
+
+    /**
      * Creates the LLM provider.
      *
      * @param mixed $app The application instance
-     *
-     * @return ProviderInterface
      */
     protected function createProvider($app): ProviderInterface
     {
@@ -124,8 +125,6 @@ class AgentServiceProvider extends ServiceProvider
      * Creates the memory backend.
      *
      * @param mixed $app The application instance
-     *
-     * @return MemoryInterface
      */
     protected function createMemory($app): MemoryInterface
     {
@@ -135,6 +134,7 @@ class AgentServiceProvider extends ServiceProvider
         switch ($driver) {
             case 'sliding_window':
                 $maxTokens = $config['max_tokens'] ?? 4000;
+
                 return new SlidingWindowMemory($maxTokens);
 
             case 'conversation':
@@ -147,8 +147,6 @@ class AgentServiceProvider extends ServiceProvider
      * Creates the human loop handler.
      *
      * @param mixed $app The application instance
-     *
-     * @return HumanLoopInterface|null
      */
     protected function createHumanLoop($app): ?HumanLoopInterface
     {
@@ -165,8 +163,6 @@ class AgentServiceProvider extends ServiceProvider
      * Creates the agent configuration.
      *
      * @param mixed $app The application instance
-     *
-     * @return AgentConfig
      */
     protected function createAgentConfig($app): AgentConfig
     {
@@ -209,8 +205,6 @@ class AgentServiceProvider extends ServiceProvider
      * Creates the main agent.
      *
      * @param mixed $app The application instance
-     *
-     * @return Agent
      */
     protected function createAgent($app): Agent
     {
@@ -228,6 +222,7 @@ class AgentServiceProvider extends ServiceProvider
 
         // Set human loop if enabled
         $humanLoop = $app->make(HumanLoopInterface::class);
+
         if ($humanLoop !== null) {
             $builder->withHumanApproval($humanLoop);
         }
@@ -260,8 +255,6 @@ class AgentServiceProvider extends ServiceProvider
 
     /**
      * Registers tools from configuration.
-     *
-     * @return void
      */
     protected function registerToolsFromConfig(): void
     {
@@ -274,24 +267,5 @@ class AgentServiceProvider extends ServiceProvider
                 $registry->register($tool);
             }
         }
-    }
-
-    /**
-     * Gets the services provided by the provider.
-     *
-     * @return array
-     */
-    public function provides(): array
-    {
-        return [
-            Agent::class,
-            AgentBuilder::class,
-            AgentConfig::class,
-            ProviderInterface::class,
-            MemoryInterface::class,
-            HumanLoopInterface::class,
-            ToolRegistry::class,
-            'agent',
-        ];
     }
 }

@@ -13,6 +13,16 @@ use PHPUnit\Framework\TestCase;
  */
 class MessageTest extends TestCase
 {
+    public static function validRolesProvider(): array
+    {
+        return [
+            'user' => [Message::ROLE_USER],
+            'assistant' => [Message::ROLE_ASSISTANT],
+            'system' => [Message::ROLE_SYSTEM],
+            'tool' => [Message::ROLE_TOOL],
+        ];
+    }
+
     public function testCreateUserMessage(): void
     {
         $message = Message::user('Hello, world!');
@@ -206,15 +216,5 @@ class MessageTest extends TestCase
         $message = new Message($role, 'content');
 
         $this->assertSame($role, $message->getRole());
-    }
-
-    public static function validRolesProvider(): array
-    {
-        return [
-            'user' => [Message::ROLE_USER],
-            'assistant' => [Message::ROLE_ASSISTANT],
-            'system' => [Message::ROLE_SYSTEM],
-            'tool' => [Message::ROLE_TOOL],
-        ];
     }
 }

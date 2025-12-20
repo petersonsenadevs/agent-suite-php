@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace AgentPHP\Tests\Unit\HumanLoop;
 
 use AgentPHP\Contracts\MiddlewareInterface;
-use AgentPHP\Core\Message;
 use AgentPHP\Core\Request;
 use AgentPHP\Core\Response;
 use AgentPHP\Exceptions\HumanApprovalException;
@@ -51,7 +50,7 @@ class ApprovalMiddlewareTest extends TestCase
         $toolCall = new ToolCall('call_1', 'any_tool', []);
         $response = Response::withTools([$toolCall]);
 
-        $result = $middleware->process($request, fn($r) => $response);
+        $result = $middleware->process($request, fn ($r) => $response);
 
         // Should pass through (auto-approved)
         $this->assertCount(1, $result->getToolCalls());
@@ -64,7 +63,7 @@ class ApprovalMiddlewareTest extends TestCase
         $request = Request::fromString('Hello');
         $response = Response::text('Hi there');
 
-        $result = $middleware->process($request, fn($r) => $response);
+        $result = $middleware->process($request, fn ($r) => $response);
 
         $this->assertSame('Hi there', $result->getContent());
     }
@@ -79,7 +78,7 @@ class ApprovalMiddlewareTest extends TestCase
 
         $this->expectException(HumanApprovalException::class);
 
-        $middleware->process($request, fn($r) => $response);
+        $middleware->process($request, fn ($r) => $response);
     }
 
     public function testProcessWithAllowedTool(): void
@@ -92,7 +91,7 @@ class ApprovalMiddlewareTest extends TestCase
         $toolCall = new ToolCall('call_1', 'safe_tool', []);
         $response = Response::withTools([$toolCall]);
 
-        $result = $middleware->process($request, fn($r) => $response);
+        $result = $middleware->process($request, fn ($r) => $response);
 
         $this->assertCount(1, $result->getToolCalls());
     }
@@ -107,7 +106,7 @@ class ApprovalMiddlewareTest extends TestCase
         $toolCall = new ToolCall('call_1', 'any_tool', []);
         $response = Response::withTools([$toolCall]);
 
-        $result = $middleware->process($request, fn($r) => $response);
+        $result = $middleware->process($request, fn ($r) => $response);
 
         $this->assertCount(1, $result->getToolCalls());
     }
@@ -124,7 +123,7 @@ class ApprovalMiddlewareTest extends TestCase
 
         $this->expectException(HumanApprovalException::class);
 
-        $middleware->process($request, fn($r) => $response);
+        $middleware->process($request, fn ($r) => $response);
     }
 
     public function testProcessWithRejectedToolNoThrow(): void
@@ -138,7 +137,7 @@ class ApprovalMiddlewareTest extends TestCase
         $toolCall = new ToolCall('call_1', 'any_tool', []);
         $response = Response::withTools([$toolCall]);
 
-        $result = $middleware->process($request, fn($r) => $response);
+        $result = $middleware->process($request, fn ($r) => $response);
 
         // Rejected tool should be filtered out
         $this->assertCount(0, $result->getToolCalls());
@@ -161,7 +160,7 @@ class ApprovalMiddlewareTest extends TestCase
         $toolCall = new ToolCall('call_1', 'test_tool', []);
         $response = Response::withTools([$toolCall]);
 
-        $middleware->process($request, fn($r) => $response);
+        $middleware->process($request, fn ($r) => $response);
 
         $this->assertTrue($callbackInvoked);
         $this->assertSame('test_tool', $callbackToolCall->getName());
@@ -184,7 +183,7 @@ class ApprovalMiddlewareTest extends TestCase
         $toolCall = new ToolCall('call_1', 'test_tool', []);
         $response = Response::withTools([$toolCall]);
 
-        $middleware->process($request, fn($r) => $response);
+        $middleware->process($request, fn ($r) => $response);
 
         $this->assertTrue($callbackInvoked);
         $this->assertTrue($callbackApproved);
@@ -208,7 +207,7 @@ class ApprovalMiddlewareTest extends TestCase
         $toolCall = new ToolCall('call_1', 'test_tool', []);
         $response = Response::withTools([$toolCall]);
 
-        $middleware->process($request, fn($r) => $response);
+        $middleware->process($request, fn ($r) => $response);
 
         $this->assertTrue($callbackInvoked);
         $this->assertSame('test_tool', $callbackToolCall->getName());
@@ -244,7 +243,7 @@ class ApprovalMiddlewareTest extends TestCase
         $toolCall = new ToolCall('call_1', 'dangerous_tool', []);
         $response = Response::withTools([$toolCall]);
 
-        $result = $middleware->process($request, fn($r) => $response);
+        $result = $middleware->process($request, fn ($r) => $response);
 
         // Should pass through without approval
         $this->assertCount(1, $result->getToolCalls());
@@ -312,7 +311,7 @@ class ApprovalMiddlewareTest extends TestCase
         $response = Response::withTools([$approvedCall, $blockedCall]);
 
         // Auto-approve will approve the blocked tool
-        $result = $middleware->process($request, fn($r) => $response);
+        $result = $middleware->process($request, fn ($r) => $response);
 
         // Both should be approved since we use autoApprove
         $this->assertCount(2, $result->getToolCalls());

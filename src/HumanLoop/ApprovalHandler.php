@@ -7,67 +7,48 @@ namespace AgentPHP\HumanLoop;
 use AgentPHP\Contracts\HumanLoopInterface;
 use AgentPHP\Exceptions\HumanApprovalException;
 use AgentPHP\Exceptions\TimeoutException;
+use InvalidArgumentException;
 
 /**
  * Manages approval workflows for human-in-the-loop operations.
  *
  * This class implements the HumanLoopInterface and provides a flexible
  * approval system with callbacks, timeout handling, and request storage.
- *
- * @package AgentPHP\HumanLoop
  */
 class ApprovalHandler implements HumanLoopInterface
 {
-    /**
-     * @var int Default timeout in seconds
-     */
+    /** @var int Default timeout in seconds */
     private int $timeout = 300;
 
-    /**
-     * @var callable|null Callback for approval events
-     */
-    private $onApprovalCallback = null;
+    /** @var callable|null Callback for approval events */
+    private $onApprovalCallback;
 
-    /**
-     * @var callable|null Callback for rejection events
-     */
-    private $onRejectionCallback = null;
+    /** @var callable|null Callback for rejection events */
+    private $onRejectionCallback;
 
-    /**
-     * @var callable|null Callback for timeout events
-     */
-    private $onTimeoutCallback = null;
+    /** @var callable|null Callback for timeout events */
+    private $onTimeoutCallback;
 
-    /**
-     * @var callable|null Custom approval resolver
-     */
-    private $approvalResolver = null;
+    /** @var callable|null Custom approval resolver */
+    private $approvalResolver;
 
-    /**
-     * @var ApprovalStoreInterface|null Storage for pending requests
-     */
+    /** @var ApprovalStoreInterface|null Storage for pending requests */
     private ?ApprovalStoreInterface $store = null;
 
-    /**
-     * @var array Pending approval requests (in-memory fallback)
-     */
+    /** @var array Pending approval requests (in-memory fallback) */
     private array $pendingRequests = [];
 
-    /**
-     * @var bool Whether to auto-approve requests (for testing)
-     */
+    /** @var bool Whether to auto-approve requests (for testing) */
     private bool $autoApprove = false;
 
-    /**
-     * @var bool Whether to auto-reject requests (for testing)
-     */
+    /** @var bool Whether to auto-reject requests (for testing) */
     private bool $autoReject = false;
 
     /**
      * Creates a new ApprovalHandler instance.
      *
-     * @param ApprovalStoreInterface|null $store   Optional storage backend
-     * @param int                         $timeout Default timeout in seconds
+     * @param ApprovalStoreInterface|null $store Optional storage backend
+     * @param int $timeout Default timeout in seconds
      */
     public function __construct(?ApprovalStoreInterface $store = null, int $timeout = 300)
     {
@@ -79,8 +60,6 @@ class ApprovalHandler implements HumanLoopInterface
      * Creates a handler with in-memory storage.
      *
      * @param int $timeout Default timeout in seconds
-     *
-     * @return self
      */
     public static function create(int $timeout = 300): self
     {
@@ -89,8 +68,6 @@ class ApprovalHandler implements HumanLoopInterface
 
     /**
      * Creates a handler with auto-approval (for testing).
-     *
-     * @return self
      */
     public static function autoApprove(): self
     {
@@ -102,8 +79,6 @@ class ApprovalHandler implements HumanLoopInterface
 
     /**
      * Creates a handler with auto-rejection (for testing).
-     *
-     * @return self
      */
     public static function autoReject(): self
     {
@@ -119,7 +94,7 @@ class ApprovalHandler implements HumanLoopInterface
     public function requestApproval($request): bool
     {
         if (!$request instanceof ApprovalRequest) {
-            throw new \InvalidArgumentException(
+            throw new InvalidArgumentException(
                 'Request must be an instance of ApprovalRequest'
             );
         }
@@ -127,12 +102,14 @@ class ApprovalHandler implements HumanLoopInterface
         // Auto-approve mode (for testing)
         if ($this->autoApprove) {
             $this->handleApproval($request);
+
             return true;
         }
 
         // Auto-reject mode (for testing)
         if ($this->autoReject) {
             $this->handleRejection($request, 'Auto-rejected');
+
             return false;
         }
 
@@ -169,6 +146,7 @@ class ApprovalHandler implements HumanLoopInterface
 
         if ($request->isExpired()) {
             $this->handleTimeout($request);
+
             return null;
         }
 
@@ -182,8 +160,8 @@ class ApprovalHandler implements HumanLoopInterface
     /**
      * Rejects a pending request by ID.
      *
-     * @param string      $requestId The request ID to reject
-     * @param string|null $reason    Optional rejection reason
+     * @param string $requestId The request ID to reject
+     * @param string|null $reason Optional rejection reason
      *
      * @return ApprovalRequest|null The rejected request or null if not found
      */
@@ -196,6 +174,7 @@ class ApprovalHandler implements HumanLoopInterface
         }
 
         $rejected = $request->reject();
+
         if ($reason !== null) {
             $rejected = $rejected->withMetadata(['rejection_reason' => $reason]);
         }
@@ -226,8 +205,6 @@ class ApprovalHandler implements HumanLoopInterface
      * Registers a callback for timeout events.
      *
      * @param callable $callback The callback function
-     *
-     * @return void
      */
     public function onTimeout(callable $callback): void
     {
@@ -244,8 +221,6 @@ class ApprovalHandler implements HumanLoopInterface
 
     /**
      * Gets the current timeout setting.
-     *
-     * @return int
      */
     public function getTimeout(): int
     {
@@ -258,8 +233,6 @@ class ApprovalHandler implements HumanLoopInterface
      * The resolver receives the ApprovalRequest and should return a boolean.
      *
      * @param callable $resolver Function(ApprovalRequest): bool
-     *
-     * @return self
      */
     public function setApprovalResolver(callable $resolver): self
     {
@@ -272,8 +245,6 @@ class ApprovalHandler implements HumanLoopInterface
      * Sets the approval store.
      *
      * @param ApprovalStoreInterface $store The store to use
-     *
-     * @return self
      */
     public function setStore(ApprovalStoreInterface $store): self
     {
@@ -300,8 +271,6 @@ class ApprovalHandler implements HumanLoopInterface
      * Gets a pending request by ID.
      *
      * @param string $requestId The request ID
-     *
-     * @return ApprovalRequest|null
      */
     public function getPendingRequest(string $requestId): ?ApprovalRequest
     {
@@ -316,8 +285,6 @@ class ApprovalHandler implements HumanLoopInterface
      * Checks if a request is pending.
      *
      * @param string $requestId The request ID
-     *
-     * @return bool
      */
     public function hasPendingRequest(string $requestId): bool
     {
@@ -326,8 +293,6 @@ class ApprovalHandler implements HumanLoopInterface
 
     /**
      * Gets the count of pending requests.
-     *
-     * @return int
      */
     public function getPendingCount(): int
     {
@@ -352,7 +317,7 @@ class ApprovalHandler implements HumanLoopInterface
             if ($request->isExpired()) {
                 $this->handleTimeout($request);
                 $this->removePendingRequest($request->getId());
-                $expired++;
+                ++$expired;
             }
         }
 
@@ -361,8 +326,6 @@ class ApprovalHandler implements HumanLoopInterface
 
     /**
      * Clears all pending requests.
-     *
-     * @return self
      */
     public function clearPending(): self
     {
@@ -379,13 +342,12 @@ class ApprovalHandler implements HumanLoopInterface
      * Stores a pending request.
      *
      * @param ApprovalRequest $request The request to store
-     *
-     * @return void
      */
     private function storePendingRequest(ApprovalRequest $request): void
     {
         if ($this->store !== null) {
             $this->store->save($request);
+
             return;
         }
 
@@ -396,13 +358,12 @@ class ApprovalHandler implements HumanLoopInterface
      * Removes a pending request.
      *
      * @param string $requestId The request ID to remove
-     *
-     * @return void
      */
     private function removePendingRequest(string $requestId): void
     {
         if ($this->store !== null) {
             $this->store->remove($requestId);
+
             return;
         }
 
@@ -413,8 +374,6 @@ class ApprovalHandler implements HumanLoopInterface
      * Resolves approval using the custom resolver.
      *
      * @param ApprovalRequest $request The request to resolve
-     *
-     * @return bool
      */
     private function resolveWithCustomResolver(ApprovalRequest $request): bool
     {
@@ -426,12 +385,14 @@ class ApprovalHandler implements HumanLoopInterface
             if ($result === true) {
                 $this->handleApproval($request->approve());
                 $this->removePendingRequest($request->getId());
+
                 return true;
             }
 
             if ($result === false) {
                 $this->handleRejection($request->reject());
                 $this->removePendingRequest($request->getId());
+
                 return false;
             }
 
@@ -453,8 +414,6 @@ class ApprovalHandler implements HumanLoopInterface
      * Handles an approval event.
      *
      * @param ApprovalRequest $request The approved request
-     *
-     * @return void
      */
     private function handleApproval(ApprovalRequest $request): void
     {
@@ -467,9 +426,7 @@ class ApprovalHandler implements HumanLoopInterface
      * Handles a rejection event.
      *
      * @param ApprovalRequest $request The rejected request
-     * @param string|null     $reason  Optional rejection reason
-     *
-     * @return void
+     * @param string|null $reason Optional rejection reason
      */
     private function handleRejection(ApprovalRequest $request, ?string $reason = null): void
     {
@@ -482,8 +439,6 @@ class ApprovalHandler implements HumanLoopInterface
      * Handles a timeout event.
      *
      * @param ApprovalRequest $request The timed-out request
-     *
-     * @return void
      */
     private function handleTimeout(ApprovalRequest $request): void
     {

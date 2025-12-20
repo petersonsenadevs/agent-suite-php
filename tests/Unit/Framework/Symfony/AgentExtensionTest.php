@@ -22,6 +22,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 class AgentExtensionTest extends TestCase
 {
     private AgentExtension $extension;
+
     private ContainerBuilder $container;
 
     protected function setUp(): void

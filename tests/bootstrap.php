@@ -3,12 +3,10 @@
 declare(strict_types=1);
 
 /**
- * PHPUnit Bootstrap File
+ * PHPUnit Bootstrap File.
  *
  * This file is automatically loaded by PHPUnit before running tests.
  * It sets up the autoloader and any global configuration needed for testing.
- *
- * @package AgentPHP\Tests
  */
 
 // Ensure we're in the correct timezone
@@ -36,12 +34,14 @@ if (!defined('AGENTPHP_TESTING')) {
 
 // Load environment variables for testing if .env.testing exists
 $envTestFile = __DIR__ . '/../.env.testing';
+
 if (file_exists($envTestFile)) {
     $lines = file($envTestFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     foreach ($lines as $line) {
         if (strpos(trim($line), '#') === 0) {
             continue;
         }
+
         if (strpos($line, '=') !== false) {
             putenv(trim($line));
         }

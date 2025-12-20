@@ -18,19 +18,15 @@ use AgentPHP\Providers\GoogleProvider;
 use AgentPHP\Providers\OpenAIProvider;
 use AgentPHP\Providers\ProviderConfig;
 use AgentPHP\Tools\ToolRegistry;
-use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Extension\Extension;
-use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
 use Symfony\Component\DependencyInjection\Reference;
 
 /**
  * Symfony DI extension for AgentPHP.
  *
  * Configures AgentPHP services for Symfony's dependency injection container.
- *
- * @package AgentPHP\Framework\Symfony\DependencyInjection
  */
 class AgentExtension extends Extension
 {
@@ -64,12 +60,18 @@ class AgentExtension extends Extension
     }
 
     /**
+     * Gets the alias.
+     */
+    public function getAlias(): string
+    {
+        return 'agent';
+    }
+
+    /**
      * Configures the LLM provider.
      *
      * @param ContainerBuilder $container The container
-     * @param array            $config    The configuration
-     *
-     * @return void
+     * @param array $config The configuration
      */
     protected function configureProvider(ContainerBuilder $container, array $config): void
     {
@@ -99,9 +101,7 @@ class AgentExtension extends Extension
      * Configures the memory backend.
      *
      * @param ContainerBuilder $container The container
-     * @param array            $config    The configuration
-     *
-     * @return void
+     * @param array $config The configuration
      */
     protected function configureMemory(ContainerBuilder $container, array $config): void
     {
@@ -125,9 +125,7 @@ class AgentExtension extends Extension
      * Configures the agent configuration.
      *
      * @param ContainerBuilder $container The container
-     * @param array            $config    The configuration
-     *
-     * @return void
+     * @param array $config The configuration
      */
     protected function configureAgentConfig(ContainerBuilder $container, array $config): void
     {
@@ -168,9 +166,7 @@ class AgentExtension extends Extension
      * Configures the human loop handler.
      *
      * @param ContainerBuilder $container The container
-     * @param array            $config    The configuration
-     *
-     * @return void
+     * @param array $config The configuration
      */
     protected function configureHumanLoop(ContainerBuilder $container, array $config): void
     {
@@ -190,9 +186,7 @@ class AgentExtension extends Extension
      * Configures the main agent.
      *
      * @param ContainerBuilder $container The container
-     * @param array            $config    The configuration
-     *
-     * @return void
+     * @param array $config The configuration
      */
     protected function configureAgent(ContainerBuilder $container, array $config): void
     {
@@ -225,15 +219,5 @@ class AgentExtension extends Extension
         $builderDef->setPublic(true);
         $container->setDefinition(AgentBuilder::class, $builderDef);
         $container->setAlias('agent.builder', AgentBuilder::class);
-    }
-
-    /**
-     * Gets the alias.
-     *
-     * @return string
-     */
-    public function getAlias(): string
-    {
-        return 'agent';
     }
 }

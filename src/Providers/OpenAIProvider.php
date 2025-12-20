@@ -11,25 +11,37 @@ use AgentPHP\Core\Response;
 use AgentPHP\Core\Usage;
 use AgentPHP\Streaming\StreamHandler;
 use AgentPHP\Tools\ToolCall;
+use stdClass;
 
 /**
  * OpenAI GPT provider implementation.
  *
  * Supports GPT-4, GPT-4 Turbo, GPT-3.5 Turbo and other OpenAI models.
- *
- * @package AgentPHP\Providers
  */
 class OpenAIProvider extends AbstractProvider
 {
-    /**
-     * Provider name constant.
-     */
+    /** Provider name constant. */
     public const NAME = 'openai';
 
-    /**
-     * Default API endpoint.
-     */
+    /** Default API endpoint. */
     private const DEFAULT_ENDPOINT = 'https://api.openai.com/v1/chat/completions';
+
+    /**
+     * Creates an OpenAI provider with the given API key.
+     *
+     * @param string $apiKey The API key
+     * @param string $model The model to use
+     * @param string|null $organization Optional organization ID
+     */
+    public static function create(
+        string $apiKey,
+        string $model = 'gpt-4',
+        ?string $organization = null
+    ): self {
+        $config = ProviderConfig::forOpenAI($apiKey, $model, $organization);
+
+        return new self($config);
+    }
 
     /**
      * {@inheritdoc}
@@ -37,6 +49,26 @@ class OpenAIProvider extends AbstractProvider
     public function getName(): string
     {
         return self::NAME;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function chatStream(array $messages, array $options = []): StreamInterface
+    {
+        $formattedMessages = $this->formatMessages($messages);
+        $payload = $this->formatRequest($formattedMessages, $options);
+
+        // Enable streaming
+        $payload['stream'] = true;
+
+        // Enable stream options for usage data
+        $payload['stream_options'] = ['include_usage' => true];
+
+        $response = $this->sendStreamingRequest($payload);
+        $streamHandler = StreamHandler::forProvider(StreamHandler::PROVIDER_OPENAI);
+
+        return $streamHandler->handle($response->getBody());
     }
 
     /**
@@ -130,26 +162,6 @@ class OpenAIProvider extends AbstractProvider
     }
 
     /**
-     * {@inheritdoc}
-     */
-    public function chatStream(array $messages, array $options = []): StreamInterface
-    {
-        $formattedMessages = $this->formatMessages($messages);
-        $payload = $this->formatRequest($formattedMessages, $options);
-
-        // Enable streaming
-        $payload['stream'] = true;
-
-        // Enable stream options for usage data
-        $payload['stream_options'] = ['include_usage' => true];
-
-        $response = $this->sendStreamingRequest($payload);
-        $streamHandler = StreamHandler::forProvider(StreamHandler::PROVIDER_OPENAI);
-
-        return $streamHandler->handle($response->getBody());
-    }
-
-    /**
      * Formats messages for OpenAI API.
      *
      * @param array $messages Raw messages
@@ -184,6 +196,7 @@ class OpenAIProvider extends AbstractProvider
                     if ($tc instanceof ToolCall) {
                         return $tc->toOpenAIFormat();
                     }
+
                     return $tc;
                 }, $message['tool_calls']);
             }
@@ -205,6 +218,7 @@ class OpenAIProvider extends AbstractProvider
 
         // Create usage
         $usage = null;
+
         if (isset($response['usage'])) {
             $usage = new Usage(
                 $response['usage']['prompt_tokens'] ?? 0,
@@ -215,6 +229,7 @@ class OpenAIProvider extends AbstractProvider
 
         // Parse tool calls
         $toolCalls = [];
+
         if (isset($messageData['tool_calls'])) {
             foreach ($messageData['tool_calls'] as $tc) {
                 $toolCalls[] = ToolCall::fromOpenAIFormat($tc);
@@ -291,29 +306,10 @@ class OpenAIProvider extends AbstractProvider
                     'description' => $tool['description'] ?? '',
                     'parameters' => $tool['parameters'] ?? [
                         'type' => 'object',
-                        'properties' => new \stdClass(),
+                        'properties' => new stdClass(),
                     ],
                 ],
             ];
         }, $tools);
-    }
-
-    /**
-     * Creates an OpenAI provider with the given API key.
-     *
-     * @param string      $apiKey       The API key
-     * @param string      $model        The model to use
-     * @param string|null $organization Optional organization ID
-     *
-     * @return self
-     */
-    public static function create(
-        string $apiKey,
-        string $model = 'gpt-4',
-        ?string $organization = null
-    ): self {
-        $config = ProviderConfig::forOpenAI($apiKey, $model, $organization);
-
-        return new self($config);
     }
 }

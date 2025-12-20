@@ -183,6 +183,7 @@ class SummaryMemoryTest extends TestCase
         $called = false;
         $this->memory->setSummarizer(function (array $messages) use (&$called) {
             $called = true;
+
             return 'Summarized';
         });
 
@@ -224,7 +225,7 @@ class SummaryMemoryTest extends TestCase
 
     public function testForceSummarizeWithTooFewMessages(): void
     {
-        $this->memory->setSummarizer(fn($messages) => 'Summary');
+        $this->memory->setSummarizer(fn ($messages) => 'Summary');
         $this->memory->addUserMessage('Only one');
 
         $result = $this->memory->forceSummarize();
@@ -240,11 +241,12 @@ class SummaryMemoryTest extends TestCase
         $summarized = false;
         $memory->setSummarizer(function (array $messages) use (&$summarized) {
             $summarized = true;
+
             return 'Summary';
         });
 
         // Add messages until token limit triggers summarization
-        for ($i = 0; $i < 10; $i++) {
+        for ($i = 0; $i < 10; ++$i) {
             $memory->addUserMessage("This is a longer message number {$i} with more content");
         }
 
@@ -259,6 +261,7 @@ class SummaryMemoryTest extends TestCase
         $this->memory = new SummaryMemory(100, 2);
         $this->memory->setSummarizer(function (array $messages) use (&$receivedMessages) {
             $receivedMessages = $messages;
+
             return 'New summary';
         });
 
@@ -386,7 +389,7 @@ class SummaryMemoryTest extends TestCase
     public function testSummarizationPreservesRecentMessages(): void
     {
         $this->memory = new SummaryMemory(500, 2);
-        $this->memory->setSummarizer(fn($messages) => 'Summary');
+        $this->memory->setSummarizer(fn ($messages) => 'Summary');
 
         $this->memory->addUserMessage('Old 1');
         $this->memory->addAssistantMessage('Old 2');

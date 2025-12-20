@@ -13,8 +13,6 @@ use Iterator;
  * This interface extends Iterator to allow streaming responses to be processed
  * chunk by chunk. It provides methods for registering callbacks and accumulating
  * the full response.
- *
- * @package AgentPHP\Contracts
  */
 interface StreamInterface extends Iterator
 {

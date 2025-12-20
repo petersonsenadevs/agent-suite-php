@@ -8,6 +8,7 @@ use AgentPHP\Exceptions\TimeoutException;
 use AgentPHP\HumanLoop\ApprovalRequest;
 use AgentPHP\HumanLoop\InMemoryApprovalStore;
 use AgentPHP\HumanLoop\TimeoutHandler;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -142,7 +143,7 @@ class TimeoutHandlerTest extends TestCase
     {
         $handler = new TimeoutHandler();
 
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
 
         $handler->setDefaultAction('invalid_action');
     }

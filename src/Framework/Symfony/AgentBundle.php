@@ -12,15 +12,11 @@ use Symfony\Component\HttpKernel\Bundle\Bundle;
  * Symfony bundle for AgentPHP.
  *
  * Integrates AgentPHP with Symfony's dependency injection container.
- *
- * @package AgentPHP\Framework\Symfony
  */
 class AgentBundle extends Bundle
 {
     /**
      * Gets the extension.
-     *
-     * @return ExtensionInterface|null
      */
     public function getContainerExtension(): ?ExtensionInterface
     {
@@ -33,8 +29,6 @@ class AgentBundle extends Bundle
 
     /**
      * Gets the bundle path.
-     *
-     * @return string
      */
     public function getPath(): string
     {

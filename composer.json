@@ -29,7 +29,7 @@
         "source": "https://github.com/agentphp/sdk"
     },
     "require": {
-        "php": ">=8.0",
+        "php": ">=8.1",
         "guzzlehttp/guzzle": "^7.0",
         "psr/http-client": "^1.0",
         "psr/log": "^1.1 || ^2.0 || ^3.0",
@@ -67,7 +67,7 @@
         "test:coverage": "phpunit --coverage-html=coverage",
         "cs:check": "php-cs-fixer fix --dry-run --diff",
         "cs:fix": "php-cs-fixer fix",
-        "analyse": "phpstan analyse src tests --level=6",
+        "analyse": "phpstan analyse",
         "ci": [
             "@cs:check",
             "@analyse",

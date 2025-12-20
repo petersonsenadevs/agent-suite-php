@@ -8,68 +8,14 @@ use AgentPHP\Contracts\ToolInterface;
 use AgentPHP\Tools\AbstractTool;
 use AgentPHP\Tools\ToolResult;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
+use stdClass;
 
 /**
  * @covers \AgentPHP\Tools\AbstractTool
  */
 class AbstractToolTest extends TestCase
 {
-    private function createTestTool(): AbstractTool
-    {
-        return new class extends AbstractTool {
-            protected string $name = 'test_tool';
-            protected string $description = 'A test tool';
-            protected array $parameters = [
-                'type' => 'object',
-                'properties' => [
-                    'query' => [
-                        'type' => 'string',
-                        'description' => 'The search query',
-                    ],
-                    'limit' => [
-                        'type' => 'integer',
-                        'description' => 'Max results',
-                        'default' => 10,
-                    ],
-                ],
-                'required' => ['query'],
-            ];
-            protected bool $requiresApproval = false;
-
-            protected function handle(array $arguments)
-            {
-                return ['results' => ['item1', 'item2'], 'query' => $arguments['query']];
-            }
-        };
-    }
-
-    private function createApprovalTool(): AbstractTool
-    {
-        return new class extends AbstractTool {
-            protected string $name = 'dangerous_tool';
-            protected string $description = 'A dangerous tool';
-            protected bool $requiresApproval = true;
-
-            protected function handle(array $arguments)
-            {
-                return 'executed';
-            }
-        };
-    }
-
-    private function createFailingTool(): AbstractTool
-    {
-        return new class extends AbstractTool {
-            protected string $name = 'failing_tool';
-            protected string $description = 'A tool that fails';
-
-            protected function handle(array $arguments)
-            {
-                throw new \RuntimeException('Simulated failure');
-            }
-        };
-    }
-
     public function testImplementsInterface(): void
     {
         $tool = $this->createTestTool();
@@ -159,20 +105,20 @@ class AbstractToolTest extends TestCase
 
     public function testToFunctionDefinitionEmptyParams(): void
     {
-        $tool = new class extends AbstractTool {
+        $tool = new class() extends AbstractTool {
             protected string $name = 'no_params';
+
             protected string $description = 'No parameters';
 
             protected function handle(array $arguments)
             {
-                return null;
             }
         };
 
         $definition = $tool->toFunctionDefinition();
 
         $this->assertSame('object', $definition['parameters']['type']);
-        $this->assertInstanceOf(\stdClass::class, $definition['parameters']['properties']);
+        $this->assertInstanceOf(stdClass::class, $definition['parameters']['properties']);
     }
 
     public function testToOpenAIFormat(): void
@@ -256,5 +202,67 @@ class AbstractToolTest extends TestCase
 
         $this->assertTrue($tool->isParameterRequired('query'));
         $this->assertFalse($tool->isParameterRequired('limit'));
+    }
+
+    private function createTestTool(): AbstractTool
+    {
+        return new class() extends AbstractTool {
+            protected string $name = 'test_tool';
+
+            protected string $description = 'A test tool';
+
+            protected array $parameters = [
+                'type' => 'object',
+                'properties' => [
+                    'query' => [
+                        'type' => 'string',
+                        'description' => 'The search query',
+                    ],
+                    'limit' => [
+                        'type' => 'integer',
+                        'description' => 'Max results',
+                        'default' => 10,
+                    ],
+                ],
+                'required' => ['query'],
+            ];
+
+            protected bool $requiresApproval = false;
+
+            protected function handle(array $arguments)
+            {
+                return ['results' => ['item1', 'item2'], 'query' => $arguments['query']];
+            }
+        };
+    }
+
+    private function createApprovalTool(): AbstractTool
+    {
+        return new class() extends AbstractTool {
+            protected string $name = 'dangerous_tool';
+
+            protected string $description = 'A dangerous tool';
+
+            protected bool $requiresApproval = true;
+
+            protected function handle(array $arguments)
+            {
+                return 'executed';
+            }
+        };
+    }
+
+    private function createFailingTool(): AbstractTool
+    {
+        return new class() extends AbstractTool {
+            protected string $name = 'failing_tool';
+
+            protected string $description = 'A tool that fails';
+
+            protected function handle(array $arguments)
+            {
+                throw new RuntimeException('Simulated failure');
+            }
+        };
     }
 }

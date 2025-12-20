@@ -16,20 +16,14 @@ use AgentPHP\Exceptions\TimeoutException;
  *
  * Note: This middleware works best with async operations.
  * For HTTP timeouts, configure the HTTP client directly.
- *
- * @package AgentPHP\Middleware
  */
 class TimeoutMiddleware implements MiddlewareInterface
 {
-    /**
-     * @var int Timeout in seconds
-     */
+    /** @var int Timeout in seconds */
     private int $timeoutSeconds;
 
-    /**
-     * @var callable|null Timeout callback
-     */
-    private $onTimeout = null;
+    /** @var callable|null Timeout callback */
+    private $onTimeout;
 
     /**
      * Creates a new TimeoutMiddleware instance.
@@ -45,8 +39,6 @@ class TimeoutMiddleware implements MiddlewareInterface
      * Creates a middleware with the specified timeout.
      *
      * @param int $seconds Timeout in seconds
-     *
-     * @return self
      */
     public static function seconds(int $seconds): self
     {
@@ -57,8 +49,6 @@ class TimeoutMiddleware implements MiddlewareInterface
      * Creates a middleware with timeout in minutes.
      *
      * @param int $minutes Timeout in minutes
-     *
-     * @return self
      */
     public static function minutes(int $minutes): self
     {
@@ -89,6 +79,7 @@ class TimeoutMiddleware implements MiddlewareInterface
 
             // Check if we exceeded the timeout
             $elapsed = microtime(true) - $startTime;
+
             if ($elapsed > $this->timeoutSeconds) {
                 $this->handleTimeout($request, $elapsed);
             }
@@ -103,11 +94,41 @@ class TimeoutMiddleware implements MiddlewareInterface
     }
 
     /**
+     * Sets the timeout callback.
+     *
+     * @param callable $callback Function(Request, elapsed)
+     */
+    public function onTimeout(callable $callback): self
+    {
+        $this->onTimeout = $callback;
+
+        return $this;
+    }
+
+    /**
+     * Gets the timeout in seconds.
+     */
+    public function getTimeoutSeconds(): int
+    {
+        return $this->timeoutSeconds;
+    }
+
+    /**
+     * Sets the timeout in seconds.
+     *
+     * @param int $seconds Timeout in seconds
+     */
+    public function setTimeoutSeconds(int $seconds): self
+    {
+        $this->timeoutSeconds = max(1, $seconds);
+
+        return $this;
+    }
+
+    /**
      * Sets up the timeout signal handler.
      *
      * @param Request $request The request
-     *
-     * @return void
      */
     private function setupTimeoutHandler(Request $request): void
     {
@@ -120,7 +141,7 @@ class TimeoutMiddleware implements MiddlewareInterface
      * Handles a timeout.
      *
      * @param Request $request The request
-     * @param float   $elapsed Time elapsed in seconds
+     * @param float $elapsed Time elapsed in seconds
      *
      * @throws TimeoutException
      */
@@ -142,43 +163,5 @@ class TimeoutMiddleware implements MiddlewareInterface
             ],
             $this->timeoutSeconds
         );
-    }
-
-    /**
-     * Sets the timeout callback.
-     *
-     * @param callable $callback Function(Request, elapsed)
-     *
-     * @return self
-     */
-    public function onTimeout(callable $callback): self
-    {
-        $this->onTimeout = $callback;
-
-        return $this;
-    }
-
-    /**
-     * Gets the timeout in seconds.
-     *
-     * @return int
-     */
-    public function getTimeoutSeconds(): int
-    {
-        return $this->timeoutSeconds;
-    }
-
-    /**
-     * Sets the timeout in seconds.
-     *
-     * @param int $seconds Timeout in seconds
-     *
-     * @return self
-     */
-    public function setTimeoutSeconds(int $seconds): self
-    {
-        $this->timeoutSeconds = max(1, $seconds);
-
-        return $this;
     }
 }

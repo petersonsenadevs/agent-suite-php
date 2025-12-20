@@ -33,39 +33,25 @@ use Psr\SimpleCache\CacheInterface;
  *
  * Provides an intuitive API for configuring all aspects of an agent
  * including provider, tools, middleware, memory, and more.
- *
- * @package AgentPHP\Core
  */
 class AgentBuilder
 {
-    /**
-     * @var ProviderInterface|null The provider
-     */
+    /** @var ProviderInterface|null The provider */
     private ?ProviderInterface $provider = null;
 
-    /**
-     * @var ToolInterface[] Tools to register
-     */
+    /** @var ToolInterface[] Tools to register */
     private array $tools = [];
 
-    /**
-     * @var MiddlewareInterface[] Middlewares to add
-     */
+    /** @var MiddlewareInterface[] Middlewares to add */
     private array $middlewares = [];
 
-    /**
-     * @var MemoryInterface|null The memory backend
-     */
+    /** @var MemoryInterface|null The memory backend */
     private ?MemoryInterface $memory = null;
 
-    /**
-     * @var HumanLoopInterface|null The human loop handler
-     */
+    /** @var HumanLoopInterface|null The human loop handler */
     private ?HumanLoopInterface $humanLoop = null;
 
-    /**
-     * @var AgentConfig The configuration
-     */
+    /** @var AgentConfig The configuration */
     private AgentConfig $config;
 
     /**
@@ -78,8 +64,6 @@ class AgentBuilder
 
     /**
      * Creates a new builder instance.
-     *
-     * @return self
      */
     public static function create(): self
     {
@@ -90,9 +74,7 @@ class AgentBuilder
      * Sets the provider using a provider name and config.
      *
      * @param string $provider The provider name (openai, anthropic, google)
-     * @param array  $config   The provider configuration
-     *
-     * @return self
+     * @param array $config The provider configuration
      */
     public function withProvider(string $provider, array $config): self
     {
@@ -104,11 +86,9 @@ class AgentBuilder
     /**
      * Sets an OpenAI provider.
      *
-     * @param string      $apiKey  The API key
-     * @param string      $model   The model name
+     * @param string $apiKey The API key
+     * @param string $model The model name
      * @param string|null $baseUrl Optional base URL
-     *
-     * @return self
      */
     public function withOpenAI(
         string $apiKey,
@@ -129,11 +109,9 @@ class AgentBuilder
     /**
      * Sets an Anthropic provider.
      *
-     * @param string      $apiKey  The API key
-     * @param string      $model   The model name
+     * @param string $apiKey The API key
+     * @param string $model The model name
      * @param string|null $baseUrl Optional base URL
-     *
-     * @return self
      */
     public function withAnthropic(
         string $apiKey,
@@ -154,11 +132,9 @@ class AgentBuilder
     /**
      * Sets a Google provider.
      *
-     * @param string      $apiKey  The API key
-     * @param string      $model   The model name
+     * @param string $apiKey The API key
+     * @param string $model The model name
      * @param string|null $baseUrl Optional base URL
-     *
-     * @return self
      */
     public function withGoogle(
         string $apiKey,
@@ -180,8 +156,6 @@ class AgentBuilder
      * Sets a custom provider instance.
      *
      * @param ProviderInterface $provider The provider
-     *
-     * @return self
      */
     public function withCustomProvider(ProviderInterface $provider): self
     {
@@ -194,8 +168,6 @@ class AgentBuilder
      * Adds a tool.
      *
      * @param ToolInterface $tool The tool
-     *
-     * @return self
      */
     public function withTool(ToolInterface $tool): self
     {
@@ -208,8 +180,6 @@ class AgentBuilder
      * Adds multiple tools.
      *
      * @param ToolInterface[] $tools The tools
-     *
-     * @return self
      */
     public function withTools(array $tools): self
     {
@@ -224,8 +194,6 @@ class AgentBuilder
      * Adds a middleware.
      *
      * @param MiddlewareInterface $middleware The middleware
-     *
-     * @return self
      */
     public function withMiddleware(MiddlewareInterface $middleware): self
     {
@@ -238,8 +206,6 @@ class AgentBuilder
      * Adds multiple middlewares.
      *
      * @param MiddlewareInterface[] $middlewares The middlewares
-     *
-     * @return self
      */
     public function withMiddlewares(array $middlewares): self
     {
@@ -254,9 +220,7 @@ class AgentBuilder
      * Adds logging middleware.
      *
      * @param LoggerInterface $logger The logger
-     * @param string          $level  The log level
-     *
-     * @return self
+     * @param string $level The log level
      */
     public function withLogging(LoggerInterface $logger, string $level = 'debug'): self
     {
@@ -268,11 +232,9 @@ class AgentBuilder
     /**
      * Adds retry middleware.
      *
-     * @param int   $maxRetries Maximum retry attempts
-     * @param int   $delayMs    Initial delay in milliseconds
+     * @param int $maxRetries Maximum retry attempts
+     * @param int $delayMs Initial delay in milliseconds
      * @param float $multiplier Backoff multiplier
-     *
-     * @return self
      */
     public function withRetry(
         int $maxRetries = 3,
@@ -287,11 +249,9 @@ class AgentBuilder
     /**
      * Adds rate limit middleware.
      *
-     * @param int  $maxRequests Maximum requests per window
-     * @param int  $windowSecs  Window size in seconds
+     * @param int $maxRequests Maximum requests per window
+     * @param int $windowSecs Window size in seconds
      * @param bool $waitOnLimit Whether to wait when rate limited
-     *
-     * @return self
      */
     public function withRateLimit(
         int $maxRequests,
@@ -307,9 +267,7 @@ class AgentBuilder
      * Adds cache middleware.
      *
      * @param CacheInterface|null $cache The PSR-16 cache backend
-     * @param int                 $ttl   Cache TTL in seconds
-     *
-     * @return self
+     * @param int $ttl Cache TTL in seconds
      */
     public function withCache(?CacheInterface $cache = null, int $ttl = 3600): self
     {
@@ -322,8 +280,6 @@ class AgentBuilder
      * Adds timeout middleware.
      *
      * @param int $timeoutSecs Timeout in seconds
-     *
-     * @return self
      */
     public function withTimeout(int $timeoutSecs): self
     {
@@ -336,8 +292,6 @@ class AgentBuilder
      * Sets the memory backend.
      *
      * @param MemoryInterface $memory The memory backend
-     *
-     * @return self
      */
     public function withMemory(MemoryInterface $memory): self
     {
@@ -348,8 +302,6 @@ class AgentBuilder
 
     /**
      * Sets conversation memory.
-     *
-     * @return self
      */
     public function withConversationMemory(): self
     {
@@ -362,8 +314,6 @@ class AgentBuilder
      * Sets sliding window memory.
      *
      * @param int $maxTokens Maximum tokens to keep
-     *
-     * @return self
      */
     public function withSlidingWindowMemory(int $maxTokens = 4000): self
     {
@@ -377,8 +327,6 @@ class AgentBuilder
      * Sets the human-in-the-loop handler.
      *
      * @param HumanLoopInterface $handler The handler
-     *
-     * @return self
      */
     public function withHumanApproval(HumanLoopInterface $handler): self
     {
@@ -389,8 +337,6 @@ class AgentBuilder
 
     /**
      * Sets auto-approval for all tools.
-     *
-     * @return self
      */
     public function withAutoApproval(): self
     {
@@ -403,8 +349,6 @@ class AgentBuilder
      * Sets the system prompt.
      *
      * @param string $prompt The system prompt
-     *
-     * @return self
      */
     public function withSystemPrompt(string $prompt): self
     {
@@ -417,8 +361,6 @@ class AgentBuilder
      * Sets the agent name.
      *
      * @param string $name The agent name
-     *
-     * @return self
      */
     public function withName(string $name): self
     {
@@ -431,8 +373,6 @@ class AgentBuilder
      * Sets the temperature.
      *
      * @param float $temperature The temperature (0.0 - 2.0)
-     *
-     * @return self
      */
     public function withTemperature(float $temperature): self
     {
@@ -445,8 +385,6 @@ class AgentBuilder
      * Sets the max tokens.
      *
      * @param int $maxTokens Maximum tokens for response
-     *
-     * @return self
      */
     public function withMaxTokens(int $maxTokens): self
     {
@@ -459,8 +397,6 @@ class AgentBuilder
      * Sets the maximum iterations for tool loops.
      *
      * @param int $max Maximum iterations
-     *
-     * @return self
      */
     public function withMaxIterations(int $max): self
     {
@@ -473,8 +409,6 @@ class AgentBuilder
      * Enables streaming mode.
      *
      * @param bool $enabled Whether to enable
-     *
-     * @return self
      */
     public function withStreaming(bool $enabled = true): self
     {
@@ -485,8 +419,6 @@ class AgentBuilder
 
     /**
      * Disables tool argument validation.
-     *
-     * @return self
      */
     public function withoutToolValidation(): self
     {
@@ -497,8 +429,6 @@ class AgentBuilder
 
     /**
      * Skips human approval requirements.
-     *
-     * @return self
      */
     public function skipApproval(): self
     {
@@ -509,8 +439,6 @@ class AgentBuilder
 
     /**
      * Disables auto tool execution.
-     *
-     * @return self
      */
     public function withoutAutoToolExecution(): self
     {
@@ -523,8 +451,6 @@ class AgentBuilder
      * Sets throw on error.
      *
      * @param bool $throw Whether to throw
-     *
-     * @return self
      */
     public function throwOnError(bool $throw = true): self
     {
@@ -536,10 +462,8 @@ class AgentBuilder
     /**
      * Adds a provider option.
      *
-     * @param string $key   The option key
-     * @param mixed  $value The option value
-     *
-     * @return self
+     * @param string $key The option key
+     * @param mixed $value The option value
      */
     public function withOption(string $key, $value): self
     {
@@ -552,8 +476,6 @@ class AgentBuilder
      * Sets multiple provider options.
      *
      * @param array $options The options
-     *
-     * @return self
      */
     public function withOptions(array $options): self
     {
@@ -567,10 +489,8 @@ class AgentBuilder
     /**
      * Adds metadata.
      *
-     * @param string $key   The key
-     * @param mixed  $value The value
-     *
-     * @return self
+     * @param string $key The key
+     * @param mixed $value The value
      */
     public function withMetadata(string $key, $value): self
     {
@@ -583,8 +503,6 @@ class AgentBuilder
      * Sets the configuration.
      *
      * @param AgentConfig $config The configuration
-     *
-     * @return self
      */
     public function withConfig(AgentConfig $config): self
     {
@@ -595,8 +513,6 @@ class AgentBuilder
 
     /**
      * Builds the agent.
-     *
-     * @return Agent
      *
      * @throws ValidationException If configuration is invalid
      */
@@ -627,31 +543,7 @@ class AgentBuilder
     }
 
     /**
-     * Validates the builder state.
-     *
-     * @return void
-     *
-     * @throws ValidationException If invalid
-     */
-    private function validate(): void
-    {
-        $errors = [];
-
-        if ($this->provider === null) {
-            $errors[] = 'Provider is required. Use withOpenAI(), withAnthropic(), withGoogle(), or withProvider()';
-        }
-
-        if (!empty($errors)) {
-            throw ValidationException::withErrors($errors);
-        }
-
-        $this->config->validate();
-    }
-
-    /**
      * Gets the current configuration.
-     *
-     * @return AgentConfig
      */
     public function getConfig(): AgentConfig
     {
@@ -680,8 +572,6 @@ class AgentBuilder
 
     /**
      * Creates a clone of this builder.
-     *
-     * @return self
      */
     public function copy(): self
     {
@@ -694,5 +584,25 @@ class AgentBuilder
         $copy->config = clone $this->config;
 
         return $copy;
+    }
+
+    /**
+     * Validates the builder state.
+     *
+     * @throws ValidationException If invalid
+     */
+    private function validate(): void
+    {
+        $errors = [];
+
+        if ($this->provider === null) {
+            $errors[] = 'Provider is required. Use withOpenAI(), withAnthropic(), withGoogle(), or withProvider()';
+        }
+
+        if (!empty($errors)) {
+            throw ValidationException::withErrors($errors);
+        }
+
+        $this->config->validate();
     }
 }

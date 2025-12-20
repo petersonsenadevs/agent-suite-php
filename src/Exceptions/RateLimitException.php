@@ -13,29 +13,19 @@ use Throwable;
  * - API rate limits from LLM providers
  * - Application-level rate limiting
  * - Request throttling
- *
- * @package AgentPHP\Exceptions
  */
 class RateLimitException extends AgentException
 {
-    /**
-     * Error code for rate limit errors.
-     */
+    /** Error code for rate limit errors. */
     public const CODE_RATE_LIMIT = 5000;
 
-    /**
-     * Error code for provider rate limit.
-     */
+    /** Error code for provider rate limit. */
     public const CODE_PROVIDER_LIMIT = 5001;
 
-    /**
-     * Error code for application rate limit.
-     */
+    /** Error code for application rate limit. */
     public const CODE_APP_LIMIT = 5002;
 
-    /**
-     * Error code for token limit exceeded.
-     */
+    /** Error code for token limit exceeded. */
     public const CODE_TOKEN_LIMIT = 5003;
 
     /**
@@ -62,13 +52,13 @@ class RateLimitException extends AgentException
     /**
      * Creates a new RateLimitException instance.
      *
-     * @param string         $message    The exception message
-     * @param int            $code       The exception code
-     * @param Throwable|null $previous   The previous throwable
-     * @param array          $context    Additional context data
-     * @param int|null       $retryAfter Seconds to wait before retrying
-     * @param int|null       $limit      The rate limit
-     * @param int|null       $current    The current usage
+     * @param string $message The exception message
+     * @param int $code The exception code
+     * @param Throwable|null $previous The previous throwable
+     * @param array $context Additional context data
+     * @param int|null $retryAfter Seconds to wait before retrying
+     * @param int|null $limit The rate limit
+     * @param int|null $current The current usage
      */
     public function __construct(
         string $message = '',
@@ -86,46 +76,17 @@ class RateLimitException extends AgentException
     }
 
     /**
-     * Gets the number of seconds to wait before retrying.
-     *
-     * @return int|null
-     */
-    public function getRetryAfter(): ?int
-    {
-        return $this->retryAfter;
-    }
-
-    /**
-     * Gets the rate limit.
-     *
-     * @return int|null
-     */
-    public function getLimit(): ?int
-    {
-        return $this->limit;
-    }
-
-    /**
-     * Gets the current usage count.
-     *
-     * @return int|null
-     */
-    public function getCurrent(): ?int
-    {
-        return $this->current;
-    }
-
-    /**
      * Creates an exception for provider rate limit.
      *
-     * @param string   $providerName The provider name
-     * @param int|null $retryAfter   Seconds to wait before retrying
+     * @param string $providerName The provider name
+     * @param int|null $retryAfter Seconds to wait before retrying
      *
      * @return static
      */
     public static function providerLimit(string $providerName, ?int $retryAfter = null): self
     {
         $message = "Rate limit exceeded for provider: {$providerName}";
+
         if ($retryAfter !== null) {
             $message .= ". Retry after {$retryAfter} seconds.";
         }
@@ -142,8 +103,8 @@ class RateLimitException extends AgentException
     /**
      * Creates an exception for application rate limit.
      *
-     * @param int      $limit      The rate limit
-     * @param int      $current    The current usage
+     * @param int $limit The rate limit
+     * @param int $current The current usage
      * @param int|null $retryAfter Seconds to wait before retrying
      *
      * @return static
@@ -151,6 +112,7 @@ class RateLimitException extends AgentException
     public static function appLimit(int $limit, int $current, ?int $retryAfter = null): self
     {
         $message = "Application rate limit exceeded: {$current}/{$limit} requests";
+
         if ($retryAfter !== null) {
             $message .= ". Retry after {$retryAfter} seconds.";
         }
@@ -169,7 +131,7 @@ class RateLimitException extends AgentException
     /**
      * Creates an exception for token limit exceeded.
      *
-     * @param int $limit  The token limit
+     * @param int $limit The token limit
      * @param int $tokens The requested tokens
      *
      * @return static
@@ -188,9 +150,31 @@ class RateLimitException extends AgentException
     }
 
     /**
+     * Gets the number of seconds to wait before retrying.
+     */
+    public function getRetryAfter(): ?int
+    {
+        return $this->retryAfter;
+    }
+
+    /**
+     * Gets the rate limit.
+     */
+    public function getLimit(): ?int
+    {
+        return $this->limit;
+    }
+
+    /**
+     * Gets the current usage count.
+     */
+    public function getCurrent(): ?int
+    {
+        return $this->current;
+    }
+
+    /**
      * Checks if the operation should be retried.
-     *
-     * @return bool
      */
     public function shouldRetry(): bool
     {

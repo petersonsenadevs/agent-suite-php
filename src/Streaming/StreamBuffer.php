@@ -4,36 +4,31 @@ declare(strict_types=1);
 
 namespace AgentPHP\Streaming;
 
+use Generator;
+use OverflowException;
+
 /**
  * Buffer for managing streaming data chunks.
  *
  * StreamBuffer handles the buffering of incoming stream data, splitting it
  * into complete lines for processing. It handles partial data that may arrive
  * across multiple reads and supports various line ending formats.
- *
- * @package AgentPHP\Streaming
  */
 class StreamBuffer
 {
-    /**
-     * @var string The internal buffer
-     */
+    /** @var string The internal buffer */
     private string $buffer = '';
 
-    /**
-     * @var int Maximum buffer size in bytes (default 1MB)
-     */
+    /** @var int Maximum buffer size in bytes (default 1MB) */
     private int $maxSize;
 
-    /**
-     * @var string The line separator pattern
-     */
+    /** @var string The line separator pattern */
     private string $lineSeparator;
 
     /**
      * Creates a new StreamBuffer instance.
      *
-     * @param int    $maxSize       Maximum buffer size in bytes
+     * @param int $maxSize Maximum buffer size in bytes
      * @param string $lineSeparator Line separator pattern (regex)
      */
     public function __construct(int $maxSize = 1048576, string $lineSeparator = '/\r\n|\r|\n/')
@@ -43,20 +38,40 @@ class StreamBuffer
     }
 
     /**
+     * Converts the buffer to a string.
+     */
+    public function __toString(): string
+    {
+        return $this->buffer;
+    }
+
+    /**
+     * Creates a buffer from a string.
+     *
+     * @param string $data The initial data
+     * @param int $maxSize Maximum buffer size
+     */
+    public static function fromString(string $data, int $maxSize = 1048576): self
+    {
+        $buffer = new self($maxSize);
+        $buffer->append($data);
+
+        return $buffer;
+    }
+
+    /**
      * Appends data to the buffer.
      *
      * @param string $data The data to append
      *
-     * @return self
-     *
-     * @throws \OverflowException If buffer would exceed maximum size
+     * @throws OverflowException If buffer would exceed maximum size
      */
     public function append(string $data): self
     {
         $newSize = strlen($this->buffer) + strlen($data);
 
         if ($newSize > $this->maxSize) {
-            throw new \OverflowException(
+            throw new OverflowException(
                 sprintf(
                     'Buffer overflow: adding %d bytes would exceed maximum size of %d bytes',
                     strlen($data),
@@ -66,6 +81,7 @@ class StreamBuffer
         }
 
         $this->buffer .= $data;
+
         return $this;
     }
 
@@ -99,10 +115,8 @@ class StreamBuffer
 
     /**
      * Gets complete lines as a generator.
-     *
-     * @return \Generator
      */
-    public function lines(): \Generator
+    public function lines(): Generator
     {
         foreach ($this->getCompleteLines() as $line) {
             yield $line;
@@ -118,13 +132,12 @@ class StreamBuffer
     {
         $data = $this->buffer;
         $this->buffer = '';
+
         return $data;
     }
 
     /**
      * Gets the current buffer contents without clearing.
-     *
-     * @return string
      */
     public function peek(): string
     {
@@ -133,19 +146,16 @@ class StreamBuffer
 
     /**
      * Clears the buffer.
-     *
-     * @return self
      */
     public function clear(): self
     {
         $this->buffer = '';
+
         return $this;
     }
 
     /**
      * Gets the current buffer size.
-     *
-     * @return int
      */
     public function size(): int
     {
@@ -154,8 +164,6 @@ class StreamBuffer
 
     /**
      * Checks if the buffer is empty.
-     *
-     * @return bool
      */
     public function isEmpty(): bool
     {
@@ -164,8 +172,6 @@ class StreamBuffer
 
     /**
      * Checks if the buffer has any data.
-     *
-     * @return bool
      */
     public function hasData(): bool
     {
@@ -174,8 +180,6 @@ class StreamBuffer
 
     /**
      * Gets the maximum buffer size.
-     *
-     * @return int
      */
     public function getMaxSize(): int
     {
@@ -186,19 +190,16 @@ class StreamBuffer
      * Sets the maximum buffer size.
      *
      * @param int $maxSize The new maximum size
-     *
-     * @return self
      */
     public function setMaxSize(int $maxSize): self
     {
         $this->maxSize = $maxSize;
+
         return $this;
     }
 
     /**
      * Checks if the buffer contains a complete line.
-     *
-     * @return bool
      */
     public function hasCompleteLine(): bool
     {
@@ -235,16 +236,14 @@ class StreamBuffer
      *
      * @param string $data The data to prepend
      *
-     * @return self
-     *
-     * @throws \OverflowException If buffer would exceed maximum size
+     * @throws OverflowException If buffer would exceed maximum size
      */
     public function prepend(string $data): self
     {
         $newSize = strlen($this->buffer) + strlen($data);
 
         if ($newSize > $this->maxSize) {
-            throw new \OverflowException(
+            throw new OverflowException(
                 sprintf(
                     'Buffer overflow: prepending %d bytes would exceed maximum size of %d bytes',
                     strlen($data),
@@ -254,6 +253,7 @@ class StreamBuffer
         }
 
         $this->buffer = $data . $this->buffer;
+
         return $this;
     }
 
@@ -280,8 +280,6 @@ class StreamBuffer
      * Checks if the buffer starts with a specific string.
      *
      * @param string $prefix The prefix to check
-     *
-     * @return bool
      */
     public function startsWith(string $prefix): bool
     {
@@ -292,8 +290,6 @@ class StreamBuffer
      * Checks if the buffer ends with a specific string.
      *
      * @param string $suffix The suffix to check
-     *
-     * @return bool
      */
     public function endsWith(string $suffix): bool
     {
@@ -310,8 +306,6 @@ class StreamBuffer
      * Checks if the buffer contains a specific string.
      *
      * @param string $needle The string to search for
-     *
-     * @return bool
      */
     public function contains(string $needle): bool
     {
@@ -319,24 +313,7 @@ class StreamBuffer
     }
 
     /**
-     * Creates a buffer from a string.
-     *
-     * @param string $data The initial data
-     * @param int    $maxSize Maximum buffer size
-     *
-     * @return self
-     */
-    public static function fromString(string $data, int $maxSize = 1048576): self
-    {
-        $buffer = new self($maxSize);
-        $buffer->append($data);
-        return $buffer;
-    }
-
-    /**
      * Gets the remaining space in the buffer.
-     *
-     * @return int
      */
     public function remainingCapacity(): int
     {
@@ -345,8 +322,6 @@ class StreamBuffer
 
     /**
      * Checks if the buffer is at capacity.
-     *
-     * @return bool
      */
     public function isFull(): bool
     {
@@ -366,15 +341,5 @@ class StreamBuffer
         $after = substr($this->buffer, $position);
 
         return [$before, $after];
-    }
-
-    /**
-     * Converts the buffer to a string.
-     *
-     * @return string
-     */
-    public function __toString(): string
-    {
-        return $this->buffer;
     }
 }

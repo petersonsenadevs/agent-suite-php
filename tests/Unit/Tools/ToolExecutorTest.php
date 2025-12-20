@@ -13,6 +13,7 @@ use AgentPHP\Tools\ToolRegistry;
 use AgentPHP\Tools\ToolResult;
 use AgentPHP\Tools\ToolValidator;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 /**
  * @covers \AgentPHP\Tools\ToolExecutor
@@ -20,52 +21,13 @@ use PHPUnit\Framework\TestCase;
 class ToolExecutorTest extends TestCase
 {
     private ToolRegistry $registry;
+
     private ToolExecutor $executor;
 
     protected function setUp(): void
     {
         $this->registry = new ToolRegistry();
         $this->executor = new ToolExecutor($this->registry);
-    }
-
-    private function createTool(string $name, bool $requiresApproval = false): AbstractTool
-    {
-        return new class($name, $requiresApproval) extends AbstractTool {
-            public function __construct(string $name, bool $requiresApproval)
-            {
-                $this->name = $name;
-                $this->description = "Tool: {$name}";
-                $this->requiresApproval = $requiresApproval;
-                $this->parameters = [
-                    'type' => 'object',
-                    'properties' => [
-                        'input' => ['type' => 'string'],
-                    ],
-                ];
-            }
-
-            protected function handle(array $arguments)
-            {
-                $input = $arguments['input'] ?? 'none';
-                return "Result for {$input}";
-            }
-        };
-    }
-
-    private function createFailingTool(string $name): AbstractTool
-    {
-        return new class($name) extends AbstractTool {
-            public function __construct(string $name)
-            {
-                $this->name = $name;
-                $this->description = "Failing tool";
-            }
-
-            protected function handle(array $arguments)
-            {
-                throw new \RuntimeException('Tool failed');
-            }
-        };
     }
 
     public function testExecuteSuccess(): void
@@ -95,9 +57,11 @@ class ToolExecutorTest extends TestCase
 
     public function testExecuteWithValidationError(): void
     {
-        $tool = new class extends AbstractTool {
+        $tool = new class() extends AbstractTool {
             protected string $name = 'strict_tool';
+
             protected string $description = 'Strict tool';
+
             protected array $parameters = [
                 'type' => 'object',
                 'properties' => [
@@ -124,9 +88,11 @@ class ToolExecutorTest extends TestCase
 
     public function testExecuteWithValidationDisabled(): void
     {
-        $tool = new class extends AbstractTool {
+        $tool = new class() extends AbstractTool {
             protected string $name = 'any_tool';
+
             protected string $description = 'Any tool';
+
             protected array $parameters = [
                 'type' => 'object',
                 'properties' => [
@@ -272,9 +238,11 @@ class ToolExecutorTest extends TestCase
 
     public function testCanExecute(): void
     {
-        $tool = new class extends AbstractTool {
+        $tool = new class() extends AbstractTool {
             protected string $name = 'validated';
+
             protected string $description = 'Validated tool';
+
             protected array $parameters = [
                 'type' => 'object',
                 'properties' => [
@@ -285,7 +253,6 @@ class ToolExecutorTest extends TestCase
 
             protected function handle(array $arguments)
             {
-                return null;
             }
         };
 
@@ -302,9 +269,11 @@ class ToolExecutorTest extends TestCase
 
     public function testGetValidationErrors(): void
     {
-        $tool = new class extends AbstractTool {
+        $tool = new class() extends AbstractTool {
             protected string $name = 'tool';
+
             protected string $description = 'Tool';
+
             protected array $parameters = [
                 'type' => 'object',
                 'properties' => [
@@ -315,7 +284,6 @@ class ToolExecutorTest extends TestCase
 
             protected function handle(array $arguments)
             {
-                return null;
             }
         };
 
@@ -358,5 +326,46 @@ class ToolExecutorTest extends TestCase
 
         $this->assertTrue($executor->getRegistry()->has('tool1'));
         $this->assertTrue($executor->getRegistry()->has('tool2'));
+    }
+
+    private function createTool(string $name, bool $requiresApproval = false): AbstractTool
+    {
+        return new class($name, $requiresApproval) extends AbstractTool {
+            public function __construct(string $name, bool $requiresApproval)
+            {
+                $this->name = $name;
+                $this->description = "Tool: {$name}";
+                $this->requiresApproval = $requiresApproval;
+                $this->parameters = [
+                    'type' => 'object',
+                    'properties' => [
+                        'input' => ['type' => 'string'],
+                    ],
+                ];
+            }
+
+            protected function handle(array $arguments)
+            {
+                $input = $arguments['input'] ?? 'none';
+
+                return "Result for {$input}";
+            }
+        };
+    }
+
+    private function createFailingTool(string $name): AbstractTool
+    {
+        return new class($name) extends AbstractTool {
+            public function __construct(string $name)
+            {
+                $this->name = $name;
+                $this->description = 'Failing tool';
+            }
+
+            protected function handle(array $arguments)
+            {
+                throw new RuntimeException('Tool failed');
+            }
+        };
     }
 }

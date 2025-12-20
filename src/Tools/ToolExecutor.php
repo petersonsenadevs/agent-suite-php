@@ -9,47 +9,36 @@ use AgentPHP\Exceptions\HumanApprovalException;
 use AgentPHP\Exceptions\ToolException;
 use AgentPHP\Exceptions\ValidationException;
 use AgentPHP\HumanLoop\ApprovalRequest;
+use Throwable;
 
 /**
  * Executes tools safely with validation and approval handling.
  *
  * Orchestrates tool execution including parameter validation,
  * human approval requests, and error handling.
- *
- * @package AgentPHP\Tools
  */
 class ToolExecutor
 {
-    /**
-     * @var ToolRegistry The tool registry
-     */
+    /** @var ToolRegistry The tool registry */
     private ToolRegistry $registry;
 
-    /**
-     * @var ToolValidator The parameter validator
-     */
+    /** @var ToolValidator The parameter validator */
     private ToolValidator $validator;
 
-    /**
-     * @var HumanLoopInterface|null Human approval handler
-     */
+    /** @var HumanLoopInterface|null Human approval handler */
     private ?HumanLoopInterface $humanLoop;
 
-    /**
-     * @var bool Whether to validate arguments before execution
-     */
+    /** @var bool Whether to validate arguments before execution */
     private bool $validateArguments = true;
 
-    /**
-     * @var bool Whether to skip approval for tools requiring it
-     */
+    /** @var bool Whether to skip approval for tools requiring it */
     private bool $skipApproval = false;
 
     /**
      * Creates a new ToolExecutor instance.
      *
-     * @param ToolRegistry            $registry  The tool registry
-     * @param ToolValidator|null      $validator The validator (optional, creates new if null)
+     * @param ToolRegistry $registry The tool registry
+     * @param ToolValidator|null $validator The validator (optional, creates new if null)
      * @param HumanLoopInterface|null $humanLoop Human approval handler
      */
     public function __construct(
@@ -63,11 +52,21 @@ class ToolExecutor
     }
 
     /**
+     * Creates a ToolExecutor with a new registry.
+     *
+     * @param ToolInterface[] $tools The tools to register
+     */
+    public static function withTools(array $tools): self
+    {
+        $registry = ToolRegistry::fromArray($tools);
+
+        return new self($registry);
+    }
+
+    /**
      * Executes a tool call.
      *
      * @param ToolCall $toolCall The tool call to execute
-     *
-     * @return ToolResult
      *
      * @throws ToolException If the tool is not found
      * @throws ValidationException If arguments are invalid
@@ -119,7 +118,7 @@ class ToolExecutor
             $arguments['__tool_call_id'] = $toolCall->getId();
 
             return $tool->execute($arguments);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return ToolResult::failure(
                 $toolName,
                 $toolCall->getId(),
@@ -166,11 +165,9 @@ class ToolExecutor
     /**
      * Executes a tool by name with arguments.
      *
-     * @param string $toolName  The tool name
-     * @param array  $arguments The arguments
-     * @param string $callId    Optional call ID
-     *
-     * @return ToolResult
+     * @param string $toolName The tool name
+     * @param array $arguments The arguments
+     * @param string $callId Optional call ID
      */
     public function executeByName(string $toolName, array $arguments = [], ?string $callId = null): ToolResult
     {
@@ -184,8 +181,6 @@ class ToolExecutor
      * Sets whether to validate arguments before execution.
      *
      * @param bool $validate Whether to validate
-     *
-     * @return self
      */
     public function setValidateArguments(bool $validate): self
     {
@@ -198,8 +193,6 @@ class ToolExecutor
      * Sets whether to skip approval requirements.
      *
      * @param bool $skip Whether to skip approval
-     *
-     * @return self
      */
     public function setSkipApproval(bool $skip): self
     {
@@ -212,8 +205,6 @@ class ToolExecutor
      * Sets the human loop handler.
      *
      * @param HumanLoopInterface|null $humanLoop The handler
-     *
-     * @return self
      */
     public function setHumanLoop(?HumanLoopInterface $humanLoop): self
     {
@@ -224,8 +215,6 @@ class ToolExecutor
 
     /**
      * Gets the tool registry.
-     *
-     * @return ToolRegistry
      */
     public function getRegistry(): ToolRegistry
     {
@@ -234,8 +223,6 @@ class ToolExecutor
 
     /**
      * Gets the validator.
-     *
-     * @return ToolValidator
      */
     public function getValidator(): ToolValidator
     {
@@ -246,8 +233,6 @@ class ToolExecutor
      * Checks if a tool can be executed (exists and passes validation).
      *
      * @param ToolCall $toolCall The tool call
-     *
-     * @return bool
      */
     public function canExecute(ToolCall $toolCall): bool
     {
@@ -289,9 +274,9 @@ class ToolExecutor
      *
      * @param ToolCall $toolCall The tool call requiring approval
      *
-     * @return bool True if approved
-     *
      * @throws HumanApprovalException If no approval handler is configured
+     *
+     * @return bool True if approved
      */
     private function requestApproval(ToolCall $toolCall): bool
     {
@@ -311,25 +296,9 @@ class ToolExecutor
 
     /**
      * Generates a unique call ID.
-     *
-     * @return string
      */
     private function generateCallId(): string
     {
         return 'call_' . bin2hex(random_bytes(12));
-    }
-
-    /**
-     * Creates a ToolExecutor with a new registry.
-     *
-     * @param ToolInterface[] $tools The tools to register
-     *
-     * @return self
-     */
-    public static function withTools(array $tools): self
-    {
-        $registry = ToolRegistry::fromArray($tools);
-
-        return new self($registry);
     }
 }

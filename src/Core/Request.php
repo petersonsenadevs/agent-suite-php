@@ -11,50 +11,36 @@ use JsonSerializable;
  *
  * This immutable value object encapsulates all the data needed
  * for a chat request, including messages, options, and tools.
- *
- * @package AgentPHP\Core
  */
 class Request implements JsonSerializable
 {
-    /**
-     * @var Message[] The messages to send
-     */
+    /** @var Message[] The messages to send */
     private array $messages;
 
-    /**
-     * @var array Request options (temperature, max_tokens, etc.)
-     */
+    /** @var array Request options (temperature, max_tokens, etc.) */
     private array $options;
 
-    /**
-     * @var array Tool definitions
-     */
+    /** @var array Tool definitions */
     private array $tools;
 
-    /**
-     * @var Metadata Request metadata
-     */
+    /** @var Metadata Request metadata */
     private Metadata $metadata;
 
-    /**
-     * @var string|null The provider to use
-     */
+    /** @var string|null The provider to use */
     private ?string $provider;
 
-    /**
-     * @var string|null The model to use
-     */
+    /** @var string|null The model to use */
     private ?string $model;
 
     /**
      * Creates a new Request instance.
      *
-     * @param Message[]     $messages The messages to send
-     * @param array         $options  Request options
-     * @param array         $tools    Tool definitions
+     * @param Message[] $messages The messages to send
+     * @param array $options Request options
+     * @param array $tools Tool definitions
      * @param Metadata|null $metadata Request metadata
-     * @param string|null   $provider The provider name
-     * @param string|null   $model    The model name
+     * @param string|null $provider The provider name
+     * @param string|null $model The model name
      */
     public function __construct(
         array $messages = [],
@@ -76,9 +62,7 @@ class Request implements JsonSerializable
      * Creates a simple chat request.
      *
      * @param Message[]|array[] $messages The messages
-     * @param array             $options  Request options
-     *
-     * @return self
+     * @param array $options Request options
      */
     public static function chat(array $messages, array $options = []): self
     {
@@ -86,6 +70,7 @@ class Request implements JsonSerializable
             if ($message instanceof Message) {
                 return $message;
             }
+
             return Message::fromArray($message);
         }, $messages);
 
@@ -96,13 +81,39 @@ class Request implements JsonSerializable
      * Creates a request with a single user message.
      *
      * @param string $content The message content
-     * @param array  $options Request options
-     *
-     * @return self
+     * @param array $options Request options
      */
     public static function fromString(string $content, array $options = []): self
     {
         return new self([Message::user($content)], $options);
+    }
+
+    /**
+     * Creates a Request from an array.
+     *
+     * @param array $data The array data
+     */
+    public static function fromArray(array $data): self
+    {
+        $messages = [];
+        foreach ($data['messages'] ?? [] as $message) {
+            $messages[] = $message instanceof Message
+                ? $message
+                : Message::fromArray($message);
+        }
+
+        $metadata = isset($data['metadata'])
+            ? Metadata::fromArray($data['metadata'])
+            : Metadata::empty();
+
+        return new self(
+            $messages,
+            $data['options'] ?? [],
+            $data['tools'] ?? [],
+            $metadata,
+            $data['provider'] ?? null,
+            $data['model'] ?? null
+        );
     }
 
     /**
@@ -117,18 +128,14 @@ class Request implements JsonSerializable
 
     /**
      * Gets the messages as arrays.
-     *
-     * @return array
      */
     public function getMessagesArray(): array
     {
-        return array_map(fn(Message $m) => $m->toArray(), $this->messages);
+        return array_map(fn (Message $m) => $m->toArray(), $this->messages);
     }
 
     /**
      * Gets the request options.
-     *
-     * @return array
      */
     public function getOptions(): array
     {
@@ -138,8 +145,8 @@ class Request implements JsonSerializable
     /**
      * Gets a specific option value.
      *
-     * @param string $key     The option key
-     * @param mixed  $default Default value if not set
+     * @param string $key The option key
+     * @param mixed $default Default value if not set
      *
      * @return mixed
      */
@@ -150,8 +157,6 @@ class Request implements JsonSerializable
 
     /**
      * Gets the tool definitions.
-     *
-     * @return array
      */
     public function getTools(): array
     {
@@ -160,8 +165,6 @@ class Request implements JsonSerializable
 
     /**
      * Checks if tools are defined.
-     *
-     * @return bool
      */
     public function hasTools(): bool
     {
@@ -170,8 +173,6 @@ class Request implements JsonSerializable
 
     /**
      * Gets the request metadata.
-     *
-     * @return Metadata
      */
     public function getMetadata(): Metadata
     {
@@ -180,8 +181,6 @@ class Request implements JsonSerializable
 
     /**
      * Gets the provider name.
-     *
-     * @return string|null
      */
     public function getProvider(): ?string
     {
@@ -190,8 +189,6 @@ class Request implements JsonSerializable
 
     /**
      * Gets the model name.
-     *
-     * @return string|null
      */
     public function getModel(): ?string
     {
@@ -200,8 +197,6 @@ class Request implements JsonSerializable
 
     /**
      * Gets the last message.
-     *
-     * @return Message|null
      */
     public function getLastMessage(): ?Message
     {
@@ -214,8 +209,6 @@ class Request implements JsonSerializable
 
     /**
      * Gets the system message if present.
-     *
-     * @return Message|null
      */
     public function getSystemMessage(): ?Message
     {
@@ -232,8 +225,6 @@ class Request implements JsonSerializable
      * Creates a copy with additional messages.
      *
      * @param Message[] $messages Messages to add
-     *
-     * @return self
      */
     public function withMessages(array $messages): self
     {
@@ -251,8 +242,6 @@ class Request implements JsonSerializable
      * Creates a copy with modified options.
      *
      * @param array $options Options to merge
-     *
-     * @return self
      */
     public function withOptions(array $options): self
     {
@@ -270,8 +259,6 @@ class Request implements JsonSerializable
      * Creates a copy with tools.
      *
      * @param array $tools Tool definitions
-     *
-     * @return self
      */
     public function withTools(array $tools): self
     {
@@ -289,8 +276,6 @@ class Request implements JsonSerializable
      * Creates a copy with metadata.
      *
      * @param Metadata|array $metadata Metadata to add
-     *
-     * @return self
      */
     public function withMetadata($metadata): self
     {
@@ -310,8 +295,6 @@ class Request implements JsonSerializable
      * Creates a copy with a provider.
      *
      * @param string $provider The provider name
-     *
-     * @return self
      */
     public function withProvider(string $provider): self
     {
@@ -329,8 +312,6 @@ class Request implements JsonSerializable
      * Creates a copy with a model.
      *
      * @param string $model The model name
-     *
-     * @return self
      */
     public function withModel(string $model): self
     {
@@ -346,8 +327,6 @@ class Request implements JsonSerializable
 
     /**
      * Gets a cache key for this request.
-     *
-     * @return string
      */
     public function getCacheKey(): string
     {
@@ -364,8 +343,6 @@ class Request implements JsonSerializable
 
     /**
      * Converts to array format.
-     *
-     * @return array
      */
     public function toArray(): array
     {
@@ -397,37 +374,7 @@ class Request implements JsonSerializable
     }
 
     /**
-     * Creates a Request from an array.
-     *
-     * @param array $data The array data
-     *
-     * @return self
-     */
-    public static function fromArray(array $data): self
-    {
-        $messages = [];
-        foreach ($data['messages'] ?? [] as $message) {
-            $messages[] = $message instanceof Message
-                ? $message
-                : Message::fromArray($message);
-        }
-
-        $metadata = isset($data['metadata'])
-            ? Metadata::fromArray($data['metadata'])
-            : Metadata::empty();
-
-        return new self(
-            $messages,
-            $data['options'] ?? [],
-            $data['tools'] ?? [],
-            $metadata,
-            $data['provider'] ?? null,
-            $data['model'] ?? null
-        );
-    }
-
-    /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function jsonSerialize(): array
     {

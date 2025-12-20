@@ -389,7 +389,7 @@ class StreamBufferTest extends TestCase
         $buffer = new StreamBuffer();
 
         // Simulate receiving data in chunks
-        $buffer->append("data: {\"content\":\"hel");
+        $buffer->append('data: {"content":"hel');
         $this->assertFalse($buffer->hasCompleteLine());
 
         $buffer->append("lo\"}\n");

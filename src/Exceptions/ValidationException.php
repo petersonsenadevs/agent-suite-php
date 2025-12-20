@@ -14,34 +14,22 @@ use Throwable;
  * - Invalid configuration
  * - Schema validation failures
  * - Parameter type mismatches
- *
- * @package AgentPHP\Exceptions
  */
 class ValidationException extends AgentException
 {
-    /**
-     * Error code for validation errors.
-     */
+    /** Error code for validation errors. */
     public const CODE_VALIDATION = 4000;
 
-    /**
-     * Error code for required field missing.
-     */
+    /** Error code for required field missing. */
     public const CODE_REQUIRED = 4001;
 
-    /**
-     * Error code for invalid type.
-     */
+    /** Error code for invalid type. */
     public const CODE_INVALID_TYPE = 4002;
 
-    /**
-     * Error code for invalid format.
-     */
+    /** Error code for invalid format. */
     public const CODE_INVALID_FORMAT = 4003;
 
-    /**
-     * Error code for value out of range.
-     */
+    /** Error code for value out of range. */
     public const CODE_OUT_OF_RANGE = 4004;
 
     /**
@@ -61,12 +49,12 @@ class ValidationException extends AgentException
     /**
      * Creates a new ValidationException instance.
      *
-     * @param string         $message  The exception message
-     * @param int            $code     The exception code
+     * @param string $message The exception message
+     * @param int $code The exception code
      * @param Throwable|null $previous The previous throwable
-     * @param array          $context  Additional context data
-     * @param string|null    $field    The field that failed validation
-     * @param array          $errors   The validation errors
+     * @param array $context Additional context data
+     * @param string|null $field The field that failed validation
+     * @param array $errors The validation errors
      */
     public function __construct(
         string $message = '',
@@ -79,26 +67,6 @@ class ValidationException extends AgentException
         parent::__construct($message, $code, $previous, $context);
         $this->field = $field;
         $this->errors = $errors;
-    }
-
-    /**
-     * Gets the field that failed validation.
-     *
-     * @return string|null
-     */
-    public function getField(): ?string
-    {
-        return $this->field;
-    }
-
-    /**
-     * Gets the validation errors.
-     *
-     * @return array<string, array<string>>
-     */
-    public function getErrors(): array
-    {
-        return $this->errors;
     }
 
     /**
@@ -123,9 +91,9 @@ class ValidationException extends AgentException
     /**
      * Creates an exception for an invalid type.
      *
-     * @param string $field    The field name
+     * @param string $field The field name
      * @param string $expected The expected type
-     * @param string $actual   The actual type received
+     * @param string $actual The actual type received
      *
      * @return static
      */
@@ -144,7 +112,7 @@ class ValidationException extends AgentException
     /**
      * Creates an exception for an invalid format.
      *
-     * @param string $field  The field name
+     * @param string $field The field name
      * @param string $format The expected format
      *
      * @return static
@@ -164,16 +132,17 @@ class ValidationException extends AgentException
     /**
      * Creates an exception for a value out of range.
      *
-     * @param string     $field The field name
-     * @param mixed      $value The actual value
-     * @param mixed|null $min   The minimum allowed value
-     * @param mixed|null $max   The maximum allowed value
+     * @param string $field The field name
+     * @param mixed $value The actual value
+     * @param mixed|null $min The minimum allowed value
+     * @param mixed|null $max The maximum allowed value
      *
      * @return static
      */
     public static function outOfRange(string $field, $value, $min = null, $max = null): self
     {
         $range = '';
+
         if ($min !== null && $max !== null) {
             $range = "{$min} to {$max}";
         } elseif ($min !== null) {
@@ -212,6 +181,24 @@ class ValidationException extends AgentException
             null,
             $errors
         );
+    }
+
+    /**
+     * Gets the field that failed validation.
+     */
+    public function getField(): ?string
+    {
+        return $this->field;
+    }
+
+    /**
+     * Gets the validation errors.
+     *
+     * @return array<string, array<string>>
+     */
+    public function getErrors(): array
+    {
+        return $this->errors;
     }
 
     /**

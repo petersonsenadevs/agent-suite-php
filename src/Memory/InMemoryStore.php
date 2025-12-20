@@ -6,11 +6,11 @@ namespace AgentPHP\Memory;
 
 use AgentPHP\Contracts\MemoryInterface;
 use AgentPHP\Core\Message;
+use ArrayIterator;
 use Countable;
 use IteratorAggregate;
-use Traversable;
-use ArrayIterator;
 use JsonSerializable;
+use Traversable;
 
 /**
  * Simple array-based message storage.
@@ -18,24 +18,17 @@ use JsonSerializable;
  * Stores messages in memory with no persistence.
  * Thread-safe for single-request contexts.
  *
- * @package AgentPHP\Memory
  * @implements IteratorAggregate<int, Message>
  */
 class InMemoryStore implements MemoryInterface, Countable, IteratorAggregate, JsonSerializable
 {
-    /**
-     * @var Message[] Stored messages
-     */
+    /** @var Message[] Stored messages */
     private array $messages = [];
 
-    /**
-     * @var TokenCounter Token counter for estimations
-     */
+    /** @var TokenCounter Token counter for estimations */
     private TokenCounter $tokenCounter;
 
-    /**
-     * @var int|null Cached token count
-     */
+    /** @var int|null Cached token count */
     private ?int $cachedTokenCount = null;
 
     /**
@@ -49,11 +42,26 @@ class InMemoryStore implements MemoryInterface, Countable, IteratorAggregate, Js
     }
 
     /**
+     * Creates from array format.
+     *
+     * @param array $data The message data arrays
+     * @param TokenCounter|null $tokenCounter Optional token counter
+     */
+    public static function fromArray(array $data, ?TokenCounter $tokenCounter = null): self
+    {
+        $store = new self($tokenCounter);
+
+        foreach ($data as $messageData) {
+            $store->add(Message::fromArray($messageData));
+        }
+
+        return $store;
+    }
+
+    /**
      * Adds a message to the store.
      *
      * @param Message $message The message to add
-     *
-     * @return void
      */
     public function add($message): void
     {
@@ -65,8 +73,6 @@ class InMemoryStore implements MemoryInterface, Countable, IteratorAggregate, Js
      * Adds multiple messages to the store.
      *
      * @param Message[] $messages The messages to add
-     *
-     * @return void
      */
     public function addMany(array $messages): void
     {
@@ -122,8 +128,6 @@ class InMemoryStore implements MemoryInterface, Countable, IteratorAggregate, Js
      * Gets a message by index.
      *
      * @param int $index The message index
-     *
-     * @return Message|null
      */
     public function get(int $index): ?Message
     {
@@ -132,8 +136,6 @@ class InMemoryStore implements MemoryInterface, Countable, IteratorAggregate, Js
 
     /**
      * Gets the first message.
-     *
-     * @return Message|null
      */
     public function first(): ?Message
     {
@@ -142,8 +144,6 @@ class InMemoryStore implements MemoryInterface, Countable, IteratorAggregate, Js
 
     /**
      * Gets the last message.
-     *
-     * @return Message|null
      */
     public function last(): ?Message
     {
@@ -156,8 +156,6 @@ class InMemoryStore implements MemoryInterface, Countable, IteratorAggregate, Js
 
     /**
      * Clears all messages.
-     *
-     * @return void
      */
     public function clear(): void
     {
@@ -205,8 +203,6 @@ class InMemoryStore implements MemoryInterface, Countable, IteratorAggregate, Js
 
     /**
      * Gets the estimated token count.
-     *
-     * @return int
      */
     public function getTokenCount(): int
     {
@@ -219,8 +215,6 @@ class InMemoryStore implements MemoryInterface, Countable, IteratorAggregate, Js
 
     /**
      * Checks if the store is empty.
-     *
-     * @return bool
      */
     public function isEmpty(): bool
     {
@@ -239,7 +233,7 @@ class InMemoryStore implements MemoryInterface, Countable, IteratorAggregate, Js
         return array_values(
             array_filter(
                 $this->messages,
-                fn(Message $m) => $m->getRole() === $role
+                fn (Message $m) => $m->getRole() === $role
             )
         );
     }
@@ -267,7 +261,7 @@ class InMemoryStore implements MemoryInterface, Countable, IteratorAggregate, Js
     /**
      * Replaces a message at a given index.
      *
-     * @param int     $index   The index
+     * @param int $index The index
      * @param Message $message The new message
      *
      * @return bool True if replaced
@@ -285,7 +279,7 @@ class InMemoryStore implements MemoryInterface, Countable, IteratorAggregate, Js
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function count(): int
     {
@@ -293,7 +287,7 @@ class InMemoryStore implements MemoryInterface, Countable, IteratorAggregate, Js
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function getIterator(): Traversable
     {
@@ -302,35 +296,14 @@ class InMemoryStore implements MemoryInterface, Countable, IteratorAggregate, Js
 
     /**
      * Converts to array format.
-     *
-     * @return array
      */
     public function toArray(): array
     {
-        return array_map(fn(Message $m) => $m->toArray(), $this->messages);
+        return array_map(fn (Message $m) => $m->toArray(), $this->messages);
     }
 
     /**
-     * Creates from array format.
-     *
-     * @param array             $data         The message data arrays
-     * @param TokenCounter|null $tokenCounter Optional token counter
-     *
-     * @return self
-     */
-    public static function fromArray(array $data, ?TokenCounter $tokenCounter = null): self
-    {
-        $store = new self($tokenCounter);
-
-        foreach ($data as $messageData) {
-            $store->add(Message::fromArray($messageData));
-        }
-
-        return $store;
-    }
-
-    /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function jsonSerialize(): array
     {

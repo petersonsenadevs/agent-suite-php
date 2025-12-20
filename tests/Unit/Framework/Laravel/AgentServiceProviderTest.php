@@ -14,6 +14,7 @@ use AgentPHP\Framework\Laravel\AgentServiceProvider;
 use AgentPHP\Memory\ConversationMemory;
 use AgentPHP\Memory\SlidingWindowMemory;
 use AgentPHP\Tools\ToolRegistry;
+use ArrayAccess;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -183,17 +184,24 @@ class AgentServiceProviderTest extends TestCase
 /**
  * Mock Laravel Application for testing.
  *
- * @implements \ArrayAccess<string, mixed>
+ * @implements ArrayAccess<string, mixed>
  */
-class MockApplication implements \ArrayAccess
+class MockApplication implements ArrayAccess
 {
     private array $singletons = [];
+
     private array $bindings = [];
+
     private array $aliases = [];
+
     private array $config = [];
+
     private array $published = [];
+
     private array $mergedConfig = [];
+
     private array $resolved = [];
+
     private MockConfigRepository $configRepository;
 
     public function __construct()
@@ -201,12 +209,12 @@ class MockApplication implements \ArrayAccess
         $this->configRepository = new MockConfigRepository($this);
     }
 
-    public function singleton(string $abstract, callable $factory = null): void
+    public function singleton(string $abstract, ?callable $factory = null): void
     {
         $this->singletons[$abstract] = $factory;
     }
 
-    public function bind(string $abstract, callable $factory = null): void
+    public function bind(string $abstract, ?callable $factory = null): void
     {
         $this->bindings[$abstract] = $factory;
     }
@@ -246,6 +254,7 @@ class MockApplication implements \ArrayAccess
         if ($key === 'config') {
             return $this->configRepository;
         }
+
         return null;
     }
 
@@ -277,10 +286,9 @@ class MockApplication implements \ArrayAccess
 
         if (isset($this->singletons[$abstract])) {
             $this->resolved[$abstract] = ($this->singletons[$abstract])($this);
+
             return $this->resolved[$abstract];
         }
-
-        return null;
     }
 
     public function bound(string $abstract): bool
@@ -293,7 +301,6 @@ class MockApplication implements \ArrayAccess
         if (isset($this->singletons[$abstract])) {
             return ($this->singletons[$abstract])($this);
         }
-        return null;
     }
 
     public function publishes(array $paths, string $group): void
@@ -330,9 +337,9 @@ class MockApplication implements \ArrayAccess
 /**
  * Mock Config Repository for testing.
  *
- * @implements \ArrayAccess<string, mixed>
+ * @implements ArrayAccess<string, mixed>
  */
-class MockConfigRepository implements \ArrayAccess
+class MockConfigRepository implements ArrayAccess
 {
     private MockApplication $app;
 

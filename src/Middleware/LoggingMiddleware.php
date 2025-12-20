@@ -9,56 +9,43 @@ use AgentPHP\Core\Request;
 use AgentPHP\Core\Response;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
+use Throwable;
 
 /**
  * Middleware for logging requests and responses.
  *
  * Logs request details before processing and response details after,
  * with configurable log levels and data sanitization.
- *
- * @package AgentPHP\Middleware
  */
 class LoggingMiddleware implements MiddlewareInterface
 {
-    /**
-     * @var LoggerInterface The logger instance
-     */
+    /** @var LoggerInterface The logger instance */
     private LoggerInterface $logger;
 
-    /**
-     * @var string Log level for requests
-     */
+    /** @var string Log level for requests */
     private string $requestLevel;
 
-    /**
-     * @var string Log level for responses
-     */
+    /** @var string Log level for responses */
     private string $responseLevel;
 
-    /**
-     * @var string Log level for errors
-     */
+    /** @var string Log level for errors */
     private string $errorLevel;
 
-    /**
-     * @var bool Whether to log message content
-     */
+    /** @var bool Whether to log message content */
     private bool $logContent;
 
-    /**
-     * @var array Keys to sanitize (replace with ***)
-     */
+    /** @var array Keys to sanitize (replace with ***) */
     private array $sensitiveKeys;
 
     /**
      * Creates a new LoggingMiddleware instance.
      *
-     * @param LoggerInterface $logger        The logger instance
-     * @param string          $requestLevel  Log level for requests
-     * @param string          $responseLevel Log level for responses
-     * @param string          $errorLevel    Log level for errors
-     * @param bool            $logContent    Whether to log message content
-     * @param array           $sensitiveKeys Keys to sanitize
+     * @param LoggerInterface $logger The logger instance
+     * @param string $requestLevel Log level for requests
+     * @param string $responseLevel Log level for responses
+     * @param string $errorLevel Log level for errors
+     * @param bool $logContent Whether to log message content
+     * @param array $sensitiveKeys Keys to sanitize
      */
     public function __construct(
         LoggerInterface $logger,
@@ -96,7 +83,7 @@ class LoggingMiddleware implements MiddlewareInterface
             $this->logResponse($response, $requestId, $duration);
 
             return $response;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             // Log error
             $duration = microtime(true) - $startTime;
             $this->logError($e, $requestId, $duration);
@@ -106,12 +93,34 @@ class LoggingMiddleware implements MiddlewareInterface
     }
 
     /**
+     * Sets whether to log content.
+     *
+     * @param bool $logContent Whether to log content
+     */
+    public function setLogContent(bool $logContent): self
+    {
+        $this->logContent = $logContent;
+
+        return $this;
+    }
+
+    /**
+     * Adds a sensitive key to sanitize.
+     *
+     * @param string $key The key to add
+     */
+    public function addSensitiveKey(string $key): self
+    {
+        $this->sensitiveKeys[] = $key;
+
+        return $this;
+    }
+
+    /**
      * Logs the request.
      *
-     * @param Request $request   The request
-     * @param string  $requestId The request ID
-     *
-     * @return void
+     * @param Request $request The request
+     * @param string $requestId The request ID
      */
     private function logRequest(Request $request, string $requestId): void
     {
@@ -133,11 +142,9 @@ class LoggingMiddleware implements MiddlewareInterface
     /**
      * Logs the response.
      *
-     * @param Response $response  The response
-     * @param string   $requestId The request ID
-     * @param float    $duration  Request duration in seconds
-     *
-     * @return void
+     * @param Response $response The response
+     * @param string $requestId The request ID
+     * @param float $duration Request duration in seconds
      */
     private function logResponse(Response $response, string $requestId, float $duration): void
     {
@@ -151,6 +158,7 @@ class LoggingMiddleware implements MiddlewareInterface
         ];
 
         $usage = $response->getUsage();
+
         if ($usage !== null) {
             $context['usage'] = [
                 'prompt_tokens' => $usage->getPromptTokens(),
@@ -169,13 +177,11 @@ class LoggingMiddleware implements MiddlewareInterface
     /**
      * Logs an error.
      *
-     * @param \Throwable $error     The error
-     * @param string     $requestId The request ID
-     * @param float      $duration  Request duration in seconds
-     *
-     * @return void
+     * @param Throwable $error The error
+     * @param string $requestId The request ID
+     * @param float $duration Request duration in seconds
      */
-    private function logError(\Throwable $error, string $requestId, float $duration): void
+    private function logError(Throwable $error, string $requestId, float $duration): void
     {
         $context = [
             'request_id' => $requestId,
@@ -190,8 +196,6 @@ class LoggingMiddleware implements MiddlewareInterface
 
     /**
      * Generates a unique request ID.
-     *
-     * @return string
      */
     private function generateRequestId(): string
     {
@@ -226,8 +230,6 @@ class LoggingMiddleware implements MiddlewareInterface
      * Checks if a key is sensitive.
      *
      * @param string $key The key to check
-     *
-     * @return bool
      */
     private function isSensitiveKey(string $key): bool
     {
@@ -240,33 +242,5 @@ class LoggingMiddleware implements MiddlewareInterface
         }
 
         return false;
-    }
-
-    /**
-     * Sets whether to log content.
-     *
-     * @param bool $logContent Whether to log content
-     *
-     * @return self
-     */
-    public function setLogContent(bool $logContent): self
-    {
-        $this->logContent = $logContent;
-
-        return $this;
-    }
-
-    /**
-     * Adds a sensitive key to sanitize.
-     *
-     * @param string $key The key to add
-     *
-     * @return self
-     */
-    public function addSensitiveKey(string $key): self
-    {
-        $this->sensitiveKeys[] = $key;
-
-        return $this;
     }
 }

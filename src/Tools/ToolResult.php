@@ -11,50 +11,36 @@ use JsonSerializable;
  *
  * ToolResult encapsulates the outcome of running a tool, including
  * success/failure status, the result data, and any error messages.
- *
- * @package AgentPHP\Tools
  */
 class ToolResult implements JsonSerializable
 {
-    /**
-     * @var string The name of the tool that was executed
-     */
+    /** @var string The name of the tool that was executed */
     private string $toolName;
 
-    /**
-     * @var string The ID of the tool call this result responds to
-     */
+    /** @var string The ID of the tool call this result responds to */
     private string $toolCallId;
 
-    /**
-     * @var mixed The result data from the tool execution
-     */
+    /** @var mixed The result data from the tool execution */
     private $result;
 
-    /**
-     * @var bool Whether the execution was successful
-     */
+    /** @var bool Whether the execution was successful */
     private bool $success;
 
-    /**
-     * @var string|null Error message if execution failed
-     */
+    /** @var string|null Error message if execution failed */
     private ?string $error;
 
-    /**
-     * @var array Additional metadata about the execution
-     */
+    /** @var array Additional metadata about the execution */
     private array $metadata;
 
     /**
      * Creates a new ToolResult instance.
      *
-     * @param string      $toolName   The name of the tool
-     * @param string      $toolCallId The ID of the tool call
-     * @param mixed       $result     The result data
-     * @param bool        $success    Whether execution was successful
-     * @param string|null $error      Error message if failed
-     * @param array       $metadata   Additional metadata
+     * @param string $toolName The name of the tool
+     * @param string $toolCallId The ID of the tool call
+     * @param mixed $result The result data
+     * @param bool $success Whether execution was successful
+     * @param string|null $error Error message if failed
+     * @param array $metadata Additional metadata
      */
     public function __construct(
         string $toolName,
@@ -75,12 +61,10 @@ class ToolResult implements JsonSerializable
     /**
      * Creates a successful tool result.
      *
-     * @param string $toolName   The name of the tool
+     * @param string $toolName The name of the tool
      * @param string $toolCallId The ID of the tool call
-     * @param mixed  $result     The result data
-     * @param array  $metadata   Additional metadata
-     *
-     * @return self
+     * @param mixed $result The result data
+     * @param array $metadata Additional metadata
      */
     public static function success(
         string $toolName,
@@ -94,12 +78,10 @@ class ToolResult implements JsonSerializable
     /**
      * Creates a failed tool result.
      *
-     * @param string $toolName   The name of the tool
+     * @param string $toolName The name of the tool
      * @param string $toolCallId The ID of the tool call
-     * @param string $error      The error message
-     * @param array  $metadata   Additional metadata
-     *
-     * @return self
+     * @param string $error The error message
+     * @param array $metadata Additional metadata
      */
     public static function failure(
         string $toolName,
@@ -114,10 +96,8 @@ class ToolResult implements JsonSerializable
      * Creates a ToolResult from a ToolCall.
      *
      * @param ToolCall $toolCall The tool call this responds to
-     * @param mixed    $result   The result data
-     * @param array    $metadata Additional metadata
-     *
-     * @return self
+     * @param mixed $result The result data
+     * @param array $metadata Additional metadata
      */
     public static function fromToolCall(
         ToolCall $toolCall,
@@ -136,10 +116,8 @@ class ToolResult implements JsonSerializable
      * Creates a failure ToolResult from a ToolCall.
      *
      * @param ToolCall $toolCall The tool call this responds to
-     * @param string   $error    The error message
-     * @param array    $metadata Additional metadata
-     *
-     * @return self
+     * @param string $error The error message
+     * @param array $metadata Additional metadata
      */
     public static function failureFromToolCall(
         ToolCall $toolCall,
@@ -155,9 +133,24 @@ class ToolResult implements JsonSerializable
     }
 
     /**
-     * Gets the tool name.
+     * Creates a ToolResult from an array.
      *
-     * @return string
+     * @param array $data The array data
+     */
+    public static function fromArray(array $data): self
+    {
+        return new self(
+            $data['tool_name'] ?? '',
+            $data['tool_call_id'] ?? '',
+            $data['result'] ?? null,
+            $data['success'] ?? true,
+            $data['error'] ?? null,
+            $data['metadata'] ?? []
+        );
+    }
+
+    /**
+     * Gets the tool name.
      */
     public function getToolName(): string
     {
@@ -166,8 +159,6 @@ class ToolResult implements JsonSerializable
 
     /**
      * Gets the tool call ID.
-     *
-     * @return string
      */
     public function getToolCallId(): string
     {
@@ -186,8 +177,6 @@ class ToolResult implements JsonSerializable
 
     /**
      * Gets the result as a string.
-     *
-     * @return string
      */
     public function getResultAsString(): string
     {
@@ -208,8 +197,6 @@ class ToolResult implements JsonSerializable
 
     /**
      * Checks if the execution was successful.
-     *
-     * @return bool
      */
     public function isSuccess(): bool
     {
@@ -218,8 +205,6 @@ class ToolResult implements JsonSerializable
 
     /**
      * Checks if the execution failed.
-     *
-     * @return bool
      */
     public function isFailure(): bool
     {
@@ -228,8 +213,6 @@ class ToolResult implements JsonSerializable
 
     /**
      * Gets the error message.
-     *
-     * @return string|null
      */
     public function getError(): ?string
     {
@@ -238,8 +221,6 @@ class ToolResult implements JsonSerializable
 
     /**
      * Gets the metadata.
-     *
-     * @return array
      */
     public function getMetadata(): array
     {
@@ -249,8 +230,8 @@ class ToolResult implements JsonSerializable
     /**
      * Gets a specific metadata value.
      *
-     * @param string $key     The metadata key
-     * @param mixed  $default Default value if key doesn't exist
+     * @param string $key The metadata key
+     * @param mixed $default Default value if key doesn't exist
      *
      * @return mixed
      */
@@ -261,8 +242,6 @@ class ToolResult implements JsonSerializable
 
     /**
      * Converts the tool result to an array.
-     *
-     * @return array
      */
     public function toArray(): array
     {
@@ -287,8 +266,6 @@ class ToolResult implements JsonSerializable
 
     /**
      * Converts to a Message for the conversation.
-     *
-     * @return \AgentPHP\Core\Message
      */
     public function toMessage(): \AgentPHP\Core\Message
     {
@@ -305,28 +282,7 @@ class ToolResult implements JsonSerializable
     }
 
     /**
-     * Creates a ToolResult from an array.
-     *
-     * @param array $data The array data
-     *
-     * @return self
-     */
-    public static function fromArray(array $data): self
-    {
-        return new self(
-            $data['tool_name'] ?? '',
-            $data['tool_call_id'] ?? '',
-            $data['result'] ?? null,
-            $data['success'] ?? true,
-            $data['error'] ?? null,
-            $data['metadata'] ?? []
-        );
-    }
-
-    /**
      * Serializes the tool result to JSON.
-     *
-     * @return array
      */
     public function jsonSerialize(): array
     {

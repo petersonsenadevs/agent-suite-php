@@ -11,25 +11,37 @@ use AgentPHP\Core\Response;
 use AgentPHP\Core\Usage;
 use AgentPHP\Streaming\StreamHandler;
 use AgentPHP\Tools\ToolCall;
+use stdClass;
 
 /**
  * Anthropic Claude provider implementation.
  *
  * Supports Claude 3 Opus, Sonnet, Haiku and other Anthropic models.
- *
- * @package AgentPHP\Providers
  */
 class AnthropicProvider extends AbstractProvider
 {
-    /**
-     * Provider name constant.
-     */
+    /** Provider name constant. */
     public const NAME = 'anthropic';
 
-    /**
-     * Default API version.
-     */
+    /** Default API version. */
     private const DEFAULT_API_VERSION = '2023-06-01';
+
+    /**
+     * Creates an Anthropic provider with the given API key.
+     *
+     * @param string $apiKey The API key
+     * @param string $model The model to use
+     * @param string $apiVersion The API version
+     */
+    public static function create(
+        string $apiKey,
+        string $model = 'claude-3-sonnet-20240229',
+        string $apiVersion = self::DEFAULT_API_VERSION
+    ): self {
+        $config = ProviderConfig::forAnthropic($apiKey, $model, $apiVersion);
+
+        return new self($config);
+    }
 
     /**
      * {@inheritdoc}
@@ -37,6 +49,23 @@ class AnthropicProvider extends AbstractProvider
     public function getName(): string
     {
         return self::NAME;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function chatStream(array $messages, array $options = []): StreamInterface
+    {
+        $formattedMessages = $this->formatMessages($messages);
+        $payload = $this->formatRequest($formattedMessages, $options);
+
+        // Enable streaming
+        $payload['stream'] = true;
+
+        $response = $this->sendStreamingRequest($payload);
+        $streamHandler = StreamHandler::forProvider(StreamHandler::PROVIDER_ANTHROPIC);
+
+        return $streamHandler->handle($response->getBody());
     }
 
     /**
@@ -125,23 +154,6 @@ class AnthropicProvider extends AbstractProvider
         }
 
         return $payload;
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function chatStream(array $messages, array $options = []): StreamInterface
-    {
-        $formattedMessages = $this->formatMessages($messages);
-        $payload = $this->formatRequest($formattedMessages, $options);
-
-        // Enable streaming
-        $payload['stream'] = true;
-
-        $response = $this->sendStreamingRequest($payload);
-        $streamHandler = StreamHandler::forProvider(StreamHandler::PROVIDER_ANTHROPIC);
-
-        return $streamHandler->handle($response->getBody());
     }
 
     /**
@@ -280,6 +292,7 @@ class AnthropicProvider extends AbstractProvider
 
         // Create usage
         $usage = null;
+
         if (isset($response['usage'])) {
             $usage = new Usage(
                 $response['usage']['input_tokens'] ?? 0,
@@ -354,28 +367,9 @@ class AnthropicProvider extends AbstractProvider
                 'description' => $tool['description'] ?? '',
                 'input_schema' => $tool['parameters'] ?? $tool['input_schema'] ?? [
                     'type' => 'object',
-                    'properties' => new \stdClass(),
+                    'properties' => new stdClass(),
                 ],
             ];
         }, $tools);
-    }
-
-    /**
-     * Creates an Anthropic provider with the given API key.
-     *
-     * @param string $apiKey     The API key
-     * @param string $model      The model to use
-     * @param string $apiVersion The API version
-     *
-     * @return self
-     */
-    public static function create(
-        string $apiKey,
-        string $model = 'claude-3-sonnet-20240229',
-        string $apiVersion = self::DEFAULT_API_VERSION
-    ): self {
-        $config = ProviderConfig::forAnthropic($apiKey, $model, $apiVersion);
-
-        return new self($config);
     }
 }

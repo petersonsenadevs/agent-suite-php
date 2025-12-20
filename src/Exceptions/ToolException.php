@@ -14,34 +14,22 @@ use Throwable;
  * - Tool execution failures
  * - Invalid tool parameters
  * - Tool registration errors
- *
- * @package AgentPHP\Exceptions
  */
 class ToolException extends AgentException
 {
-    /**
-     * Error code for tool-related errors.
-     */
+    /** Error code for tool-related errors. */
     public const CODE_TOOL = 3000;
 
-    /**
-     * Error code for tool not found.
-     */
+    /** Error code for tool not found. */
     public const CODE_NOT_FOUND = 3001;
 
-    /**
-     * Error code for tool execution failure.
-     */
+    /** Error code for tool execution failure. */
     public const CODE_EXECUTION = 3002;
 
-    /**
-     * Error code for invalid tool parameters.
-     */
+    /** Error code for invalid tool parameters. */
     public const CODE_INVALID_PARAMETERS = 3003;
 
-    /**
-     * Error code for duplicate tool registration.
-     */
+    /** Error code for duplicate tool registration. */
     public const CODE_DUPLICATE = 3004;
 
     /**
@@ -54,11 +42,11 @@ class ToolException extends AgentException
     /**
      * Creates a new ToolException instance.
      *
-     * @param string         $message  The exception message
-     * @param int            $code     The exception code
+     * @param string $message The exception message
+     * @param int $code The exception code
      * @param Throwable|null $previous The previous throwable
-     * @param array          $context  Additional context data
-     * @param string|null    $toolName The tool name
+     * @param array $context Additional context data
+     * @param string|null $toolName The tool name
      */
     public function __construct(
         string $message = '',
@@ -69,16 +57,6 @@ class ToolException extends AgentException
     ) {
         parent::__construct($message, $code, $previous, $context);
         $this->toolName = $toolName;
-    }
-
-    /**
-     * Gets the tool name.
-     *
-     * @return string|null
-     */
-    public function getToolName(): ?string
-    {
-        return $this->toolName;
     }
 
     /**
@@ -102,8 +80,8 @@ class ToolException extends AgentException
     /**
      * Creates an exception for tool execution failure.
      *
-     * @param string         $toolName The tool name
-     * @param string         $reason   The failure reason
+     * @param string $toolName The tool name
+     * @param string $reason The failure reason
      * @param Throwable|null $previous The previous throwable
      *
      * @return static
@@ -126,7 +104,7 @@ class ToolException extends AgentException
      * Creates an exception for invalid tool parameters.
      *
      * @param string $toolName The tool name
-     * @param array  $errors   The validation errors
+     * @param array $errors The validation errors
      *
      * @return static
      */
@@ -157,6 +135,14 @@ class ToolException extends AgentException
             ['tool' => $toolName],
             $toolName
         );
+    }
+
+    /**
+     * Gets the tool name.
+     */
+    public function getToolName(): ?string
+    {
+        return $this->toolName;
     }
 
     /**

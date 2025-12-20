@@ -11,32 +11,21 @@ use AgentPHP\Contracts\StreamInterface;
 use AgentPHP\Contracts\ToolInterface;
 use AgentPHP\Core\Agent;
 use AgentPHP\Core\AgentConfig;
-use AgentPHP\Core\Message;
 use AgentPHP\Core\Request;
 use AgentPHP\Core\Response;
-use AgentPHP\Core\Usage;
 use AgentPHP\Memory\ConversationMemory;
 use AgentPHP\Middleware\Pipeline;
 use AgentPHP\Tools\ToolCall;
 use AgentPHP\Tools\ToolRegistry;
 use AgentPHP\Tools\ToolResult;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 /**
  * @covers \AgentPHP\Core\Agent
  */
 class AgentTest extends TestCase
 {
-    private function createMockProvider(): ProviderInterface
-    {
-        $provider = $this->createMock(ProviderInterface::class);
-        $provider->method('getName')->willReturn('test');
-        $provider->method('supportsTools')->willReturn(true);
-        $provider->method('supportsFunctionCalling')->willReturn(true);
-
-        return $provider;
-    }
-
     public function testConstruction(): void
     {
         $provider = $this->createMockProvider();
@@ -285,7 +274,7 @@ class AgentTest extends TestCase
     public function testOnErrorCallback(): void
     {
         $provider = $this->createMockProvider();
-        $provider->method('chat')->willThrowException(new \RuntimeException('Test error'));
+        $provider->method('chat')->willThrowException(new RuntimeException('Test error'));
 
         $errorCaught = false;
         $agent = new Agent($provider);
@@ -362,6 +351,7 @@ class AgentTest extends TestCase
         $middleware->method('process')
             ->willReturnCallback(function (Request $request, callable $next) use (&$middlewareCalled) {
                 $middlewareCalled = true;
+
                 return $next($request);
             });
 
@@ -371,5 +361,15 @@ class AgentTest extends TestCase
         $agent->chat('Hello');
 
         $this->assertTrue($middlewareCalled);
+    }
+
+    private function createMockProvider(): ProviderInterface
+    {
+        $provider = $this->createMock(ProviderInterface::class);
+        $provider->method('getName')->willReturn('test');
+        $provider->method('supportsTools')->willReturn(true);
+        $provider->method('supportsFunctionCalling')->willReturn(true);
+
+        return $provider;
     }
 }

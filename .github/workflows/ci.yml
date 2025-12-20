@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        php: ['7.4', '8.0', '8.1', '8.2']
+        php: ['8.1', '8.2', '8.3']
         include:
           - php: '8.2'
             os: windows-latest
@@ -125,7 +125,7 @@ jobs:
         run: composer install --prefer-dist --no-progress --no-suggest
 
       - name: Run PHPStan
-        run: vendor/bin/phpstan analyse src tests --level=6 --error-format=github
+        run: vendor/bin/phpstan analyse --error-format=github
 
   security:
     name: Security Check

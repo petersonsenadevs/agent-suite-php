@@ -7,6 +7,7 @@ namespace AgentPHP\Tests\Unit\Core;
 use AgentPHP\Core\AgentConfig;
 use AgentPHP\Exceptions\ValidationException;
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 
 /**
  * @covers \AgentPHP\Core\AgentConfig
@@ -371,7 +372,7 @@ class AgentConfigTest extends TestCase
         $config = new AgentConfig();
 
         // Manually set invalid temperature
-        $reflection = new \ReflectionProperty($config, 'temperature');
+        $reflection = new ReflectionProperty($config, 'temperature');
         $reflection->setAccessible(true);
         $reflection->setValue($config, 3.0);
 

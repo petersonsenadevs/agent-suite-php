@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace AgentPHP\Tests\Unit\Middleware;
 
 use AgentPHP\Contracts\MiddlewareInterface;
-use AgentPHP\Core\Message;
 use AgentPHP\Core\Request;
 use AgentPHP\Core\Response;
 use AgentPHP\Middleware\Pipeline;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 /**
  * @covers \AgentPHP\Middleware\Pipeline
@@ -87,6 +88,7 @@ class PipelineTest extends TestCase
 
         $result = $pipeline->then(function (Request $request) use (&$called) {
             $called = true;
+
             return $this->createMockResponse();
         });
 
@@ -98,7 +100,7 @@ class PipelineTest extends TestCase
         $pipeline = new Pipeline();
         $request = Request::fromString('Hello');
 
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('No core handler set');
 
         $pipeline->process($request);
@@ -134,6 +136,7 @@ class PipelineTest extends TestCase
                 $this->order[] = 'before';
                 $response = $next($request);
                 $this->order[] = 'after';
+
                 return $response;
             }
         };
@@ -142,6 +145,7 @@ class PipelineTest extends TestCase
             ->pipe($middleware)
             ->then(function (Request $request) use (&$order) {
                 $order[] = 'core';
+
                 return $this->createMockResponse();
             });
 
@@ -162,6 +166,7 @@ class PipelineTest extends TestCase
             ->through([$middleware1, $middleware2, $middleware3])
             ->then(function (Request $request) use (&$order) {
                 $order[] = 'core';
+
                 return $this->createMockResponse();
             });
 
@@ -176,10 +181,11 @@ class PipelineTest extends TestCase
 
     public function testMiddlewareCanModifyRequest(): void
     {
-        $middleware = new class implements MiddlewareInterface {
+        $middleware = new class() implements MiddlewareInterface {
             public function process($request, callable $next)
             {
                 $modifiedRequest = $request->withProvider('modified-provider');
+
                 return $next($modifiedRequest);
             }
         };
@@ -189,6 +195,7 @@ class PipelineTest extends TestCase
             ->pipe($middleware)
             ->then(function (Request $request) use (&$receivedProvider) {
                 $receivedProvider = $request->getProvider();
+
                 return $this->createMockResponse();
             });
 
@@ -201,7 +208,7 @@ class PipelineTest extends TestCase
     {
         $coreCalled = false;
 
-        $shortCircuitMiddleware = new class implements MiddlewareInterface {
+        $shortCircuitMiddleware = new class() implements MiddlewareInterface {
             public function process($request, callable $next)
             {
                 return Response::text('Short-circuited');
@@ -212,6 +219,7 @@ class PipelineTest extends TestCase
             ->pipe($shortCircuitMiddleware)
             ->then(function (Request $request) use (&$coreCalled) {
                 $coreCalled = true;
+
                 return $this->createMockResponse();
             });
 
@@ -275,14 +283,14 @@ class PipelineTest extends TestCase
     {
         $pipeline = Pipeline::create()
             ->pipe($this->createPassthroughMiddleware())
-            ->then(fn($r) => $this->createMockResponse());
+            ->then(fn ($r) => $this->createMockResponse());
 
         $result = $pipeline->clear();
 
         $this->assertSame($pipeline, $result);
         $this->assertTrue($pipeline->isEmpty());
 
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(RuntimeException::class);
         $pipeline->process(Request::fromString('Hello'));
     }
 
@@ -292,7 +300,7 @@ class PipelineTest extends TestCase
 
         $original = Pipeline::create()
             ->pipe($middleware)
-            ->then(fn($r) => $this->createMockResponse());
+            ->then(fn ($r) => $this->createMockResponse());
 
         $copy = $original->copy();
 
@@ -309,10 +317,10 @@ class PipelineTest extends TestCase
     {
         $pipeline = Pipeline::create()
             ->then(function (Request $request) {
-                throw new \RuntimeException('Core error');
+                throw new RuntimeException('Core error');
             });
 
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Core error');
 
         $pipeline->process(Request::fromString('Hello'));
@@ -320,18 +328,18 @@ class PipelineTest extends TestCase
 
     public function testExceptionPropagatesFromMiddleware(): void
     {
-        $middleware = new class implements MiddlewareInterface {
+        $middleware = new class() implements MiddlewareInterface {
             public function process($request, callable $next)
             {
-                throw new \InvalidArgumentException('Middleware error');
+                throw new InvalidArgumentException('Middleware error');
             }
         };
 
         $pipeline = Pipeline::create()
             ->pipe($middleware)
-            ->then(fn($r) => $this->createMockResponse());
+            ->then(fn ($r) => $this->createMockResponse());
 
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Middleware error');
 
         $pipeline->process(Request::fromString('Hello'));
@@ -343,14 +351,14 @@ class PipelineTest extends TestCase
             ->pipe($this->createPassthroughMiddleware())
             ->through([$this->createPassthroughMiddleware()])
             ->prepend($this->createPassthroughMiddleware())
-            ->then(fn($r) => $this->createMockResponse());
+            ->then(fn ($r) => $this->createMockResponse());
 
         $this->assertSame(3, $pipeline->count());
     }
 
     private function createPassthroughMiddleware(): MiddlewareInterface
     {
-        return new class implements MiddlewareInterface {
+        return new class() implements MiddlewareInterface {
             public function process($request, callable $next)
             {
                 return $next($request);
@@ -384,6 +392,7 @@ class PipelineTest extends TestCase
     {
         return new class($order, $id) implements MiddlewareInterface {
             private array $order;
+
             private string $id;
 
             public function __construct(array &$order, string $id)
@@ -397,6 +406,7 @@ class PipelineTest extends TestCase
                 $this->order[] = "before:{$this->id}";
                 $response = $next($request);
                 $this->order[] = "after:{$this->id}";
+
                 return $response;
             }
         };

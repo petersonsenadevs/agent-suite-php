@@ -7,6 +7,8 @@ namespace AgentPHP\Tests\Unit\HumanLoop;
 use AgentPHP\HumanLoop\ApprovalPolicy;
 use AgentPHP\HumanLoop\ApprovalRequest;
 use AgentPHP\Tools\ToolCall;
+use InvalidArgumentException;
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -138,7 +140,7 @@ class ApprovalPolicyTest extends TestCase
             if (strpos($toolCall->getName(), 'delete') !== false) {
                 return true;
             }
-            return null; // Continue to next rule
+            // Continue to next rule
         });
 
         $delete = new ToolCall('call_1', 'delete_user', []);
@@ -151,7 +153,8 @@ class ApprovalPolicyTest extends TestCase
     public function testClearRules(): void
     {
         $policy = new ApprovalPolicy();
-        $policy->addRule(fn($tc) => true);
+        $policy->addRule(fn ($tc) => true);
+        $policy->addRule(fn ($tc) => true);
 
         $policy->clearRules();
 
@@ -187,7 +190,8 @@ class ApprovalPolicyTest extends TestCase
     {
         $policy = new ApprovalPolicy();
 
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
 
         $policy->setMode('invalid_mode');
     }
@@ -276,7 +280,6 @@ class ApprovalPolicyTest extends TestCase
             if (strpos($tc->getName(), 'safe_') === 0) {
                 return false;
             }
-            return null;
         });
 
         // Second rule: block tools starting with 'safe_danger'
@@ -284,7 +287,6 @@ class ApprovalPolicyTest extends TestCase
             if (strpos($tc->getName(), 'safe_danger') === 0) {
                 return true;
             }
-            return null;
         });
 
         // First rule wins because it's evaluated first
