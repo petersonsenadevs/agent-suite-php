@@ -351,6 +351,40 @@ class CustomAgentController extends Controller
 
 ### Registering Tools in Laravel
 
+You can register tools directly on the Agent instance:
+
+```php
+use AgentPHP\Core\Agent;
+
+class ChatController extends Controller
+{
+    public function __construct(
+        private Agent $agent
+    ) {
+        // Register tools directly on the agent
+        $this->agent->addTools([
+            new \App\Tools\WeatherTool(),
+            new \App\Tools\CalculatorTool(),
+            new \App\Tools\SearchTool(),
+        ]);
+    }
+
+    public function chat(Request $request)
+    {
+        $response = $this->agent->chat($request->input('message'));
+        return response()->json(['message' => $response->getContent()]);
+    }
+}
+```
+
+Or register a single tool:
+
+```php
+$this->agent->addTool(new WeatherTool());
+```
+
+Alternatively, you can register tools globally in the ServiceProvider (less recommended):
+
 ```php
 // In AppServiceProvider
 use AgentPHP\Tools\ToolRegistry;
@@ -358,7 +392,6 @@ use AgentPHP\Tools\ToolRegistry;
 public function boot(ToolRegistry $registry)
 {
     $registry->register(new \App\Tools\SearchTool());
-    $registry->register(new \App\Tools\CalculatorTool());
 }
 ```
 
@@ -1021,86 +1054,237 @@ if ($result->isSuccess()) {
 
 Streaming allows you to receive tokens in real-time as they are generated. All providers (OpenAI, Anthropic, Google) support streaming.
 
-### Basic Streaming (Terminal)
+### How Streaming Works
+
+When you call `$agent->chatStream()`, it returns a `StreamInterface` object. This object provides methods to iterate over chunks of text as they arrive from the LLM provider, instead of waiting for the complete response.
+
+### Legacy PHP - Terminal/CLI Streaming
+
+Complete example for running in terminal:
 
 ```php
+<?php
+// File: cli_stream.php
+
+require 'vendor/autoload.php';
+
 use AgentPHP\Core\AgentBuilder;
 
+// Create agent
 $agent = AgentBuilder::create()
-    ->withOpenAI('your-api-key')
+    ->withOpenAI(getenv('OPENAI_API_KEY'), 'gpt-4')
+    ->withSystemPrompt('You are a helpful assistant.')
     ->build();
 
-// Get the stream response
-$stream = $agent->chatStream('Tell me a long story');
+echo "Assistant: ";
 
-// Iterate over chunks as they arrive
+// Get the stream
+$stream = $agent->chatStream('Tell me a short story about a robot');
+
+// Process each chunk as it arrives
 foreach ($stream->getChunks() as $chunk) {
-    echo $chunk->getContent();
-    // flush() if needed in web context
-}
-
-// Or use the Iterator interface directly
-foreach ($stream as $chunk) {
-    echo $chunk->getText(); // Alias for getContent()
-}
-```
-
-### Streaming with Callbacks
-
-```php
-$stream = $agent->chatStream('Explain quantum physics');
-
-// Register callbacks before consuming
-$stream->onChunk(function ($chunk) {
-    echo $chunk->getContent();
-});
-
-$stream->onComplete(function ($response) {
-    echo "\n\nTotal tokens: " . $response->getUsage()->getTotalTokens();
-});
-
-$stream->onError(function ($chunk) {
-    echo "Error: " . $chunk->getContent();
-});
-
-// Consume the stream (triggers callbacks)
-$fullResponse = $stream->getFullResponse();
-```
-
-### Streaming with Full Response
-
-```php
-$stream = $agent->chatStream('Explain quantum physics');
-
-// Process chunks while streaming
-foreach ($stream->getChunks() as $chunk) {
+    // Check if chunk has text content
     if ($chunk->hasContent()) {
         echo $chunk->getContent();
-    }
 
-    // Check for tool calls during streaming
-    if ($chunk->hasToolCallDelta()) {
-        // Handle partial tool call data
+        // Force output to display immediately
+        if (function_exists('ob_flush')) {
+            @ob_flush();
+        }
+        flush();
     }
 }
 
-// After consuming, get the complete response
-$response = $stream->getFullResponse();
-echo "\n\nModel: " . $response->getModel();
-echo "\nTotal tokens: " . $response->getUsage()->getTotalTokens();
+echo "\n\n--- Stream complete ---\n";
 ```
 
-### SSE (Server-Sent Events) Streaming
+Run it:
+```bash
+php cli_stream.php
+```
+
+### Legacy PHP - Web Browser SSE Streaming
+
+Complete example for streaming to a web browser using Server-Sent Events (SSE):
+
+**Backend (stream.php):**
 
 ```php
-// In a controller (Legacy PHP)
+<?php
+// File: stream.php
+
+require 'vendor/autoload.php';
+
+use AgentPHP\Core\AgentBuilder;
+
+// Disable output buffering
+if (ob_get_level()) {
+    ob_end_clean();
+}
+
+// Set SSE headers
 header('Content-Type: text/event-stream');
 header('Cache-Control: no-cache');
 header('Connection: keep-alive');
-header('X-Accel-Buffering: no'); // For nginx
+header('X-Accel-Buffering: no'); // Required for nginx
+
+// Get message from request
+$message = $_GET['message'] ?? $_POST['message'] ?? 'Hello';
+
+// Create agent
+$agent = AgentBuilder::create()
+    ->withOpenAI(getenv('OPENAI_API_KEY'), 'gpt-4')
+    ->withSystemPrompt('You are a helpful assistant.')
+    ->build();
+
+try {
+    $stream = $agent->chatStream($message);
+
+    foreach ($stream->getChunks() as $chunk) {
+        if ($chunk->hasContent()) {
+            // Send SSE data
+            echo "data: " . json_encode([
+                'type' => 'content',
+                'content' => $chunk->getContent()
+            ]) . "\n\n";
+
+            flush();
+        }
+
+        // Check for errors
+        if ($chunk->isError()) {
+            echo "data: " . json_encode([
+                'type' => 'error',
+                'message' => $chunk->getContent()
+            ]) . "\n\n";
+            flush();
+            break;
+        }
+    }
+
+    // Send completion signal
+    echo "data: " . json_encode(['type' => 'done']) . "\n\n";
+    flush();
+
+} catch (\Exception $e) {
+    echo "data: " . json_encode([
+        'type' => 'error',
+        'message' => $e->getMessage()
+    ]) . "\n\n";
+    flush();
+}
+```
+
+**Frontend (index.html):**
+
+```html
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Chat Streaming</title>
+    <style>
+        #chat { max-width: 600px; margin: 20px auto; }
+        #response {
+            min-height: 200px;
+            border: 1px solid #ccc;
+            padding: 15px;
+            white-space: pre-wrap;
+            font-family: sans-serif;
+        }
+        #message { width: 80%; padding: 10px; }
+        button { padding: 10px 20px; }
+    </style>
+</head>
+<body>
+    <div id="chat">
+        <h2>Chat with AI</h2>
+        <input type="text" id="message" placeholder="Type your message...">
+        <button onclick="sendMessage()">Send</button>
+        <h3>Response:</h3>
+        <div id="response"></div>
+    </div>
+
+    <script>
+    let eventSource = null;
+
+    function sendMessage() {
+        const message = document.getElementById('message').value;
+        const responseDiv = document.getElementById('response');
+
+        // Clear previous response
+        responseDiv.textContent = '';
+
+        // Close existing connection
+        if (eventSource) {
+            eventSource.close();
+        }
+
+        // Create new SSE connection
+        eventSource = new EventSource('stream.php?message=' + encodeURIComponent(message));
+
+        eventSource.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+
+            if (data.type === 'content') {
+                responseDiv.textContent += data.content;
+            } else if (data.type === 'done') {
+                eventSource.close();
+                console.log('Stream complete');
+            } else if (data.type === 'error') {
+                responseDiv.textContent += '\n\nError: ' + data.message;
+                eventSource.close();
+            }
+        };
+
+        eventSource.onerror = function() {
+            eventSource.close();
+            console.log('Connection closed');
+        };
+    }
+    </script>
+</body>
+</html>
+```
+
+### Legacy PHP - AJAX POST Streaming
+
+For POST requests with the Fetch API:
+
+**Backend (api_stream.php):**
+
+```php
+<?php
+// File: api_stream.php
+
+require 'vendor/autoload.php';
+
+use AgentPHP\Core\AgentBuilder;
+
+// Handle CORS if needed
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Headers: Content-Type');
+
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    exit(0);
+}
+
+// Disable output buffering
+while (ob_get_level()) {
+    ob_end_clean();
+}
+
+// Set SSE headers
+header('Content-Type: text/event-stream');
+header('Cache-Control: no-cache');
+header('Connection: keep-alive');
+header('X-Accel-Buffering: no');
+
+// Get JSON body
+$input = json_decode(file_get_contents('php://input'), true);
+$message = $input['message'] ?? 'Hello';
 
 $agent = AgentBuilder::create()
-    ->withOpenAI('your-api-key')
+    ->withOpenAI(getenv('OPENAI_API_KEY'), 'gpt-4')
     ->build();
 
 $stream = $agent->chatStream($message);
@@ -1108,48 +1292,25 @@ $stream = $agent->chatStream($message);
 foreach ($stream->getChunks() as $chunk) {
     if ($chunk->hasContent()) {
         echo "data: " . json_encode(['content' => $chunk->getContent()]) . "\n\n";
-        ob_flush();
         flush();
-    }
-
-    if ($chunk->isDone()) {
-        break;
     }
 }
 
 echo "data: [DONE]\n\n";
-ob_flush();
 flush();
 ```
 
-### JavaScript Client for Streaming
-
-```javascript
-const eventSource = new EventSource('/api/chat/stream?message=' + encodeURIComponent(message));
-
-eventSource.onmessage = function(event) {
-    if (event.data === '[DONE]') {
-        eventSource.close();
-        return;
-    }
-
-    const data = JSON.parse(event.data);
-    document.getElementById('response').textContent += data.content;
-};
-
-eventSource.onerror = function() {
-    eventSource.close();
-};
-```
-
-### Fetch API with Streaming
+**Frontend JavaScript (Fetch API):**
 
 ```javascript
 async function streamChat(message) {
-    const response = await fetch('/api/chat/stream', {
+    const responseDiv = document.getElementById('response');
+    responseDiv.textContent = '';
+
+    const response = await fetch('api_stream.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message })
+        body: JSON.stringify({ message: message })
     });
 
     const reader = response.body.getReader();
@@ -1159,20 +1320,157 @@ async function streamChat(message) {
         const { done, value } = await reader.read();
         if (done) break;
 
-        const chunk = decoder.decode(value);
-        const lines = chunk.split('\n');
+        const text = decoder.decode(value);
+        const lines = text.split('\n');
 
         for (const line of lines) {
             if (line.startsWith('data: ')) {
-                const data = line.slice(6);
-                if (data === '[DONE]') return;
+                const data = line.substring(6).trim();
 
-                const parsed = JSON.parse(data);
-                document.getElementById('response').textContent += parsed.content;
+                if (data === '[DONE]') {
+                    console.log('Stream complete');
+                    return;
+                }
+
+                try {
+                    const parsed = JSON.parse(data);
+                    if (parsed.content) {
+                        responseDiv.textContent += parsed.content;
+                    }
+                } catch (e) {
+                    // Skip invalid JSON
+                }
             }
         }
     }
 }
+```
+
+### StreamChunk Methods
+
+Each chunk in the stream provides these methods:
+
+```php
+foreach ($stream->getChunks() as $chunk) {
+    // Get text content
+    $text = $chunk->getContent();
+    $text = $chunk->getText();  // Alias
+
+    // Check what type of chunk this is
+    $chunk->hasContent();       // Has text content?
+    $chunk->isContent();        // Is a content chunk?
+    $chunk->isDone();           // Is the final chunk?
+    $chunk->isError();          // Is an error chunk?
+    $chunk->isFinal();          // Is done, stop, or error?
+
+    // For tool calls during streaming
+    $chunk->hasToolCall();      // Has complete tool call?
+    $chunk->hasToolCallDelta(); // Has partial tool call data?
+    $chunk->getToolCall();      // Get ToolCall object
+    $chunk->getToolCallDelta(); // Get partial tool call array
+
+    // Metadata
+    $chunk->getType();          // 'content', 'tool_call', 'done', 'error', etc.
+    $chunk->getIndex();         // Chunk index number
+    $chunk->getFinishReason();  // 'stop', 'length', 'tool_calls', etc.
+    $chunk->getModel();         // Model name (usually in first/last chunk)
+    $chunk->getUsage();         // Usage stats (usually in last chunk)
+}
+```
+
+### Getting the Complete Response After Streaming
+
+```php
+$stream = $agent->chatStream('Tell me about PHP');
+$fullText = '';
+
+// Collect all chunks
+foreach ($stream->getChunks() as $chunk) {
+    if ($chunk->hasContent()) {
+        $content = $chunk->getContent();
+        echo $content;  // Stream to output
+        $fullText .= $content;  // Collect for later
+    }
+}
+
+// After streaming, you have the complete text
+echo "\n\nComplete response length: " . strlen($fullText) . " characters\n";
+```
+
+### Streaming with Different Providers
+
+All providers use the same streaming interface:
+
+```php
+// OpenAI
+$agent = AgentBuilder::create()
+    ->withOpenAI(getenv('OPENAI_API_KEY'), 'gpt-4')
+    ->build();
+
+// Anthropic
+$agent = AgentBuilder::create()
+    ->withAnthropic(getenv('ANTHROPIC_API_KEY'), 'claude-3-sonnet-20240229')
+    ->build();
+
+// Google
+$agent = AgentBuilder::create()
+    ->withGoogle(getenv('GOOGLE_API_KEY'), 'gemini-pro')
+    ->build();
+
+// Same streaming code works for all providers
+$stream = $agent->chatStream('Hello!');
+foreach ($stream->getChunks() as $chunk) {
+    echo $chunk->getContent();
+}
+```
+
+### Error Handling in Streams
+
+```php
+try {
+    $stream = $agent->chatStream('Tell me a story');
+
+    foreach ($stream->getChunks() as $chunk) {
+        if ($chunk->isError()) {
+            throw new \Exception('Stream error: ' . $chunk->getContent());
+        }
+
+        echo $chunk->getContent();
+    }
+} catch (\AgentPHP\Exceptions\ProviderException $e) {
+    echo "Provider error: " . $e->getMessage();
+} catch (\AgentPHP\Exceptions\RateLimitException $e) {
+    echo "Rate limited. Retry after: " . $e->getRetryAfter() . " seconds";
+} catch (\Exception $e) {
+    echo "Error: " . $e->getMessage();
+}
+```
+
+### Nginx Configuration for SSE
+
+If using nginx, add this to your location block:
+
+```nginx
+location /stream.php {
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_read_timeout 3600s;
+
+    # If using FastCGI
+    fastcgi_buffering off;
+    fastcgi_keep_conn on;
+}
+```
+
+### Apache Configuration for SSE
+
+For Apache with mod_php, streaming should work out of the box. If using PHP-FPM:
+
+```apache
+<Location /stream.php>
+    SetEnv no-gzip 1
+    SetEnv proxy-nokeepalive 1
+</Location>
 ```
 
 ---

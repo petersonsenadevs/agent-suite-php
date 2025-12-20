@@ -467,6 +467,22 @@ class Agent
     }
 
     /**
+     * Adds multiple tools to the registry.
+     *
+     * @param \AgentPHP\Contracts\ToolInterface[] $tools The tools
+     *
+     * @return self
+     */
+    public function addTools(array $tools): self
+    {
+        foreach ($tools as $tool) {
+            $this->tools->register($tool);
+        }
+
+        return $this;
+    }
+
+    /**
      * Sets the system prompt.
      *
      * @param string $prompt The system prompt
