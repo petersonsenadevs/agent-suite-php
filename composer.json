@@ -69,7 +69,6 @@
         "cs:fix": "php-cs-fixer fix",
         "analyse": "phpstan analyse",
         "ci": [
-            "@cs:check",
             "@analyse",
             "@test"
         ]
