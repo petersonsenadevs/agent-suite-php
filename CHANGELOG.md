@@ -5,7 +5,90 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.0.2] - 2024-12-20
+## [1.1.0] - 2024-12-20
+
+### Added
+- **ReAct (Reasoning + Acting) Agent Mode**: New agentic loop pattern that enables agents to reason explicitly before taking actions
+  - `AgentBuilder::withReActMode(bool)` - Enable/disable ReAct mode
+  - `AgentBuilder::withMaxReasoningSteps(int)` - Set maximum reasoning cycles (1-20)
+  - `AgentBuilder::withThoughtPrompt(string)` - Custom prompt to guide reasoning
+  - `AgentBuilder::withRequiredThought(bool)` - Require explicit thought before actions
+- **ReActLoop class**: Core implementation of the ReAct pattern with thought → action → observation loop
+- **ReActStep value object**: Represents individual steps in the reasoning process with types: `thought`, `action`, `observation`, `final`
+- **New Agent callbacks for ReAct mode**:
+  - `Agent::onThought(callable)` - Called when agent generates reasoning
+  - `Agent::onAction(callable)` - Called when agent decides to use tools
+  - `Agent::onObservation(callable)` - Called when agent receives tool results
+  - `Agent::onFinal(callable)` - Called when agent produces final answer
+- **Agent methods for ReAct introspection**:
+  - `Agent::getReActLoop()` - Get the ReAct loop handler
+  - `Agent::getReActSteps()` - Get all steps from last execution
+  - `Agent::isReActEnabled()` - Check if ReAct mode is enabled
+- **AgentConfig ReAct properties**:
+  - `isReActEnabled()`, `setReActMode(bool)`
+  - `getMaxReasoningSteps()`, `setMaxReasoningSteps(int)`
+  - `getThoughtPrompt()`, `setThoughtPrompt(?string)`
+  - `shouldRequireThought()`, `setRequireThought(bool)`
+- **Documentation**: Comprehensive ReAct Agents guide (`doc/REACT_AGENTS.md`)
+- **Example**: ReAct agent example (`examples/legacy/agentic/react-agent.php`)
+
+### How ReAct Works
+```
+User Question → THINK → ACT → OBSERVE → (repeat if needed) → FINAL ANSWER
+```
+
+The agent explicitly reasons about what information it needs, uses tools strategically, observes results, and continues until it has enough information to provide a comprehensive answer.
+
+### Example Usage
+```php
+$agent = AgentBuilder::create()
+    ->withOpenAI($apiKey, 'gpt-4o')
+    ->withTools([new SearchTool(), new CalculatorTool()])
+    ->withReActMode(true)              // Enable ReAct
+    ->withMaxReasoningSteps(5)         // Max 5 reasoning cycles
+    ->build();
+
+// Observe the reasoning process
+$agent->onThought(fn($step, $thought) => echo "Thinking: $thought\n");
+$agent->onAction(fn($step, $response) => echo "Using tools...\n");
+
+$response = $agent->chat('Compare the weather in Paris and Tokyo');
+
+// Access reasoning steps
+foreach ($agent->getReActSteps() as $step) {
+    echo "{$step->getType()}: {$step->getThought()}\n";
+}
+```
+
+### Backward Compatibility
+- ReAct mode is **disabled by default**
+- Existing agents continue to work without any changes
+- Normal tool loop (`executeWithToolLoop()`) remains unchanged
+
+## [1.0.5] - 2024-12-20
+
+### Fixed
+- Human-in-the-loop examples updated to use correct API methods
+- Tool definitions in examples now use protected properties pattern
+- `CallbackApprovalHandler::withResolver()` usage in all examples
+- System prompts updated to instruct LLM to use tools directly
+
+### Changed
+- Legacy examples reorganized and fixed for current SDK API
+- Laravel example tools updated with correct AbstractTool pattern
+
+## [1.0.4] - 2024-12-20
+
+### Fixed
+- Streaming examples updated to use `isFinal()` instead of `isFinished()`
+- `AgentBuilder::withHumanApproval()` method usage corrected in examples
+- Usage class access patterns fixed in streaming examples
+
+### Added
+- Comprehensive legacy PHP examples for tools, streaming, and human-loop
+- Laravel integration examples with controllers and tools
+
+## [1.0.2] - 2024-12-19
 
 ### Added
 - **Streaming support for all providers**: Implemented `chatStream()` method in OpenAI, Anthropic, and Google providers
@@ -24,27 +107,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Message::fromArray()**: Content is now optional (defaults to empty string) for assistant messages with tool calls
-- **Documentation**: Completely rewritten streaming documentation with detailed examples for:
-  - Terminal/CLI streaming
-  - Web browser SSE streaming (complete backend + frontend)
-  - AJAX POST streaming with Fetch API
-  - StreamChunk methods reference
-  - Error handling
-  - Nginx/Apache configuration
+- **Documentation**: Completely rewritten streaming documentation with detailed examples
 - **Laravel tools documentation**: Updated to show registering tools directly on Agent instead of ServiceProvider
 
 ### Improved
 - **Usage class**: Enhanced to include all provider response data (input/output tokens, cached tokens, reasoning tokens, model, finish reason)
-
-## [1.0.1] - 2024-12-19
-
-### Added
-- Laravel framework integration (ServiceProvider, Facade, config publishing)
-- Symfony framework integration (Bundle, DI Extension, Configuration)
-- Framework-specific streaming response examples
-
-### Fixed
-- Laravel config file removed `env()` calls to avoid requiring `vlucas/phpdotenv`
 
 ## [1.0.0] - 2024-12-19
 
@@ -56,4 +123,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Memory management: ConversationMemory, SlidingWindowMemory
 - Human-in-the-loop approval workflows
 - Streaming infrastructure (StreamHandler, SSEParser, StreamResponse, StreamChunk)
+- Laravel framework integration (ServiceProvider, Facade, config publishing)
+- Symfony framework integration (Bundle, DI Extension, Configuration)
 - Comprehensive test suite (1200+ tests)

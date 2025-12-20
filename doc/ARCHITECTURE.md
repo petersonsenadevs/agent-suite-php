@@ -85,9 +85,12 @@
 |-----------|----------------|
 | `Agent` | Main entry point, orchestrates conversations |
 | `AgentBuilder` | Fluent interface for agent configuration |
+| `AgentConfig` | Configuration DTO for agent settings |
 | `Conversation` | Manages conversation state and history |
 | `Message` | Represents a single message (user/assistant/system) |
 | `Response` | Encapsulates LLM response with metadata |
+| `ReActLoop` | Implements ReAct (Reasoning + Acting) pattern |
+| `ReActStep` | Value object for individual reasoning steps |
 
 ### 3.2 Providers (`AgentPHP\Providers`)
 
@@ -248,6 +251,55 @@ Agent Decision
               Execution                 Action
 ```
 
+### 5.4 ReAct (Reasoning + Acting) Flow
+```
+User Input
+    │
+    ▼
+┌─────────────────────────────────────────────────────────────┐
+│                      ReAct Loop                              │
+│  ┌─────────────────────────────────────────────────────┐    │
+│  │                                                      │    │
+│  │   ┌───────────┐                                     │    │
+│  │   │  THINK    │  "I need to search for X..."        │    │
+│  │   │ (Reason)  │                                     │    │
+│  │   └─────┬─────┘                                     │    │
+│  │         │                                           │    │
+│  │         ▼                                           │    │
+│  │   ┌───────────┐                                     │    │
+│  │   │   ACT     │  Use SearchTool(query="X")          │    │
+│  │   │  (Tools)  │                                     │    │
+│  │   └─────┬─────┘                                     │    │
+│  │         │                                           │    │
+│  │         ▼                                           │    │
+│  │   ┌───────────┐       Need more info?               │    │
+│  │   │  OBSERVE  │──────────────────────┐              │    │
+│  │   │ (Results) │                      │              │    │
+│  │   └─────┬─────┘                      │              │    │
+│  │         │                            │              │    │
+│  │         │ Yes                        │ No           │    │
+│  │         │                            │              │    │
+│  │         └────────────────────────────┼──────────────┘    │
+│  │                    Loop              │                    │
+│  └──────────────────────────────────────┼────────────────────┘
+│                                         │                    │
+└─────────────────────────────────────────┼────────────────────┘
+                                          │
+                                          ▼
+                                   ┌─────────────┐
+                                   │   FINAL     │
+                                   │   ANSWER    │
+                                   └─────────────┘
+```
+
+**ReAct vs Normal Agent:**
+| Aspect | Normal Agent | ReAct Agent |
+|--------|--------------|-------------|
+| Tool Execution | Implicit | Explicit reasoning first |
+| Observability | Limited | Full step-by-step visibility |
+| Callbacks | `before_tool`, `after_tool` | `onThought`, `onAction`, `onObservation`, `onFinal` |
+| Use Case | Simple tasks | Complex multi-step reasoning |
+
 ## 6. Integration Points
 
 ### 6.1 LLM Provider APIs
@@ -291,13 +343,17 @@ agent-php-sdk/
 ├── doc/
 │   ├── ARCHITECTURE.md
 │   ├── DECISIONS.md
-│   └── DEVELOPMENT_PLAN.md
+│   ├── DEVELOPMENT_PLAN.md
+│   └── REACT_AGENTS.md
 ├── src/
 │   ├── Core/
 │   │   ├── Agent.php
 │   │   ├── AgentBuilder.php
+│   │   ├── AgentConfig.php
 │   │   ├── Conversation.php
 │   │   ├── Message.php
+│   │   ├── ReActLoop.php
+│   │   ├── ReActStep.php
 │   │   └── Response.php
 │   ├── Contracts/
 │   │   ├── ProviderInterface.php
