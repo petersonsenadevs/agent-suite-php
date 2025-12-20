@@ -10,8 +10,6 @@ namespace AgentPHP\Contracts;
  * Memory stores conversation history and provides it to the LLM for context.
  * Different implementations can provide various strategies for managing
  * conversation history (e.g., full history, sliding window, summarization).
- *
- * @package AgentPHP\Contracts
  */
 interface MemoryInterface
 {
@@ -19,8 +17,6 @@ interface MemoryInterface
      * Adds a message to the conversation memory.
      *
      * @param mixed $message The message to add (AgentPHP\Core\Message)
-     *
-     * @return void
      */
     public function add($message): void;
 
@@ -37,8 +33,6 @@ interface MemoryInterface
 
     /**
      * Clears all messages from the conversation memory.
-     *
-     * @return void
      */
     public function clear(): void;
 

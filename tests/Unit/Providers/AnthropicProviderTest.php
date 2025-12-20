@@ -19,49 +19,6 @@ use PHPUnit\Framework\TestCase;
  */
 class AnthropicProviderTest extends TestCase
 {
-    private function createProvider(array $responses = []): AnthropicProvider
-    {
-        $mock = new MockHandler($responses);
-        $handlerStack = HandlerStack::create($mock);
-        $client = new Client(['handler' => $handlerStack]);
-
-        $config = ProviderConfig::forAnthropic('sk-ant-test-key', 'claude-3-sonnet-20240229');
-
-        return new AnthropicProvider($config, $client);
-    }
-
-    private function createChatResponse(
-        string $content = 'Hello',
-        string $stopReason = 'end_turn',
-        array $toolUse = []
-    ): GuzzleResponse {
-        $contentBlocks = [];
-
-        if (!empty($content)) {
-            $contentBlocks[] = [
-                'type' => 'text',
-                'text' => $content,
-            ];
-        }
-
-        foreach ($toolUse as $tool) {
-            $contentBlocks[] = array_merge(['type' => 'tool_use'], $tool);
-        }
-
-        return new GuzzleResponse(200, [], json_encode([
-            'id' => 'msg_123',
-            'type' => 'message',
-            'role' => 'assistant',
-            'content' => $contentBlocks,
-            'model' => 'claude-3-sonnet-20240229',
-            'stop_reason' => $stopReason,
-            'usage' => [
-                'input_tokens' => 15,
-                'output_tokens' => 25,
-            ],
-        ]));
-    }
-
     public function testGetName(): void
     {
         $provider = $this->createProvider();
@@ -285,5 +242,48 @@ class AnthropicProviderTest extends TestCase
         $this->assertSame('Let me check. ', $response->getContent());
         $this->assertTrue($response->hasToolCalls());
         $this->assertCount(1, $response->getToolCalls());
+    }
+
+    private function createProvider(array $responses = []): AnthropicProvider
+    {
+        $mock = new MockHandler($responses);
+        $handlerStack = HandlerStack::create($mock);
+        $client = new Client(['handler' => $handlerStack]);
+
+        $config = ProviderConfig::forAnthropic('sk-ant-test-key', 'claude-3-sonnet-20240229');
+
+        return new AnthropicProvider($config, $client);
+    }
+
+    private function createChatResponse(
+        string $content = 'Hello',
+        string $stopReason = 'end_turn',
+        array $toolUse = []
+    ): GuzzleResponse {
+        $contentBlocks = [];
+
+        if (!empty($content)) {
+            $contentBlocks[] = [
+                'type' => 'text',
+                'text' => $content,
+            ];
+        }
+
+        foreach ($toolUse as $tool) {
+            $contentBlocks[] = array_merge(['type' => 'tool_use'], $tool);
+        }
+
+        return new GuzzleResponse(200, [], json_encode([
+            'id' => 'msg_123',
+            'type' => 'message',
+            'role' => 'assistant',
+            'content' => $contentBlocks,
+            'model' => 'claude-3-sonnet-20240229',
+            'stop_reason' => $stopReason,
+            'usage' => [
+                'input_tokens' => 15,
+                'output_tokens' => 25,
+            ],
+        ]));
     }
 }

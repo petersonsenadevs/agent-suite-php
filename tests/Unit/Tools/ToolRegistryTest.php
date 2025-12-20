@@ -15,23 +15,6 @@ use PHPUnit\Framework\TestCase;
  */
 class ToolRegistryTest extends TestCase
 {
-    private function createMockTool(string $name, bool $requiresApproval = false): ToolInterface
-    {
-        return new class($name, $requiresApproval) extends AbstractTool {
-            public function __construct(string $name, bool $requiresApproval)
-            {
-                $this->name = $name;
-                $this->description = "Description for {$name}";
-                $this->requiresApproval = $requiresApproval;
-            }
-
-            protected function handle(array $arguments)
-            {
-                return 'result';
-            }
-        };
-    }
-
     public function testRegisterTool(): void
     {
         $registry = new ToolRegistry();
@@ -248,7 +231,7 @@ class ToolRegistryTest extends TestCase
             $this->createMockTool('tool3', false),
         ]);
 
-        $filtered = $registry->filter(fn($tool) => !$tool->requiresApproval());
+        $filtered = $registry->filter(fn ($tool) => !$tool->requiresApproval());
 
         $this->assertCount(2, $filtered);
         $this->assertFalse($filtered->has('tool2'));
@@ -262,7 +245,7 @@ class ToolRegistryTest extends TestCase
             $this->createMockTool('tool2'),
         ]);
 
-        $names = $registry->map(fn($tool) => $tool->getName());
+        $names = $registry->map(fn ($tool) => $tool->getName());
 
         $this->assertSame(['tool1', 'tool2'], $names);
     }
@@ -341,7 +324,7 @@ class ToolRegistryTest extends TestCase
         foreach ($registry as $name => $tool) {
             $this->assertIsString($name);
             $this->assertInstanceOf(ToolInterface::class, $tool);
-            $count++;
+            ++$count;
         }
 
         $this->assertSame(2, $count);
@@ -359,5 +342,22 @@ class ToolRegistryTest extends TestCase
         $this->assertCount(2, $registry);
         $this->assertTrue($registry->has('tool1'));
         $this->assertTrue($registry->has('tool2'));
+    }
+
+    private function createMockTool(string $name, bool $requiresApproval = false): ToolInterface
+    {
+        return new class($name, $requiresApproval) extends AbstractTool {
+            public function __construct(string $name, bool $requiresApproval)
+            {
+                $this->name = $name;
+                $this->description = "Description for {$name}";
+                $this->requiresApproval = $requiresApproval;
+            }
+
+            protected function handle(array $arguments)
+            {
+                return 'result';
+            }
+        };
     }
 }

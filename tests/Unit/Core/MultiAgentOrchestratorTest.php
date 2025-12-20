@@ -10,6 +10,7 @@ use AgentPHP\Core\AgentConfig;
 use AgentPHP\Core\MultiAgentOrchestrator;
 use AgentPHP\Core\Response;
 use AgentPHP\Exceptions\AgentException;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -17,19 +18,6 @@ use PHPUnit\Framework\TestCase;
  */
 class MultiAgentOrchestratorTest extends TestCase
 {
-    private function createMockAgent(string $name, string $responseText): Agent
-    {
-        $provider = $this->createMock(ProviderInterface::class);
-        $provider->method('getName')->willReturn('test');
-        $provider->method('supportsTools')->willReturn(false);
-        $provider->method('chat')->willReturn(Response::text($responseText));
-
-        $config = new AgentConfig();
-        $config->setName($name);
-
-        return new Agent($provider, null, null, null, $config);
-    }
-
     public function testCreate(): void
     {
         $orchestrator = MultiAgentOrchestrator::create('test-orchestrator');
@@ -132,7 +120,7 @@ class MultiAgentOrchestratorTest extends TestCase
     {
         $orchestrator = MultiAgentOrchestrator::create();
 
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
 
         $orchestrator->setStrategy('invalid_strategy');
     }
@@ -189,6 +177,7 @@ class MultiAgentOrchestratorTest extends TestCase
             if (strpos($input, 'code') !== false) {
                 return 'technical';
             }
+
             return 'general';
         });
 
@@ -223,7 +212,7 @@ class MultiAgentOrchestratorTest extends TestCase
         $orchestrator->register($agent1, 'agent1');
         $orchestrator->register($agent2, 'agent2');
         $orchestrator->setDefaultAgent('agent2');
-        $orchestrator->setClassifier(fn($input) => 'unknown');
+        $orchestrator->setClassifier(fn ($input) => 'unknown');
 
         $response = $orchestrator->chat('Hello');
 
@@ -234,7 +223,7 @@ class MultiAgentOrchestratorTest extends TestCase
     {
         $orchestrator = MultiAgentOrchestrator::create();
 
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
 
         $orchestrator->setDefaultAgent('nonexistent');
     }
@@ -455,5 +444,18 @@ class MultiAgentOrchestratorTest extends TestCase
         $orchestrator->register($agent, 'agent1');
 
         $this->assertFalse($orchestrator->isEmpty());
+    }
+
+    private function createMockAgent(string $name, string $responseText): Agent
+    {
+        $provider = $this->createMock(ProviderInterface::class);
+        $provider->method('getName')->willReturn('test');
+        $provider->method('supportsTools')->willReturn(false);
+        $provider->method('chat')->willReturn(Response::text($responseText));
+
+        $config = new AgentConfig();
+        $config->setName($name);
+
+        return new Agent($provider, null, null, null, $config);
     }
 }

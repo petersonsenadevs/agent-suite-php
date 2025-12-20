@@ -12,78 +12,54 @@ use JsonSerializable;
  *
  * This immutable value object holds all configuration needed
  * for connecting to and interacting with LLM providers.
- *
- * @package AgentPHP\Providers
  */
 class ProviderConfig implements JsonSerializable
 {
-    /**
-     * Default timeout in seconds.
-     */
+    /** Default timeout in seconds. */
     private const DEFAULT_TIMEOUT = 30;
 
-    /**
-     * Default max retries.
-     */
+    /** Default max retries. */
     private const DEFAULT_MAX_RETRIES = 3;
 
-    /**
-     * @var string The API key
-     */
+    /** @var string The API key */
     private string $apiKey;
 
-    /**
-     * @var string The model identifier
-     */
+    /** @var string The model identifier */
     private string $model;
 
-    /**
-     * @var string|null Custom base URL
-     */
+    /** @var string|null Custom base URL */
     private ?string $baseUrl;
 
-    /**
-     * @var int Request timeout in seconds
-     */
+    /** @var int Request timeout in seconds */
     private int $timeout;
 
-    /**
-     * @var int Maximum number of retries
-     */
+    /** @var int Maximum number of retries */
     private int $maxRetries;
 
-    /**
-     * @var array Default options for requests
-     */
+    /** @var array Default options for requests */
     private array $defaultOptions;
 
-    /**
-     * @var array Additional headers
-     */
+    /** @var array Additional headers */
     private array $headers;
 
-    /**
-     * @var string|null Organization ID (OpenAI specific)
-     */
+    /** @var string|null Organization ID (OpenAI specific) */
     private ?string $organization;
 
-    /**
-     * @var string|null API version (Anthropic specific)
-     */
+    /** @var string|null API version (Anthropic specific) */
     private ?string $apiVersion;
 
     /**
      * Creates a new ProviderConfig instance.
      *
-     * @param string      $apiKey         The API key
-     * @param string      $model          The model identifier
-     * @param string|null $baseUrl        Custom base URL
-     * @param int         $timeout        Request timeout in seconds
-     * @param int         $maxRetries     Maximum number of retries
-     * @param array       $defaultOptions Default options for requests
-     * @param array       $headers        Additional headers
-     * @param string|null $organization   Organization ID
-     * @param string|null $apiVersion     API version
+     * @param string $apiKey The API key
+     * @param string $model The model identifier
+     * @param string|null $baseUrl Custom base URL
+     * @param int $timeout Request timeout in seconds
+     * @param int $maxRetries Maximum number of retries
+     * @param array $defaultOptions Default options for requests
+     * @param array $headers Additional headers
+     * @param string|null $organization Organization ID
+     * @param string|null $apiVersion API version
      */
     public function __construct(
         string $apiKey,
@@ -119,8 +95,6 @@ class ProviderConfig implements JsonSerializable
      * Creates a config from an array.
      *
      * @param array $data The configuration data
-     *
-     * @return self
      */
     public static function fromArray(array $data): self
     {
@@ -140,11 +114,9 @@ class ProviderConfig implements JsonSerializable
     /**
      * Creates an OpenAI-specific config.
      *
-     * @param string      $apiKey       The API key
-     * @param string      $model        The model (default: gpt-4)
+     * @param string $apiKey The API key
+     * @param string $model The model (default: gpt-4)
      * @param string|null $organization Organization ID
-     *
-     * @return self
      */
     public static function forOpenAI(
         string $apiKey,
@@ -167,11 +139,9 @@ class ProviderConfig implements JsonSerializable
     /**
      * Creates an Anthropic-specific config.
      *
-     * @param string $apiKey     The API key
-     * @param string $model      The model (default: claude-3-sonnet-20240229)
+     * @param string $apiKey The API key
+     * @param string $model The model (default: claude-3-sonnet-20240229)
      * @param string $apiVersion The API version (default: 2023-06-01)
-     *
-     * @return self
      */
     public static function forAnthropic(
         string $apiKey,
@@ -195,9 +165,7 @@ class ProviderConfig implements JsonSerializable
      * Creates a Google-specific config.
      *
      * @param string $apiKey The API key
-     * @param string $model  The model (default: gemini-pro)
-     *
-     * @return self
+     * @param string $model The model (default: gemini-pro)
      */
     public static function forGoogle(
         string $apiKey,
@@ -218,8 +186,6 @@ class ProviderConfig implements JsonSerializable
 
     /**
      * Gets the API key.
-     *
-     * @return string
      */
     public function getApiKey(): string
     {
@@ -228,8 +194,6 @@ class ProviderConfig implements JsonSerializable
 
     /**
      * Gets the model identifier.
-     *
-     * @return string
      */
     public function getModel(): string
     {
@@ -238,8 +202,6 @@ class ProviderConfig implements JsonSerializable
 
     /**
      * Gets the base URL.
-     *
-     * @return string|null
      */
     public function getBaseUrl(): ?string
     {
@@ -248,8 +210,6 @@ class ProviderConfig implements JsonSerializable
 
     /**
      * Gets the timeout in seconds.
-     *
-     * @return int
      */
     public function getTimeout(): int
     {
@@ -258,8 +218,6 @@ class ProviderConfig implements JsonSerializable
 
     /**
      * Gets the maximum number of retries.
-     *
-     * @return int
      */
     public function getMaxRetries(): int
     {
@@ -268,8 +226,6 @@ class ProviderConfig implements JsonSerializable
 
     /**
      * Gets the default options.
-     *
-     * @return array
      */
     public function getDefaultOptions(): array
     {
@@ -279,8 +235,8 @@ class ProviderConfig implements JsonSerializable
     /**
      * Gets a specific default option.
      *
-     * @param string $key     The option key
-     * @param mixed  $default Default value if not set
+     * @param string $key The option key
+     * @param mixed $default Default value if not set
      *
      * @return mixed
      */
@@ -291,8 +247,6 @@ class ProviderConfig implements JsonSerializable
 
     /**
      * Gets the additional headers.
-     *
-     * @return array
      */
     public function getHeaders(): array
     {
@@ -301,8 +255,6 @@ class ProviderConfig implements JsonSerializable
 
     /**
      * Gets the organization ID.
-     *
-     * @return string|null
      */
     public function getOrganization(): ?string
     {
@@ -311,8 +263,6 @@ class ProviderConfig implements JsonSerializable
 
     /**
      * Gets the API version.
-     *
-     * @return string|null
      */
     public function getApiVersion(): ?string
     {
@@ -323,8 +273,6 @@ class ProviderConfig implements JsonSerializable
      * Creates a copy with a different model.
      *
      * @param string $model The new model
-     *
-     * @return self
      */
     public function withModel(string $model): self
     {
@@ -345,8 +293,6 @@ class ProviderConfig implements JsonSerializable
      * Creates a copy with a different base URL.
      *
      * @param string|null $baseUrl The new base URL
-     *
-     * @return self
      */
     public function withBaseUrl(?string $baseUrl): self
     {
@@ -367,8 +313,6 @@ class ProviderConfig implements JsonSerializable
      * Creates a copy with a different timeout.
      *
      * @param int $timeout The new timeout in seconds
-     *
-     * @return self
      */
     public function withTimeout(int $timeout): self
     {
@@ -389,8 +333,6 @@ class ProviderConfig implements JsonSerializable
      * Creates a copy with additional default options.
      *
      * @param array $options The options to add
-     *
-     * @return self
      */
     public function withDefaultOptions(array $options): self
     {
@@ -411,8 +353,6 @@ class ProviderConfig implements JsonSerializable
      * Creates a copy with additional headers.
      *
      * @param array $headers The headers to add
-     *
-     * @return self
      */
     public function withHeaders(array $headers): self
     {
@@ -433,8 +373,6 @@ class ProviderConfig implements JsonSerializable
      * Merges options with defaults.
      *
      * @param array $options The options to merge
-     *
-     * @return array
      */
     public function mergeOptions(array $options): array
     {
@@ -443,8 +381,6 @@ class ProviderConfig implements JsonSerializable
 
     /**
      * Checks if a base URL is set.
-     *
-     * @return bool
      */
     public function hasBaseUrl(): bool
     {
@@ -453,8 +389,6 @@ class ProviderConfig implements JsonSerializable
 
     /**
      * Checks if an organization is set.
-     *
-     * @return bool
      */
     public function hasOrganization(): bool
     {
@@ -463,8 +397,6 @@ class ProviderConfig implements JsonSerializable
 
     /**
      * Checks if an API version is set.
-     *
-     * @return bool
      */
     public function hasApiVersion(): bool
     {
@@ -475,8 +407,6 @@ class ProviderConfig implements JsonSerializable
      * Converts to array format.
      *
      * Note: API key is masked for security.
-     *
-     * @return array
      */
     public function toArray(): array
     {
@@ -512,8 +442,6 @@ class ProviderConfig implements JsonSerializable
 
     /**
      * Gets a masked version of the API key for logging.
-     *
-     * @return string
      */
     public function getMaskedApiKey(): string
     {
@@ -527,7 +455,7 @@ class ProviderConfig implements JsonSerializable
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function jsonSerialize(): array
     {

@@ -6,31 +6,29 @@ namespace AgentPHP\Tools;
 
 use AgentPHP\Contracts\ToolInterface;
 use AgentPHP\Exceptions\ValidationException;
+use DateTime;
+use Exception;
 
 /**
  * Validates tool arguments against JSON Schema.
  *
  * Provides validation for tool parameters to ensure they match
  * the expected schema before execution.
- *
- * @package AgentPHP\Tools
  */
 class ToolValidator
 {
-    /**
-     * @var array Validation errors from the last validation
-     */
+    /** @var array Validation errors from the last validation */
     private array $errors = [];
 
     /**
      * Validates arguments against a tool's parameter schema.
      *
-     * @param ToolInterface $tool      The tool to validate against
-     * @param array         $arguments The arguments to validate
-     *
-     * @return bool True if valid
+     * @param ToolInterface $tool The tool to validate against
+     * @param array $arguments The arguments to validate
      *
      * @throws ValidationException If validation fails
+     *
+     * @return bool True if valid
      */
     public function validate(ToolInterface $tool, array $arguments): bool
     {
@@ -59,8 +57,8 @@ class ToolValidator
     /**
      * Validates arguments against a schema without throwing.
      *
-     * @param ToolInterface $tool      The tool to validate against
-     * @param array         $arguments The arguments to validate
+     * @param ToolInterface $tool The tool to validate against
+     * @param array $arguments The arguments to validate
      *
      * @return bool True if valid
      */
@@ -75,8 +73,6 @@ class ToolValidator
 
     /**
      * Gets the validation errors from the last validation.
-     *
-     * @return array
      */
     public function getErrors(): array
     {
@@ -86,11 +82,9 @@ class ToolValidator
     /**
      * Validates arguments directly against a schema array.
      *
-     * @param array  $arguments The arguments to validate
-     * @param array  $schema    The JSON schema
-     * @param string $path      Current path for error messages
-     *
-     * @return bool
+     * @param array $arguments The arguments to validate
+     * @param array $schema The JSON schema
+     * @param string $path Current path for error messages
      */
     public function validateAgainstSchema(array $arguments, array $schema, string $path = ''): bool
     {
@@ -123,9 +117,9 @@ class ToolValidator
     /**
      * Validates a single value against its schema.
      *
-     * @param mixed  $value  The value to validate
-     * @param array  $schema The schema for this value
-     * @param string $path   Current path for error messages
+     * @param mixed $value The value to validate
+     * @param array $schema The schema for this value
+     * @param string $path Current path for error messages
      */
     private function validateValue($value, array $schema, string $path): void
     {
@@ -134,6 +128,7 @@ class ToolValidator
             if (isset($schema['nullable']) && $schema['nullable'] === true) {
                 return;
             }
+
             // Check if null is in type array
             if (isset($schema['type']) && is_array($schema['type']) && in_array('null', $schema['type'], true)) {
                 return;
@@ -151,7 +146,7 @@ class ToolValidator
                 $this->errors[] = sprintf(
                     'Field "%s" must be one of: %s',
                     $path,
-                    implode(', ', array_map(fn($v) => json_encode($v), $schema['enum']))
+                    implode(', ', array_map(fn ($v) => json_encode($v), $schema['enum']))
                 );
             }
         }
@@ -182,9 +177,9 @@ class ToolValidator
     /**
      * Validates value type.
      *
-     * @param mixed        $value The value
-     * @param string|array $type  The expected type(s)
-     * @param string       $path  Current path
+     * @param mixed $value The value
+     * @param string|array $type The expected type(s)
+     * @param string $path Current path
      */
     private function validateType($value, $type, string $path): void
     {
@@ -208,10 +203,8 @@ class ToolValidator
     /**
      * Checks if a value matches a JSON Schema type.
      *
-     * @param mixed  $value The value
-     * @param string $type  The type
-     *
-     * @return bool
+     * @param mixed $value The value
+     * @param string $type The type
      */
     private function matchesType($value, string $type): bool
     {
@@ -231,26 +224,29 @@ class ToolValidator
      * Gets the JSON type of a value.
      *
      * @param mixed $value The value
-     *
-     * @return string
      */
     private function getJsonType($value): string
     {
         if ($value === null) {
             return 'null';
         }
+
         if (is_bool($value)) {
             return 'boolean';
         }
+
         if (is_int($value)) {
             return 'integer';
         }
+
         if (is_float($value)) {
             return 'number';
         }
+
         if (is_string($value)) {
             return 'string';
         }
+
         if (is_array($value)) {
             return $this->isSequentialArray($value) ? 'array' : 'object';
         }
@@ -262,8 +258,6 @@ class ToolValidator
      * Checks if an array is sequential (list) vs associative (object).
      *
      * @param array $array The array
-     *
-     * @return bool
      */
     private function isSequentialArray(array $array): bool
     {
@@ -277,9 +271,9 @@ class ToolValidator
     /**
      * Validates string-specific constraints.
      *
-     * @param string $value  The string value
-     * @param array  $schema The schema
-     * @param string $path   Current path
+     * @param string $value The string value
+     * @param array $schema The schema
+     * @param string $path Current path
      */
     private function validateStringConstraints(string $value, array $schema, string $path): void
     {
@@ -301,10 +295,12 @@ class ToolValidator
 
         if (isset($schema['pattern'])) {
             $pattern = $schema['pattern'];
+
             // Add delimiters if not present
             if ($pattern[0] !== '/') {
                 $pattern = '/' . $pattern . '/';
             }
+
             if (!preg_match($pattern, $value)) {
                 $this->errors[] = sprintf(
                     'Field "%s" must match pattern: %s',
@@ -322,9 +318,9 @@ class ToolValidator
     /**
      * Validates number-specific constraints.
      *
-     * @param int|float $value  The numeric value
-     * @param array     $schema The schema
-     * @param string    $path   Current path
+     * @param int|float $value The numeric value
+     * @param array $schema The schema
+     * @param string $path Current path
      */
     private function validateNumberConstraints($value, array $schema, string $path): void
     {
@@ -372,9 +368,9 @@ class ToolValidator
     /**
      * Validates array-specific constraints.
      *
-     * @param array  $value  The array value
-     * @param array  $schema The schema
-     * @param string $path   Current path
+     * @param array $value The array value
+     * @param array $schema The schema
+     * @param string $path Current path
      */
     private function validateArrayConstraints(array $value, array $schema, string $path): void
     {
@@ -396,6 +392,7 @@ class ToolValidator
 
         if (isset($schema['uniqueItems']) && $schema['uniqueItems']) {
             $serialized = array_map('serialize', $value);
+
             if (count($serialized) !== count(array_unique($serialized))) {
                 $this->errors[] = sprintf(
                     'Field "%s" must contain unique items',
@@ -416,9 +413,9 @@ class ToolValidator
     /**
      * Validates string format.
      *
-     * @param string $value  The string value
+     * @param string $value The string value
      * @param string $format The format
-     * @param string $path   Current path
+     * @param string $path Current path
      */
     private function validateFormat(string $value, string $format, string $path): void
     {
@@ -446,14 +443,12 @@ class ToolValidator
     /**
      * Checks if a string is a valid date.
      *
-     * @param string $value  The value
+     * @param string $value The value
      * @param string $format The date format
-     *
-     * @return bool
      */
     private function isValidDate(string $value, string $format): bool
     {
-        $date = \DateTime::createFromFormat($format, $value);
+        $date = DateTime::createFromFormat($format, $value);
 
         return $date && $date->format($format) === $value;
     }
@@ -462,16 +457,14 @@ class ToolValidator
      * Checks if a string is a valid ISO 8601 datetime.
      *
      * @param string $value The value
-     *
-     * @return bool
      */
     private function isValidDateTime(string $value): bool
     {
         try {
-            new \DateTime($value);
+            new DateTime($value);
 
             return true;
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return false;
         }
     }

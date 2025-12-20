@@ -14,44 +14,28 @@ use Psr\SimpleCache\CacheInterface;
  *
  * Caches LLM responses to avoid redundant API calls
  * for identical requests.
- *
- * @package AgentPHP\Middleware
  */
 class CacheMiddleware implements MiddlewareInterface
 {
-    /**
-     * @var CacheInterface|null PSR-16 cache implementation
-     */
+    /** @var CacheInterface|null PSR-16 cache implementation */
     private ?CacheInterface $cache;
 
-    /**
-     * @var array In-memory cache when no PSR-16 cache is provided
-     */
+    /** @var array In-memory cache when no PSR-16 cache is provided */
     private array $memoryCache = [];
 
-    /**
-     * @var int Cache TTL in seconds
-     */
+    /** @var int Cache TTL in seconds */
     private int $ttl;
 
-    /**
-     * @var string Cache key prefix
-     */
+    /** @var string Cache key prefix */
     private string $prefix;
 
-    /**
-     * @var callable|null Custom key generator
-     */
-    private $keyGenerator = null;
+    /** @var callable|null Custom key generator */
+    private $keyGenerator;
 
-    /**
-     * @var bool Whether caching is enabled
-     */
+    /** @var bool Whether caching is enabled */
     private bool $enabled = true;
 
-    /**
-     * @var array Cache statistics
-     */
+    /** @var array Cache statistics */
     private array $stats = [
         'hits' => 0,
         'misses' => 0,
@@ -60,9 +44,9 @@ class CacheMiddleware implements MiddlewareInterface
     /**
      * Creates a new CacheMiddleware instance.
      *
-     * @param CacheInterface|null $cache  PSR-16 cache (uses memory if null)
-     * @param int                 $ttl    Cache TTL in seconds
-     * @param string              $prefix Cache key prefix
+     * @param CacheInterface|null $cache PSR-16 cache (uses memory if null)
+     * @param int $ttl Cache TTL in seconds
+     * @param string $prefix Cache key prefix
      */
     public function __construct(
         ?CacheInterface $cache = null,
@@ -78,8 +62,6 @@ class CacheMiddleware implements MiddlewareInterface
      * Creates a middleware with memory cache.
      *
      * @param int $ttl Cache TTL in seconds
-     *
-     * @return self
      */
     public static function memory(int $ttl = 3600): self
     {
@@ -104,12 +86,14 @@ class CacheMiddleware implements MiddlewareInterface
 
         // Try to get from cache
         $cached = $this->get($key);
+
         if ($cached !== null) {
-            $this->stats['hits']++;
+            ++$this->stats['hits'];
+
             return $this->hydrateResponse($cached);
         }
 
-        $this->stats['misses']++;
+        ++$this->stats['misses'];
 
         // Execute request
         $response = $next($request);
@@ -123,11 +107,108 @@ class CacheMiddleware implements MiddlewareInterface
     }
 
     /**
+     * Sets a custom key generator.
+     *
+     * @param callable $generator Function(Request): string
+     */
+    public function setKeyGenerator(callable $generator): self
+    {
+        $this->keyGenerator = $generator;
+
+        return $this;
+    }
+
+    /**
+     * Sets the TTL.
+     *
+     * @param int $ttl TTL in seconds
+     */
+    public function setTtl(int $ttl): self
+    {
+        $this->ttl = max(0, $ttl);
+
+        return $this;
+    }
+
+    /**
+     * Enables caching.
+     */
+    public function enable(): self
+    {
+        $this->enabled = true;
+
+        return $this;
+    }
+
+    /**
+     * Disables caching.
+     */
+    public function disable(): self
+    {
+        $this->enabled = false;
+
+        return $this;
+    }
+
+    /**
+     * Checks if caching is enabled.
+     */
+    public function isEnabled(): bool
+    {
+        return $this->enabled;
+    }
+
+    /**
+     * Clears the cache.
+     */
+    public function clear(): self
+    {
+        if ($this->cache !== null) {
+            $this->cache->clear();
+        }
+
+        $this->memoryCache = [];
+
+        return $this;
+    }
+
+    /**
+     * Gets cache statistics.
+     */
+    public function getStats(): array
+    {
+        $total = $this->stats['hits'] + $this->stats['misses'];
+
+        return [
+            'hits' => $this->stats['hits'],
+            'misses' => $this->stats['misses'],
+            'total' => $total,
+            'hit_rate' => $total > 0 ? $this->stats['hits'] / $total : 0.0,
+        ];
+    }
+
+    /**
+     * Resets statistics.
+     */
+    public function resetStats(): self
+    {
+        $this->stats = ['hits' => 0, 'misses' => 0];
+
+        return $this;
+    }
+
+    /**
+     * Gets the TTL.
+     */
+    public function getTtl(): int
+    {
+        return $this->ttl;
+    }
+
+    /**
      * Checks if cache should be bypassed.
      *
      * @param Request $request The request
-     *
-     * @return bool
      */
     private function shouldBypassCache(Request $request): bool
     {
@@ -149,10 +230,8 @@ class CacheMiddleware implements MiddlewareInterface
     /**
      * Checks if a response should be cached.
      *
-     * @param Request  $request  The request
+     * @param Request $request The request
      * @param Response $response The response
-     *
-     * @return bool
      */
     private function shouldCache(Request $request, Response $response): bool
     {
@@ -173,8 +252,6 @@ class CacheMiddleware implements MiddlewareInterface
      * Gets the cache key for a request.
      *
      * @param Request $request The request
-     *
-     * @return string
      */
     private function getCacheKey(Request $request): string
     {
@@ -196,12 +273,14 @@ class CacheMiddleware implements MiddlewareInterface
     {
         if ($this->cache !== null) {
             $value = $this->cache->get($key);
+
             return $value !== null ? $value : null;
         }
 
         // Memory cache with TTL check
         if (isset($this->memoryCache[$key])) {
             $entry = $this->memoryCache[$key];
+
             if ($entry['expires'] > time()) {
                 return $entry['data'];
             }
@@ -214,15 +293,14 @@ class CacheMiddleware implements MiddlewareInterface
     /**
      * Sets a value in cache.
      *
-     * @param string $key   The cache key
-     * @param array  $value The value to cache
-     *
-     * @return void
+     * @param string $key The cache key
+     * @param array $value The value to cache
      */
     private function set(string $key, array $value): void
     {
         if ($this->cache !== null) {
             $this->cache->set($key, $value, $this->ttl);
+
             return;
         }
 
@@ -237,8 +315,6 @@ class CacheMiddleware implements MiddlewareInterface
      * Serializes a response for caching.
      *
      * @param Response $response The response
-     *
-     * @return array
      */
     private function serializeResponse(Response $response): array
     {
@@ -249,128 +325,9 @@ class CacheMiddleware implements MiddlewareInterface
      * Hydrates a response from cached data.
      *
      * @param array $data The cached data
-     *
-     * @return Response
      */
     private function hydrateResponse(array $data): Response
     {
         return Response::fromArray($data);
-    }
-
-    /**
-     * Sets a custom key generator.
-     *
-     * @param callable $generator Function(Request): string
-     *
-     * @return self
-     */
-    public function setKeyGenerator(callable $generator): self
-    {
-        $this->keyGenerator = $generator;
-
-        return $this;
-    }
-
-    /**
-     * Sets the TTL.
-     *
-     * @param int $ttl TTL in seconds
-     *
-     * @return self
-     */
-    public function setTtl(int $ttl): self
-    {
-        $this->ttl = max(0, $ttl);
-
-        return $this;
-    }
-
-    /**
-     * Enables caching.
-     *
-     * @return self
-     */
-    public function enable(): self
-    {
-        $this->enabled = true;
-
-        return $this;
-    }
-
-    /**
-     * Disables caching.
-     *
-     * @return self
-     */
-    public function disable(): self
-    {
-        $this->enabled = false;
-
-        return $this;
-    }
-
-    /**
-     * Checks if caching is enabled.
-     *
-     * @return bool
-     */
-    public function isEnabled(): bool
-    {
-        return $this->enabled;
-    }
-
-    /**
-     * Clears the cache.
-     *
-     * @return self
-     */
-    public function clear(): self
-    {
-        if ($this->cache !== null) {
-            $this->cache->clear();
-        }
-
-        $this->memoryCache = [];
-
-        return $this;
-    }
-
-    /**
-     * Gets cache statistics.
-     *
-     * @return array
-     */
-    public function getStats(): array
-    {
-        $total = $this->stats['hits'] + $this->stats['misses'];
-
-        return [
-            'hits' => $this->stats['hits'],
-            'misses' => $this->stats['misses'],
-            'total' => $total,
-            'hit_rate' => $total > 0 ? $this->stats['hits'] / $total : 0.0,
-        ];
-    }
-
-    /**
-     * Resets statistics.
-     *
-     * @return self
-     */
-    public function resetStats(): self
-    {
-        $this->stats = ['hits' => 0, 'misses' => 0];
-
-        return $this;
-    }
-
-    /**
-     * Gets the TTL.
-     *
-     * @return int
-     */
-    public function getTtl(): int
-    {
-        return $this->ttl;
     }
 }

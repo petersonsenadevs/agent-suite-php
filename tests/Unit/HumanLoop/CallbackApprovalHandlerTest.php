@@ -11,6 +11,7 @@ use AgentPHP\HumanLoop\ApprovalRequest;
 use AgentPHP\HumanLoop\CallbackApprovalHandler;
 use AgentPHP\HumanLoop\InMemoryApprovalStore;
 use AgentPHP\HumanLoop\TimeoutHandler;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -167,7 +168,7 @@ class CallbackApprovalHandlerTest extends TestCase
         $callbackInvoked = false;
         $callbackRequest = null;
 
-        $handler = CallbackApprovalHandler::withResolver(fn($r) => true);
+        $handler = CallbackApprovalHandler::withResolver(fn ($r) => true);
         $handler->onApproval(function ($request) use (&$callbackInvoked, &$callbackRequest) {
             $callbackInvoked = true;
             $callbackRequest = $request;
@@ -231,7 +232,7 @@ class CallbackApprovalHandlerTest extends TestCase
     {
         $handler = new CallbackApprovalHandler(null, null, 5);
 
-        $result = $handler->setResolver(fn($r) => true);
+        $result = $handler->setResolver(fn ($r) => true);
 
         $this->assertSame($handler, $result);
 
@@ -322,7 +323,7 @@ class CallbackApprovalHandlerTest extends TestCase
     {
         $handler = new CallbackApprovalHandler();
 
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
 
         $handler->requestApproval('not an ApprovalRequest');
     }
@@ -330,7 +331,7 @@ class CallbackApprovalHandlerTest extends TestCase
     public function testBlockingTimeout(): void
     {
         $handler = new CallbackApprovalHandler(null, null, 1);
-        $handler->setResolver(fn($r) => null); // Never resolve
+        $handler->setResolver(fn ($r) => null); // Never resolve
 
         $request = ApprovalRequest::custom('Test', [], 1);
 

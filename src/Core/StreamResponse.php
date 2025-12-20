@@ -15,84 +15,52 @@ use Generator;
  * StreamResponse implements StreamInterface and provides iteration over
  * response chunks as they arrive. It supports callbacks for chunk processing
  * and can accumulate chunks into a complete Response.
- *
- * @package AgentPHP\Core
  */
 class StreamResponse implements StreamInterface
 {
-    /**
-     * @var Generator|iterable The source of stream chunks
-     */
+    /** @var Generator|iterable The source of stream chunks */
     private $source;
 
-    /**
-     * @var array Registered chunk callbacks
-     */
+    /** @var array Registered chunk callbacks */
     private array $chunkCallbacks = [];
 
-    /**
-     * @var array Registered complete callbacks
-     */
+    /** @var array Registered complete callbacks */
     private array $completeCallbacks = [];
 
-    /**
-     * @var array Registered error callbacks
-     */
+    /** @var array Registered error callbacks */
     private array $errorCallbacks = [];
 
-    /**
-     * @var StreamChunk|null The current chunk during iteration
-     */
+    /** @var StreamChunk|null The current chunk during iteration */
     private ?StreamChunk $currentChunk = null;
 
-    /**
-     * @var int The current iteration position
-     */
+    /** @var int The current iteration position */
     private int $position = 0;
 
-    /**
-     * @var bool Whether the stream has been consumed
-     */
+    /** @var bool Whether the stream has been consumed */
     private bool $consumed = false;
 
-    /**
-     * @var Response|null The accumulated full response
-     */
+    /** @var Response|null The accumulated full response */
     private ?Response $fullResponse = null;
 
-    /**
-     * @var string Accumulated content from all chunks
-     */
+    /** @var string Accumulated content from all chunks */
     private string $accumulatedContent = '';
 
-    /**
-     * @var array Accumulated tool calls
-     */
+    /** @var array Accumulated tool calls */
     private array $accumulatedToolCalls = [];
 
-    /**
-     * @var array Accumulated tool call deltas (keyed by index)
-     */
+    /** @var array Accumulated tool call deltas (keyed by index) */
     private array $toolCallDeltas = [];
 
-    /**
-     * @var string|null The finish reason from the final chunk
-     */
+    /** @var string|null The finish reason from the final chunk */
     private ?string $finishReason = null;
 
-    /**
-     * @var string|null The model name
-     */
+    /** @var string|null The model name */
     private ?string $model = null;
 
-    /**
-     * @var Usage|null Usage statistics
-     */
+    /** @var Usage|null Usage statistics */
     private ?Usage $usage = null;
 
-    /**
-     * @var Generator|null Internal generator for iteration
-     */
+    /** @var Generator|null Internal generator for iteration */
     private ?Generator $generator = null;
 
     /**
@@ -106,11 +74,25 @@ class StreamResponse implements StreamInterface
     }
 
     /**
+     * Converts the stream to a string (accumulated content).
+     *
+     * Note: This consumes the stream.
+     */
+    public function __toString(): string
+    {
+        if (!$this->consumed) {
+            foreach ($this->getChunks() as $chunk) {
+                // Process all chunks
+            }
+        }
+
+        return $this->accumulatedContent;
+    }
+
+    /**
      * Creates a StreamResponse from a generator.
      *
      * @param Generator $generator The chunk generator
-     *
-     * @return self
      */
     public static function fromGenerator(Generator $generator): self
     {
@@ -121,8 +103,6 @@ class StreamResponse implements StreamInterface
      * Creates a StreamResponse from an array of chunks.
      *
      * @param array $chunks Array of StreamChunk objects
-     *
-     * @return self
      */
     public static function fromArray(array $chunks): self
     {
@@ -137,8 +117,6 @@ class StreamResponse implements StreamInterface
 
     /**
      * Creates an empty StreamResponse.
-     *
-     * @return self
      */
     public static function empty(): self
     {
@@ -190,6 +168,7 @@ class StreamResponse implements StreamInterface
     public function onChunk(callable $callback): StreamInterface
     {
         $this->chunkCallbacks[] = $callback;
+
         return $this;
     }
 
@@ -197,12 +176,11 @@ class StreamResponse implements StreamInterface
      * Registers a callback to be called when streaming completes.
      *
      * @param callable $callback The callback function
-     *
-     * @return self
      */
     public function onComplete(callable $callback): self
     {
         $this->completeCallbacks[] = $callback;
+
         return $this;
     }
 
@@ -210,12 +188,11 @@ class StreamResponse implements StreamInterface
      * Registers a callback to be called on error.
      *
      * @param callable $callback The callback function
-     *
-     * @return self
      */
     public function onError(callable $callback): self
     {
         $this->errorCallbacks[] = $callback;
+
         return $this;
     }
 
@@ -240,8 +217,6 @@ class StreamResponse implements StreamInterface
 
     /**
      * Gets the accumulated content so far.
-     *
-     * @return string
      */
     public function getAccumulatedContent(): string
     {
@@ -260,8 +235,6 @@ class StreamResponse implements StreamInterface
 
     /**
      * Checks if the stream has been consumed.
-     *
-     * @return bool
      */
     public function isConsumed(): bool
     {
@@ -270,8 +243,6 @@ class StreamResponse implements StreamInterface
 
     /**
      * Gets the model name.
-     *
-     * @return string|null
      */
     public function getModel(): ?string
     {
@@ -280,8 +251,6 @@ class StreamResponse implements StreamInterface
 
     /**
      * Gets the finish reason.
-     *
-     * @return string|null
      */
     public function getFinishReason(): ?string
     {
@@ -290,8 +259,6 @@ class StreamResponse implements StreamInterface
 
     /**
      * Gets the usage statistics.
-     *
-     * @return Usage|null
      */
     public function getUsage(): ?Usage
     {
@@ -323,9 +290,10 @@ class StreamResponse implements StreamInterface
     {
         if ($this->generator !== null && $this->generator->valid()) {
             $this->generator->next();
+
             if ($this->generator->valid()) {
                 $this->currentChunk = $this->generator->current();
-                $this->position++;
+                ++$this->position;
             } else {
                 $this->currentChunk = null;
             }
@@ -361,6 +329,23 @@ class StreamResponse implements StreamInterface
     }
 
     /**
+     * Collects all chunks into an array.
+     *
+     * Note: This consumes the stream.
+     *
+     * @return StreamChunk[]
+     */
+    public function collect(): array
+    {
+        $chunks = [];
+        foreach ($this->getChunks() as $chunk) {
+            $chunks[] = $chunk;
+        }
+
+        return $chunks;
+    }
+
+    /**
      * Processes a chunk and accumulates data.
      *
      * @param StreamChunk $chunk The chunk to process
@@ -372,6 +357,7 @@ class StreamResponse implements StreamInterface
             foreach ($this->errorCallbacks as $callback) {
                 $callback($chunk);
             }
+
             return;
         }
 
@@ -459,8 +445,6 @@ class StreamResponse implements StreamInterface
 
     /**
      * Builds the full response from accumulated data.
-     *
-     * @return Response
      */
     private function buildFullResponse(): Response
     {
@@ -470,6 +454,7 @@ class StreamResponse implements StreamInterface
         foreach ($this->toolCallDeltas as $delta) {
             if (!empty($delta['id']) && !empty($delta['name'])) {
                 $arguments = [];
+
                 if (!empty($delta['arguments'])) {
                     $decoded = json_decode($delta['arguments'], true);
                     $arguments = is_array($decoded) ? $decoded : [];
@@ -485,6 +470,7 @@ class StreamResponse implements StreamInterface
 
         // Determine finish reason
         $finishReason = $this->finishReason ?? Response::FINISH_STOP;
+
         if (!empty($toolCalls)) {
             $finishReason = Response::FINISH_TOOL_CALLS;
         }
@@ -498,38 +484,5 @@ class StreamResponse implements StreamInterface
         );
 
         return $this->fullResponse;
-    }
-
-    /**
-     * Collects all chunks into an array.
-     *
-     * Note: This consumes the stream.
-     *
-     * @return StreamChunk[]
-     */
-    public function collect(): array
-    {
-        $chunks = [];
-        foreach ($this->getChunks() as $chunk) {
-            $chunks[] = $chunk;
-        }
-        return $chunks;
-    }
-
-    /**
-     * Converts the stream to a string (accumulated content).
-     *
-     * Note: This consumes the stream.
-     *
-     * @return string
-     */
-    public function __toString(): string
-    {
-        if (!$this->consumed) {
-            foreach ($this->getChunks() as $chunk) {
-                // Process all chunks
-            }
-        }
-        return $this->accumulatedContent;
     }
 }

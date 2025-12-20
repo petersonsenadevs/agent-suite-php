@@ -11,20 +11,32 @@ use AgentPHP\Core\Response;
 use AgentPHP\Core\Usage;
 use AgentPHP\Streaming\StreamHandler;
 use AgentPHP\Tools\ToolCall;
+use stdClass;
 
 /**
  * Google Gemini provider implementation.
  *
  * Supports Gemini Pro, Gemini Pro Vision and other Google AI models.
- *
- * @package AgentPHP\Providers
  */
 class GoogleProvider extends AbstractProvider
 {
-    /**
-     * Provider name constant.
-     */
+    /** Provider name constant. */
     public const NAME = 'google';
+
+    /**
+     * Creates a Google provider with the given API key.
+     *
+     * @param string $apiKey The API key
+     * @param string $model The model to use
+     */
+    public static function create(
+        string $apiKey,
+        string $model = 'gemini-pro'
+    ): self {
+        $config = ProviderConfig::forGoogle($apiKey, $model);
+
+        return new self($config);
+    }
 
     /**
      * {@inheritdoc}
@@ -32,6 +44,20 @@ class GoogleProvider extends AbstractProvider
     public function getName(): string
     {
         return self::NAME;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function chatStream(array $messages, array $options = []): StreamInterface
+    {
+        $formattedMessages = $this->formatMessages($messages);
+        $payload = $this->formatRequest($formattedMessages, $options);
+
+        $response = $this->sendStreamingRequest($payload, $this->getStreamingEndpoint());
+        $streamHandler = StreamHandler::forProvider(StreamHandler::PROVIDER_GOOGLE);
+
+        return $streamHandler->handle($response->getBody());
     }
 
     /**
@@ -47,8 +73,6 @@ class GoogleProvider extends AbstractProvider
 
     /**
      * Gets the streaming endpoint URL.
-     *
-     * @return string
      */
     protected function getStreamingEndpoint(): string
     {
@@ -146,20 +170,6 @@ class GoogleProvider extends AbstractProvider
         }
 
         return $payload;
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function chatStream(array $messages, array $options = []): StreamInterface
-    {
-        $formattedMessages = $this->formatMessages($messages);
-        $payload = $this->formatRequest($formattedMessages, $options);
-
-        $response = $this->sendStreamingRequest($payload, $this->getStreamingEndpoint());
-        $streamHandler = StreamHandler::forProvider(StreamHandler::PROVIDER_GOOGLE);
-
-        return $streamHandler->handle($response->getBody());
     }
 
     /**
@@ -293,6 +303,7 @@ class GoogleProvider extends AbstractProvider
 
         // Create usage
         $usage = null;
+
         if (isset($response['usageMetadata'])) {
             $usage = new Usage(
                 $response['usageMetadata']['promptTokenCount'] ?? 0,
@@ -322,8 +333,6 @@ class GoogleProvider extends AbstractProvider
 
     /**
      * Generates a unique tool call ID.
-     *
-     * @return string
      */
     protected function generateToolCallId(): string
     {
@@ -387,26 +396,9 @@ class GoogleProvider extends AbstractProvider
                 'description' => $tool['description'] ?? '',
                 'parameters' => $tool['parameters'] ?? [
                     'type' => 'object',
-                    'properties' => new \stdClass(),
+                    'properties' => new stdClass(),
                 ],
             ];
         }, $tools);
-    }
-
-    /**
-     * Creates a Google provider with the given API key.
-     *
-     * @param string $apiKey The API key
-     * @param string $model  The model to use
-     *
-     * @return self
-     */
-    public static function create(
-        string $apiKey,
-        string $model = 'gemini-pro'
-    ): self {
-        $config = ProviderConfig::forGoogle($apiKey, $model);
-
-        return new self($config);
     }
 }

@@ -8,6 +8,7 @@ use AgentPHP\Core\Request;
 use AgentPHP\Core\Response;
 use AgentPHP\Exceptions\TimeoutException;
 use AgentPHP\Middleware\TimeoutMiddleware;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -79,6 +80,7 @@ class TimeoutMiddlewareTest extends TestCase
         $middleware->process($request, function ($r) {
             // Simulate slow operation
             sleep(2);
+
             return Response::text('Response');
         });
     }
@@ -101,6 +103,7 @@ class TimeoutMiddlewareTest extends TestCase
         try {
             $middleware->process($request, function ($r) {
                 sleep(2);
+
                 return Response::text('Response');
             });
         } catch (TimeoutException $e) {
@@ -123,6 +126,7 @@ class TimeoutMiddlewareTest extends TestCase
         try {
             $middleware->process($request, function ($r) {
                 sleep(2);
+
                 return Response::text('Response');
             });
             $this->fail('Expected TimeoutException');
@@ -159,7 +163,7 @@ class TimeoutMiddlewareTest extends TestCase
     {
         $middleware = new TimeoutMiddleware();
 
-        $result = $middleware->onTimeout(fn($r, $e) => null);
+        $result = $middleware->onTimeout(fn ($r, $e) => null);
 
         $this->assertSame($middleware, $result);
     }
@@ -168,7 +172,7 @@ class TimeoutMiddlewareTest extends TestCase
     {
         $middleware = TimeoutMiddleware::seconds(30)
             ->setTimeoutSeconds(60)
-            ->onTimeout(fn($r, $e) => null);
+            ->onTimeout(fn ($r, $e) => null);
 
         $this->assertSame(60, $middleware->getTimeoutSeconds());
     }
@@ -193,8 +197,8 @@ class TimeoutMiddlewareTest extends TestCase
         $request1 = Request::fromString('First');
         $request2 = Request::fromString('Second');
 
-        $response1 = $middleware->process($request1, fn($r) => Response::text('Response 1'));
-        $response2 = $middleware->process($request2, fn($r) => Response::text('Response 2'));
+        $response1 = $middleware->process($request1, fn ($r) => Response::text('Response 1'));
+        $response2 = $middleware->process($request2, fn ($r) => Response::text('Response 2'));
 
         $this->assertSame('Response 1', $response1->getContent());
         $this->assertSame('Response 2', $response2->getContent());
@@ -206,11 +210,11 @@ class TimeoutMiddlewareTest extends TestCase
 
         $request = Request::fromString('Hello');
 
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Test error');
 
         $middleware->process($request, function ($r) {
-            throw new \InvalidArgumentException('Test error');
+            throw new InvalidArgumentException('Test error');
         });
     }
 
@@ -223,6 +227,7 @@ class TimeoutMiddlewareTest extends TestCase
         try {
             $middleware->process($request, function ($r) {
                 sleep(2);
+
                 return Response::text('Response');
             });
             $this->fail('Expected TimeoutException');

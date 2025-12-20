@@ -7,26 +7,21 @@ namespace AgentPHP\Middleware;
 use AgentPHP\Contracts\MiddlewareInterface;
 use AgentPHP\Core\Request;
 use AgentPHP\Core\Response;
+use RuntimeException;
 
 /**
  * Middleware pipeline for processing requests.
  *
  * The pipeline executes middlewares in order, allowing each to
  * modify the request/response or short-circuit the chain.
- *
- * @package AgentPHP\Middleware
  */
 class Pipeline
 {
-    /**
-     * @var MiddlewareInterface[] The middleware stack
-     */
+    /** @var MiddlewareInterface[] The middleware stack */
     private array $middlewares = [];
 
-    /**
-     * @var callable|null The core handler
-     */
-    private $core = null;
+    /** @var callable|null The core handler */
+    private $core;
 
     /**
      * Creates a new Pipeline instance.
@@ -42,8 +37,6 @@ class Pipeline
 
     /**
      * Creates a new pipeline.
-     *
-     * @return self
      */
     public static function create(): self
     {
@@ -54,8 +47,6 @@ class Pipeline
      * Adds a middleware to the pipeline.
      *
      * @param MiddlewareInterface $middleware The middleware to add
-     *
-     * @return self
      */
     public function pipe(MiddlewareInterface $middleware): self
     {
@@ -68,8 +59,6 @@ class Pipeline
      * Adds multiple middlewares to the pipeline.
      *
      * @param MiddlewareInterface[] $middlewares The middlewares to add
-     *
-     * @return self
      */
     public function through(array $middlewares): self
     {
@@ -84,8 +73,6 @@ class Pipeline
      * Prepends a middleware to the beginning of the pipeline.
      *
      * @param MiddlewareInterface $middleware The middleware to prepend
-     *
-     * @return self
      */
     public function prepend(MiddlewareInterface $middleware): self
     {
@@ -98,8 +85,6 @@ class Pipeline
      * Sets the core handler that processes the final request.
      *
      * @param callable $core The core handler
-     *
-     * @return self
      */
     public function then(callable $core): self
     {
@@ -113,14 +98,14 @@ class Pipeline
      *
      * @param Request $request The request to process
      *
-     * @return Response The response
+     * @throws RuntimeException If no core handler is set
      *
-     * @throws \RuntimeException If no core handler is set
+     * @return Response The response
      */
     public function process(Request $request): Response
     {
         if ($this->core === null) {
-            throw new \RuntimeException('No core handler set. Use then() to set the handler.');
+            throw new RuntimeException('No core handler set. Use then() to set the handler.');
         }
 
         $pipeline = $this->buildPipeline();
@@ -131,7 +116,7 @@ class Pipeline
     /**
      * Processes a request with a custom handler.
      *
-     * @param Request  $request The request to process
+     * @param Request $request The request to process
      * @param callable $handler The core handler
      *
      * @return Response The response
@@ -141,6 +126,55 @@ class Pipeline
         $this->core = $handler;
 
         return $this->process($request);
+    }
+
+    /**
+     * Gets all middlewares in the pipeline.
+     *
+     * @return MiddlewareInterface[]
+     */
+    public function getMiddlewares(): array
+    {
+        return $this->middlewares;
+    }
+
+    /**
+     * Gets the number of middlewares in the pipeline.
+     */
+    public function count(): int
+    {
+        return count($this->middlewares);
+    }
+
+    /**
+     * Checks if the pipeline is empty.
+     */
+    public function isEmpty(): bool
+    {
+        return empty($this->middlewares);
+    }
+
+    /**
+     * Clears all middlewares from the pipeline.
+     */
+    public function clear(): self
+    {
+        $this->middlewares = [];
+        $this->core = null;
+
+        return $this;
+    }
+
+    /**
+     * Creates a copy of this pipeline.
+     */
+    public function copy(): self
+    {
+        $copy = new self();
+        $copy->middlewares = $this->middlewares;
+        $copy->core = $this->core;
+
+        return $copy;
     }
 
     /**
@@ -159,62 +193,5 @@ class Pipeline
             },
             $this->core
         );
-    }
-
-    /**
-     * Gets all middlewares in the pipeline.
-     *
-     * @return MiddlewareInterface[]
-     */
-    public function getMiddlewares(): array
-    {
-        return $this->middlewares;
-    }
-
-    /**
-     * Gets the number of middlewares in the pipeline.
-     *
-     * @return int
-     */
-    public function count(): int
-    {
-        return count($this->middlewares);
-    }
-
-    /**
-     * Checks if the pipeline is empty.
-     *
-     * @return bool
-     */
-    public function isEmpty(): bool
-    {
-        return empty($this->middlewares);
-    }
-
-    /**
-     * Clears all middlewares from the pipeline.
-     *
-     * @return self
-     */
-    public function clear(): self
-    {
-        $this->middlewares = [];
-        $this->core = null;
-
-        return $this;
-    }
-
-    /**
-     * Creates a copy of this pipeline.
-     *
-     * @return self
-     */
-    public function copy(): self
-    {
-        $copy = new self();
-        $copy->middlewares = $this->middlewares;
-        $copy->core = $this->core;
-
-        return $copy;
     }
 }

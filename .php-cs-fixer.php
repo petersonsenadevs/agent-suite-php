@@ -176,7 +176,7 @@ return (new PhpCsFixer\Config())
         // Namespace notation
         'clean_namespace' => true,
         'no_leading_namespace_whitespace' => true,
-        'single_blank_line_before_namespace' => true,
+        // Note: 'blank_lines_before_namespace' is already set by @PSR12
 
         // Operator
         'binary_operator_spaces' => [

@@ -9,8 +9,6 @@ namespace AgentPHP\Contracts;
  *
  * Middleware can intercept and modify requests/responses in the processing pipeline.
  * Common use cases include logging, caching, rate limiting, and retry logic.
- *
- * @package AgentPHP\Contracts
  */
 interface MiddlewareInterface
 {
@@ -40,12 +38,12 @@ interface MiddlewareInterface
      * }
      * ```
      *
-     * @param mixed    $request The incoming request object (AgentPHP\Core\Request)
-     * @param callable $next    The next handler in the pipeline
-     *
-     * @return mixed The response object (AgentPHP\Core\Response)
+     * @param mixed $request The incoming request object (AgentPHP\Core\Request)
+     * @param callable $next The next handler in the pipeline
      *
      * @throws \AgentPHP\Exceptions\AgentException If processing fails
+     *
+     * @return mixed The response object (AgentPHP\Core\Response)
      */
     public function process($request, callable $next);
 }

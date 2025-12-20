@@ -9,28 +9,20 @@ namespace AgentPHP\Tools;
  *
  * Provides a convenient API for constructing JSON Schema objects
  * that define tool parameters.
- *
- * @package AgentPHP\Tools
  */
 class ToolSchemaBuilder
 {
-    /**
-     * @var array The schema being built
-     */
+    /** @var array The schema being built */
     private array $schema = [
         'type' => 'object',
         'properties' => [],
     ];
 
-    /**
-     * @var array Required property names
-     */
+    /** @var array Required property names */
     private array $required = [];
 
     /**
      * Creates a new ToolSchemaBuilder.
-     *
-     * @return self
      */
     public static function create(): self
     {
@@ -38,14 +30,88 @@ class ToolSchemaBuilder
     }
 
     /**
+     * Creates a string item schema for arrays.
+     *
+     * @param string|null $description Item description
+     */
+    public static function stringItem(?string $description = null): array
+    {
+        $item = ['type' => 'string'];
+
+        if ($description !== null) {
+            $item['description'] = $description;
+        }
+
+        return $item;
+    }
+
+    /**
+     * Creates an integer item schema for arrays.
+     *
+     * @param string|null $description Item description
+     */
+    public static function integerItem(?string $description = null): array
+    {
+        $item = ['type' => 'integer'];
+
+        if ($description !== null) {
+            $item['description'] = $description;
+        }
+
+        return $item;
+    }
+
+    /**
+     * Creates a number item schema for arrays.
+     *
+     * @param string|null $description Item description
+     */
+    public static function numberItem(?string $description = null): array
+    {
+        $item = ['type' => 'number'];
+
+        if ($description !== null) {
+            $item['description'] = $description;
+        }
+
+        return $item;
+    }
+
+    /**
+     * Creates an object item schema for arrays.
+     *
+     * @param array $properties Object properties
+     * @param array $required Required properties
+     * @param string|null $description Item description
+     */
+    public static function objectItem(
+        array $properties,
+        array $required = [],
+        ?string $description = null
+    ): array {
+        $item = [
+            'type' => 'object',
+            'properties' => $properties,
+        ];
+
+        if (!empty($required)) {
+            $item['required'] = $required;
+        }
+
+        if ($description !== null) {
+            $item['description'] = $description;
+        }
+
+        return $item;
+    }
+
+    /**
      * Adds a string property.
      *
-     * @param string      $name        Property name
-     * @param string      $description Property description
-     * @param bool        $required    Whether the property is required
-     * @param string|null $default     Default value
-     *
-     * @return self
+     * @param string $name Property name
+     * @param string $description Property description
+     * @param bool $required Whether the property is required
+     * @param string|null $default Default value
      */
     public function addString(
         string $name,
@@ -68,12 +134,10 @@ class ToolSchemaBuilder
     /**
      * Adds a string property with enum values.
      *
-     * @param string   $name        Property name
-     * @param string   $description Property description
-     * @param string[] $enum        Allowed values
-     * @param bool     $required    Whether the property is required
-     *
-     * @return self
+     * @param string $name Property name
+     * @param string $description Property description
+     * @param string[] $enum Allowed values
+     * @param bool $required Whether the property is required
      */
     public function addEnum(
         string $name,
@@ -93,14 +157,12 @@ class ToolSchemaBuilder
     /**
      * Adds an integer property.
      *
-     * @param string   $name        Property name
-     * @param string   $description Property description
-     * @param bool     $required    Whether the property is required
-     * @param int|null $minimum     Minimum value
-     * @param int|null $maximum     Maximum value
-     * @param int|null $default     Default value
-     *
-     * @return self
+     * @param string $name Property name
+     * @param string $description Property description
+     * @param bool $required Whether the property is required
+     * @param int|null $minimum Minimum value
+     * @param int|null $maximum Maximum value
+     * @param int|null $default Default value
      */
     public function addInteger(
         string $name,
@@ -118,9 +180,11 @@ class ToolSchemaBuilder
         if ($minimum !== null) {
             $property['minimum'] = $minimum;
         }
+
         if ($maximum !== null) {
             $property['maximum'] = $maximum;
         }
+
         if ($default !== null) {
             $property['default'] = $default;
         }
@@ -131,14 +195,12 @@ class ToolSchemaBuilder
     /**
      * Adds a number (float) property.
      *
-     * @param string     $name        Property name
-     * @param string     $description Property description
-     * @param bool       $required    Whether the property is required
-     * @param float|null $minimum     Minimum value
-     * @param float|null $maximum     Maximum value
-     * @param float|null $default     Default value
-     *
-     * @return self
+     * @param string $name Property name
+     * @param string $description Property description
+     * @param bool $required Whether the property is required
+     * @param float|null $minimum Minimum value
+     * @param float|null $maximum Maximum value
+     * @param float|null $default Default value
      */
     public function addNumber(
         string $name,
@@ -156,9 +218,11 @@ class ToolSchemaBuilder
         if ($minimum !== null) {
             $property['minimum'] = $minimum;
         }
+
         if ($maximum !== null) {
             $property['maximum'] = $maximum;
         }
+
         if ($default !== null) {
             $property['default'] = $default;
         }
@@ -169,12 +233,10 @@ class ToolSchemaBuilder
     /**
      * Adds a boolean property.
      *
-     * @param string    $name        Property name
-     * @param string    $description Property description
-     * @param bool      $required    Whether the property is required
-     * @param bool|null $default     Default value
-     *
-     * @return self
+     * @param string $name Property name
+     * @param string $description Property description
+     * @param bool $required Whether the property is required
+     * @param bool|null $default Default value
      */
     public function addBoolean(
         string $name,
@@ -197,14 +259,12 @@ class ToolSchemaBuilder
     /**
      * Adds an array property.
      *
-     * @param string     $name        Property name
-     * @param string     $description Property description
-     * @param array      $items       Schema for array items
-     * @param bool       $required    Whether the property is required
-     * @param int|null   $minItems    Minimum number of items
-     * @param int|null   $maxItems    Maximum number of items
-     *
-     * @return self
+     * @param string $name Property name
+     * @param string $description Property description
+     * @param array $items Schema for array items
+     * @param bool $required Whether the property is required
+     * @param int|null $minItems Minimum number of items
+     * @param int|null $maxItems Maximum number of items
      */
     public function addArray(
         string $name,
@@ -223,6 +283,7 @@ class ToolSchemaBuilder
         if ($minItems !== null) {
             $property['minItems'] = $minItems;
         }
+
         if ($maxItems !== null) {
             $property['maxItems'] = $maxItems;
         }
@@ -233,13 +294,11 @@ class ToolSchemaBuilder
     /**
      * Adds a string array property.
      *
-     * @param string   $name        Property name
-     * @param string   $description Property description
-     * @param bool     $required    Whether the property is required
-     * @param int|null $minItems    Minimum number of items
-     * @param int|null $maxItems    Maximum number of items
-     *
-     * @return self
+     * @param string $name Property name
+     * @param string $description Property description
+     * @param bool $required Whether the property is required
+     * @param int|null $minItems Minimum number of items
+     * @param int|null $maxItems Maximum number of items
      */
     public function addStringArray(
         string $name,
@@ -261,13 +320,11 @@ class ToolSchemaBuilder
     /**
      * Adds an object property.
      *
-     * @param string $name        Property name
+     * @param string $name Property name
      * @param string $description Property description
-     * @param array  $properties  Object properties schema
-     * @param array  $required_   Required properties within the object
-     * @param bool   $required    Whether this object property is required
-     *
-     * @return self
+     * @param array $properties Object properties schema
+     * @param array $required_ Required properties within the object
+     * @param bool $required Whether this object property is required
      */
     public function addObject(
         string $name,
@@ -292,17 +349,15 @@ class ToolSchemaBuilder
     /**
      * Adds a nested object using another builder.
      *
-     * @param string            $name        Property name
-     * @param string            $description Property description
-     * @param ToolSchemaBuilder $builder     The nested schema builder
-     * @param bool              $required    Whether the property is required
-     *
-     * @return self
+     * @param string $name Property name
+     * @param string $description Property description
+     * @param ToolSchemaBuilder $builder The nested schema builder
+     * @param bool $required Whether the property is required
      */
     public function addNestedObject(
         string $name,
         string $description,
-        ToolSchemaBuilder $builder,
+        self $builder,
         bool $required = false
     ): self {
         $nestedSchema = $builder->build();
@@ -314,11 +369,9 @@ class ToolSchemaBuilder
     /**
      * Adds a raw property definition.
      *
-     * @param string $name     Property name
-     * @param array  $schema   Property schema
-     * @param bool   $required Whether the property is required
-     *
-     * @return self
+     * @param string $name Property name
+     * @param array $schema Property schema
+     * @param bool $required Whether the property is required
      */
     public function addProperty(string $name, array $schema, bool $required = false): self
     {
@@ -335,8 +388,6 @@ class ToolSchemaBuilder
      * Sets whether additional properties are allowed.
      *
      * @param bool $allowed Whether additional properties are allowed
-     *
-     * @return self
      */
     public function additionalProperties(bool $allowed): self
     {
@@ -347,8 +398,6 @@ class ToolSchemaBuilder
 
     /**
      * Builds and returns the schema.
-     *
-     * @return array
      */
     public function build(): array
     {
@@ -363,8 +412,6 @@ class ToolSchemaBuilder
 
     /**
      * Resets the builder to start fresh.
-     *
-     * @return self
      */
     public function reset(): self
     {
@@ -375,85 +422,5 @@ class ToolSchemaBuilder
         $this->required = [];
 
         return $this;
-    }
-
-    /**
-     * Creates a string item schema for arrays.
-     *
-     * @param string|null $description Item description
-     *
-     * @return array
-     */
-    public static function stringItem(?string $description = null): array
-    {
-        $item = ['type' => 'string'];
-        if ($description !== null) {
-            $item['description'] = $description;
-        }
-
-        return $item;
-    }
-
-    /**
-     * Creates an integer item schema for arrays.
-     *
-     * @param string|null $description Item description
-     *
-     * @return array
-     */
-    public static function integerItem(?string $description = null): array
-    {
-        $item = ['type' => 'integer'];
-        if ($description !== null) {
-            $item['description'] = $description;
-        }
-
-        return $item;
-    }
-
-    /**
-     * Creates a number item schema for arrays.
-     *
-     * @param string|null $description Item description
-     *
-     * @return array
-     */
-    public static function numberItem(?string $description = null): array
-    {
-        $item = ['type' => 'number'];
-        if ($description !== null) {
-            $item['description'] = $description;
-        }
-
-        return $item;
-    }
-
-    /**
-     * Creates an object item schema for arrays.
-     *
-     * @param array       $properties  Object properties
-     * @param array       $required    Required properties
-     * @param string|null $description Item description
-     *
-     * @return array
-     */
-    public static function objectItem(
-        array $properties,
-        array $required = [],
-        ?string $description = null
-    ): array {
-        $item = [
-            'type' => 'object',
-            'properties' => $properties,
-        ];
-
-        if (!empty($required)) {
-            $item['required'] = $required;
-        }
-        if ($description !== null) {
-            $item['description'] = $description;
-        }
-
-        return $item;
     }
 }

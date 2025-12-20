@@ -7,7 +7,6 @@ namespace AgentPHP\Tests\Unit\Middleware;
 use AgentPHP\Core\Message;
 use AgentPHP\Core\Request;
 use AgentPHP\Core\Response;
-use AgentPHP\Core\ToolCall;
 use AgentPHP\Middleware\CacheMiddleware;
 use PHPUnit\Framework\TestCase;
 use Psr\SimpleCache\CacheInterface;
@@ -50,13 +49,15 @@ class CacheMiddlewareTest extends TestCase
         // First request - cache miss
         $calls = 0;
         $result1 = $middleware->process($request, function ($r) use ($response, &$calls) {
-            $calls++;
+            ++$calls;
+
             return $response;
         });
 
         // Second request - cache hit
         $result2 = $middleware->process($request, function ($r) use (&$calls) {
-            $calls++;
+            ++$calls;
+
             return Response::text('New response');
         });
 
@@ -73,12 +74,14 @@ class CacheMiddlewareTest extends TestCase
 
         $calls = 0;
         $middleware->process($request1, function ($r) use (&$calls) {
-            $calls++;
+            ++$calls;
+
             return Response::text('Response 1');
         });
 
         $middleware->process($request2, function ($r) use (&$calls) {
-            $calls++;
+            ++$calls;
+
             return Response::text('Response 2');
         });
 
@@ -93,12 +96,14 @@ class CacheMiddlewareTest extends TestCase
 
         $calls = 0;
         $middleware->process($request, function ($r) use (&$calls) {
-            $calls++;
+            ++$calls;
+
             return Response::text('Response');
         });
 
         $middleware->process($request, function ($r) use (&$calls) {
-            $calls++;
+            ++$calls;
+
             return Response::text('Response');
         });
 
@@ -115,12 +120,14 @@ class CacheMiddlewareTest extends TestCase
 
         $calls = 0;
         $middleware->process($request, function ($r) use (&$calls) {
-            $calls++;
+            ++$calls;
+
             return Response::text('Response');
         });
 
         $middleware->process($request, function ($r) use (&$calls) {
-            $calls++;
+            ++$calls;
+
             return Response::text('Response');
         });
 
@@ -137,12 +144,14 @@ class CacheMiddlewareTest extends TestCase
 
         $calls = 0;
         $middleware->process($request, function ($r) use (&$calls) {
-            $calls++;
+            ++$calls;
+
             return Response::text('Response');
         });
 
         $middleware->process($request, function ($r) use (&$calls) {
-            $calls++;
+            ++$calls;
+
             return Response::text('Response');
         });
 
@@ -162,12 +171,14 @@ class CacheMiddlewareTest extends TestCase
 
         $calls = 0;
         $middleware->process($request, function ($r) use ($incompleteResponse, &$calls) {
-            $calls++;
+            ++$calls;
+
             return $incompleteResponse;
         });
 
         $middleware->process($request, function ($r) use (&$calls) {
-            $calls++;
+            ++$calls;
+
             return Response::text('Complete');
         });
 
@@ -189,12 +200,14 @@ class CacheMiddlewareTest extends TestCase
 
         $calls = 0;
         $middleware->process($request, function ($r) use ($toolCallResponse, &$calls) {
-            $calls++;
+            ++$calls;
+
             return $toolCallResponse;
         });
 
         $middleware->process($request, function ($r) use (&$calls) {
-            $calls++;
+            ++$calls;
+
             return Response::text('Normal response');
         });
 
@@ -210,14 +223,16 @@ class CacheMiddlewareTest extends TestCase
 
         $calls = 0;
         $middleware->process($request, function ($r) use (&$calls) {
-            $calls++;
+            ++$calls;
+
             return Response::text('Response');
         });
 
         $middleware->disable();
 
         $middleware->process($request, function ($r) use (&$calls) {
-            $calls++;
+            ++$calls;
+
             return Response::text('Response');
         });
 
@@ -244,7 +259,8 @@ class CacheMiddlewareTest extends TestCase
 
         $calls = 0;
         $middleware->process($request, function ($r) use (&$calls) {
-            $calls++;
+            ++$calls;
+
             return Response::text('Response');
         });
 
@@ -252,7 +268,8 @@ class CacheMiddlewareTest extends TestCase
         $this->assertSame($middleware, $result);
 
         $middleware->process($request, function ($r) use (&$calls) {
-            $calls++;
+            ++$calls;
+
             return Response::text('Response');
         });
 
@@ -281,19 +298,21 @@ class CacheMiddlewareTest extends TestCase
     public function testSetKeyGenerator(): void
     {
         $middleware = CacheMiddleware::memory();
-        $middleware->setKeyGenerator(fn(Request $r) => 'custom-key');
+        $middleware->setKeyGenerator(fn (Request $r) => 'custom-key');
 
         $request1 = Request::chat([Message::user('Hello')]);
         $request2 = Request::chat([Message::user('Different')]);
 
         $calls = 0;
         $middleware->process($request1, function ($r) use (&$calls) {
-            $calls++;
+            ++$calls;
+
             return Response::text('Response');
         });
 
         $middleware->process($request2, function ($r) use (&$calls) {
-            $calls++;
+            ++$calls;
+
             return Response::text('Response');
         });
 
@@ -308,11 +327,11 @@ class CacheMiddlewareTest extends TestCase
         $request = Request::chat([Message::user('Hello')]);
 
         // Cache miss
-        $middleware->process($request, fn($r) => Response::text('Response'));
+        $middleware->process($request, fn ($r) => Response::text('Response'));
         // Cache hit
-        $middleware->process($request, fn($r) => Response::text('Response'));
+        $middleware->process($request, fn ($r) => Response::text('Response'));
         // Cache hit
-        $middleware->process($request, fn($r) => Response::text('Response'));
+        $middleware->process($request, fn ($r) => Response::text('Response'));
 
         $stats = $middleware->getStats();
 
@@ -327,7 +346,7 @@ class CacheMiddlewareTest extends TestCase
         $middleware = CacheMiddleware::memory();
 
         $request = Request::chat([Message::user('Hello')]);
-        $middleware->process($request, fn($r) => Response::text('Response'));
+        $middleware->process($request, fn ($r) => Response::text('Response'));
 
         $result = $middleware->resetStats();
         $this->assertSame($middleware, $result);
@@ -358,6 +377,7 @@ class CacheMiddlewareTest extends TestCase
         $cache->method('set')
             ->willReturnCallback(function ($key, $value, $ttl) use (&$storedData) {
                 $storedData[$key] = $value;
+
                 return true;
             });
 
@@ -367,12 +387,14 @@ class CacheMiddlewareTest extends TestCase
 
         $calls = 0;
         $middleware->process($request, function ($r) use (&$calls) {
-            $calls++;
+            ++$calls;
+
             return Response::text('Response');
         });
 
         $middleware->process($request, function ($r) use (&$calls) {
-            $calls++;
+            ++$calls;
+
             return Response::text('Response');
         });
 
@@ -386,7 +408,7 @@ class CacheMiddlewareTest extends TestCase
 
         $result = $middleware
             ->setTtl(7200)
-            ->setKeyGenerator(fn($r) => 'key')
+            ->setKeyGenerator(fn ($r) => 'key')
             ->enable()
             ->disable()
             ->clear()
@@ -404,13 +426,14 @@ class CacheMiddlewareTest extends TestCase
         $cache->method('set')
             ->willReturnCallback(function ($key, $value, $ttl) use (&$storedKeys) {
                 $storedKeys[] = $key;
+
                 return true;
             });
 
         $middleware = new CacheMiddleware($cache, 3600, 'myprefix:');
 
         $request = Request::chat([Message::user('Hello')]);
-        $middleware->process($request, fn($r) => Response::text('Response'));
+        $middleware->process($request, fn ($r) => Response::text('Response'));
 
         $this->assertNotEmpty($storedKeys);
         $this->assertStringStartsWith('myprefix:', $storedKeys[0]);
@@ -426,7 +449,8 @@ class CacheMiddlewareTest extends TestCase
 
         $calls = 0;
         $middleware->process($request, function ($r) use (&$calls) {
-            $calls++;
+            ++$calls;
+
             return Response::text('Response');
         });
 
@@ -434,7 +458,8 @@ class CacheMiddlewareTest extends TestCase
         sleep(2);
 
         $middleware->process($request, function ($r) use (&$calls) {
-            $calls++;
+            ++$calls;
+
             return Response::text('Response');
         });
 

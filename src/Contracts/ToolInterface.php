@@ -9,8 +9,6 @@ namespace AgentPHP\Contracts;
  *
  * Tools are functions that can be called by the LLM to perform specific actions.
  * This interface defines the contract for all tools in the AgentPHP SDK.
- *
- * @package AgentPHP\Contracts
  */
 interface ToolInterface
 {
@@ -67,10 +65,10 @@ interface ToolInterface
      *
      * @param array $arguments The arguments provided by the LLM, validated against the schema
      *
-     * @return \AgentPHP\Tools\ToolResult The result of the tool execution
-     *
      * @throws \AgentPHP\Exceptions\ToolException If the execution fails
      * @throws \AgentPHP\Exceptions\ValidationException If arguments are invalid
+     *
+     * @return \AgentPHP\Tools\ToolResult The result of the tool execution
      */
     public function execute(array $arguments);
 

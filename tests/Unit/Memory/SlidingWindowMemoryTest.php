@@ -179,7 +179,7 @@ class SlidingWindowMemoryTest extends TestCase
         // Fill up memory
         $smallMemory = new SlidingWindowMemory(100, 10);
 
-        for ($i = 0; $i < 50; $i++) {
+        for ($i = 0; $i < 50; ++$i) {
             $smallMemory->addUserMessage("Message {$i} with some content");
         }
 
@@ -192,7 +192,7 @@ class SlidingWindowMemoryTest extends TestCase
         $smallMemory = new SlidingWindowMemory(200, 50);
 
         // Add many messages
-        for ($i = 0; $i < 20; $i++) {
+        for ($i = 0; $i < 20; ++$i) {
             $smallMemory->addUserMessage("This is message number {$i}");
         }
 
@@ -206,7 +206,7 @@ class SlidingWindowMemoryTest extends TestCase
         $smallMemory->setSystemMessage('Important system context');
 
         // Add many messages
-        for ($i = 0; $i < 20; $i++) {
+        for ($i = 0; $i < 20; ++$i) {
             $smallMemory->addUserMessage("Message {$i}");
         }
 

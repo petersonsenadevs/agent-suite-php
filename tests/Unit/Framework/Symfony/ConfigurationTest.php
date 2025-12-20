@@ -14,6 +14,7 @@ use Symfony\Component\Config\Definition\Processor;
 class ConfigurationTest extends TestCase
 {
     private Configuration $configuration;
+
     private Processor $processor;
 
     protected function setUp(): void

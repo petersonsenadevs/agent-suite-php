@@ -6,54 +6,31 @@ namespace AgentPHP\Tools;
 
 use AgentPHP\Contracts\ToolInterface;
 use AgentPHP\Exceptions\ToolException;
+use stdClass;
+use Throwable;
 
 /**
  * Abstract base class for tool implementations.
  *
  * Provides common functionality and sensible defaults for tools.
  * Extend this class and implement the handle() method to create custom tools.
- *
- * @package AgentPHP\Tools
  */
 abstract class AbstractTool implements ToolInterface
 {
-    /**
-     * @var string The unique name of the tool
-     */
+    /** @var string The unique name of the tool */
     protected string $name;
 
-    /**
-     * @var string Human-readable description of the tool
-     */
+    /** @var string Human-readable description of the tool */
     protected string $description;
 
-    /**
-     * @var array JSON Schema for tool parameters
-     */
+    /** @var array JSON Schema for tool parameters */
     protected array $parameters = [];
 
-    /**
-     * @var bool Whether this tool requires human approval
-     */
+    /** @var bool Whether this tool requires human approval */
     protected bool $requiresApproval = false;
 
     /**
-     * Handles the actual tool execution logic.
-     *
-     * Implement this method in your tool subclass to define what the tool does.
-     *
-     * @param array $arguments The validated arguments
-     *
-     * @return mixed The result of the tool execution
-     *
-     * @throws ToolException If execution fails
-     */
-    abstract protected function handle(array $arguments);
-
-    /**
      * Gets the tool name.
-     *
-     * @return string
      */
     public function getName(): string
     {
@@ -62,8 +39,6 @@ abstract class AbstractTool implements ToolInterface
 
     /**
      * Gets the tool description.
-     *
-     * @return string
      */
     public function getDescription(): string
     {
@@ -72,8 +47,6 @@ abstract class AbstractTool implements ToolInterface
 
     /**
      * Gets the parameter schema.
-     *
-     * @return array
      */
     public function getParameters(): array
     {
@@ -82,8 +55,6 @@ abstract class AbstractTool implements ToolInterface
 
     /**
      * Checks if this tool requires approval.
-     *
-     * @return bool
      */
     public function requiresApproval(): bool
     {
@@ -97,8 +68,6 @@ abstract class AbstractTool implements ToolInterface
      * to a ToolResult object, handling any exceptions.
      *
      * @param array $arguments The arguments to pass to the tool
-     *
-     * @return ToolResult
      */
     public function execute(array $arguments): ToolResult
     {
@@ -109,15 +78,13 @@ abstract class AbstractTool implements ToolInterface
             $result = $this->handle($arguments);
 
             return ToolResult::success($this->name, $toolCallId, $result);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return ToolResult::failure($this->name, $toolCallId, $e->getMessage());
         }
     }
 
     /**
      * Converts the tool to OpenAI function definition format.
-     *
-     * @return array
      */
     public function toFunctionDefinition(): array
     {
@@ -131,7 +98,7 @@ abstract class AbstractTool implements ToolInterface
         } else {
             $definition['parameters'] = [
                 'type' => 'object',
-                'properties' => new \stdClass(),
+                'properties' => new stdClass(),
             ];
         }
 
@@ -140,8 +107,6 @@ abstract class AbstractTool implements ToolInterface
 
     /**
      * Converts the tool to OpenAI tools array format.
-     *
-     * @return array
      */
     public function toOpenAIFormat(): array
     {
@@ -153,8 +118,6 @@ abstract class AbstractTool implements ToolInterface
 
     /**
      * Converts the tool to Anthropic tool definition format.
-     *
-     * @return array
      */
     public function toAnthropicFormat(): array
     {
@@ -168,7 +131,7 @@ abstract class AbstractTool implements ToolInterface
         } else {
             $definition['input_schema'] = [
                 'type' => 'object',
-                'properties' => new \stdClass(),
+                'properties' => new stdClass(),
             ];
         }
 
@@ -177,8 +140,6 @@ abstract class AbstractTool implements ToolInterface
 
     /**
      * Converts the tool to Google Gemini format.
-     *
-     * @return array
      */
     public function toGoogleFormat(): array
     {
@@ -199,8 +160,6 @@ abstract class AbstractTool implements ToolInterface
      *
      * @param string $provider The provider name ('openai', 'anthropic', 'google')
      *
-     * @return array
-     *
      * @throws ToolException If the provider is unknown
      */
     public function toProviderFormat(string $provider): array
@@ -215,8 +174,6 @@ abstract class AbstractTool implements ToolInterface
 
     /**
      * Gets the list of required parameters.
-     *
-     * @return array
      */
     public function getRequiredParameters(): array
     {
@@ -225,8 +182,6 @@ abstract class AbstractTool implements ToolInterface
 
     /**
      * Gets the properties from the parameter schema.
-     *
-     * @return array
      */
     public function getProperties(): array
     {
@@ -237,8 +192,6 @@ abstract class AbstractTool implements ToolInterface
      * Checks if a parameter is required.
      *
      * @param string $name The parameter name
-     *
-     * @return bool
      */
     public function isParameterRequired(string $name): bool
     {
@@ -246,9 +199,20 @@ abstract class AbstractTool implements ToolInterface
     }
 
     /**
-     * Generates a unique tool call ID.
+     * Handles the actual tool execution logic.
      *
-     * @return string
+     * Implement this method in your tool subclass to define what the tool does.
+     *
+     * @param array $arguments The validated arguments
+     *
+     * @throws ToolException If execution fails
+     *
+     * @return mixed The result of the tool execution
+     */
+    abstract protected function handle(array $arguments);
+
+    /**
+     * Generates a unique tool call ID.
      */
     protected function generateToolCallId(): string
     {

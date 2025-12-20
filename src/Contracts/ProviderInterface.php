@@ -9,8 +9,6 @@ namespace AgentPHP\Contracts;
  *
  * This interface defines the contract that all LLM providers (OpenAI, Anthropic, Google, etc.)
  * must implement. It provides methods for chat interactions, streaming, and capability detection.
- *
- * @package AgentPHP\Contracts
  */
 interface ProviderInterface
 {
@@ -25,13 +23,13 @@ interface ProviderInterface
      * Sends a chat request to the LLM provider.
      *
      * @param array $messages An array of message objects or arrays with 'role' and 'content' keys
-     * @param array $options  Optional provider-specific options (model, temperature, max_tokens, etc.)
-     *
-     * @return \AgentPHP\Core\Response The response from the LLM
+     * @param array $options Optional provider-specific options (model, temperature, max_tokens, etc.)
      *
      * @throws \AgentPHP\Exceptions\ProviderException If the request fails
      * @throws \AgentPHP\Exceptions\RateLimitException If rate limit is exceeded
      * @throws \AgentPHP\Exceptions\TimeoutException If the request times out
+     *
+     * @return \AgentPHP\Core\Response The response from the LLM
      */
     public function chat(array $messages, array $options = []);
 
@@ -39,12 +37,12 @@ interface ProviderInterface
      * Sends a streaming chat request to the LLM provider.
      *
      * @param array $messages An array of message objects or arrays with 'role' and 'content' keys
-     * @param array $options  Optional provider-specific options
-     *
-     * @return StreamInterface A stream handler for processing chunks
+     * @param array $options Optional provider-specific options
      *
      * @throws \AgentPHP\Exceptions\ProviderException If the request fails
      * @throws \AgentPHP\Exceptions\RateLimitException If rate limit is exceeded
+     *
+     * @return StreamInterface A stream handler for processing chunks
      */
     public function chatStream(array $messages, array $options = []): StreamInterface;
 

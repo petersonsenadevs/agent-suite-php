@@ -5,86 +5,65 @@ declare(strict_types=1);
 namespace AgentPHP\Core;
 
 use AgentPHP\Exceptions\AgentException;
+use InvalidArgumentException;
 use JsonSerializable;
+use Throwable;
 
 /**
  * Orchestrates multiple agents for complex workflows.
  *
  * Supports different routing strategies for distributing requests
  * across multiple agents and coordinating their responses.
- *
- * @package AgentPHP\Core
  */
 class MultiAgentOrchestrator implements JsonSerializable
 {
-    /**
-     * Routing strategies.
-     */
+    /** Routing strategies. */
     public const STRATEGY_ROUND_ROBIN = 'round_robin';
+
     public const STRATEGY_RANDOM = 'random';
+
     public const STRATEGY_CLASSIFIER = 'classifier';
+
     public const STRATEGY_SEQUENTIAL = 'sequential';
+
     public const STRATEGY_PARALLEL = 'parallel';
+
     public const STRATEGY_CUSTOM = 'custom';
 
-    /**
-     * @var string The orchestrator name
-     */
+    /** @var string The orchestrator name */
     private string $name;
 
-    /**
-     * @var Agent[] Registered agents
-     */
+    /** @var Agent[] Registered agents */
     private array $agents = [];
 
-    /**
-     * @var string Current routing strategy
-     */
+    /** @var string Current routing strategy */
     private string $strategy = self::STRATEGY_ROUND_ROBIN;
 
-    /**
-     * @var int Current index for round-robin
-     */
+    /** @var int Current index for round-robin */
     private int $currentIndex = 0;
 
-    /**
-     * @var callable|null Custom router function
-     */
-    private $customRouter = null;
+    /** @var callable|null Custom router function */
+    private $customRouter;
 
-    /**
-     * @var callable|null Classifier function
-     */
-    private $classifier = null;
+    /** @var callable|null Classifier function */
+    private $classifier;
 
-    /**
-     * @var array Agent classifications
-     */
+    /** @var array Agent classifications */
     private array $classifications = [];
 
-    /**
-     * @var Agent|null Default agent for fallback
-     */
+    /** @var Agent|null Default agent for fallback */
     private ?Agent $defaultAgent = null;
 
-    /**
-     * @var array Execution history
-     */
+    /** @var array Execution history */
     private array $history = [];
 
-    /**
-     * @var bool Whether to enable history tracking
-     */
+    /** @var bool Whether to enable history tracking */
     private bool $trackHistory = true;
 
-    /**
-     * @var int Maximum history entries
-     */
+    /** @var int Maximum history entries */
     private int $maxHistorySize = 100;
 
-    /**
-     * @var array Event callbacks
-     */
+    /** @var array Event callbacks */
     private array $callbacks = [
         'before_route' => [],
         'after_route' => [],
@@ -106,8 +85,6 @@ class MultiAgentOrchestrator implements JsonSerializable
      * Creates a new orchestrator.
      *
      * @param string $name The orchestrator name
-     *
-     * @return self
      */
     public static function create(string $name = 'orchestrator'): self
     {
@@ -117,11 +94,9 @@ class MultiAgentOrchestrator implements JsonSerializable
     /**
      * Registers an agent.
      *
-     * @param Agent       $agent          The agent to register
-     * @param string|null $name           Optional name override
-     * @param array       $classifications Agent classifications
-     *
-     * @return self
+     * @param Agent $agent The agent to register
+     * @param string|null $name Optional name override
+     * @param array $classifications Agent classifications
      */
     public function register(Agent $agent, ?string $name = null, array $classifications = []): self
     {
@@ -139,8 +114,6 @@ class MultiAgentOrchestrator implements JsonSerializable
      * Registers multiple agents.
      *
      * @param Agent[] $agents The agents to register
-     *
-     * @return self
      */
     public function registerMany(array $agents): self
     {
@@ -156,13 +129,10 @@ class MultiAgentOrchestrator implements JsonSerializable
      * Removes an agent.
      *
      * @param string $name The agent name
-     *
-     * @return self
      */
     public function unregister(string $name): self
     {
-        unset($this->agents[$name]);
-        unset($this->classifications[$name]);
+        unset($this->agents[$name], $this->classifications[$name]);
 
         return $this;
     }
@@ -171,8 +141,6 @@ class MultiAgentOrchestrator implements JsonSerializable
      * Gets an agent by name.
      *
      * @param string $name The agent name
-     *
-     * @return Agent|null
      */
     public function get(string $name): ?Agent
     {
@@ -183,8 +151,6 @@ class MultiAgentOrchestrator implements JsonSerializable
      * Checks if an agent exists.
      *
      * @param string $name The agent name
-     *
-     * @return bool
      */
     public function has(string $name): bool
     {
@@ -215,8 +181,6 @@ class MultiAgentOrchestrator implements JsonSerializable
      * Sets the routing strategy.
      *
      * @param string $strategy The strategy
-     *
-     * @return self
      */
     public function setStrategy(string $strategy): self
     {
@@ -230,7 +194,7 @@ class MultiAgentOrchestrator implements JsonSerializable
         ];
 
         if (!in_array($strategy, $validStrategies, true)) {
-            throw new \InvalidArgumentException(
+            throw new InvalidArgumentException(
                 sprintf('Invalid strategy: %s', $strategy)
             );
         }
@@ -242,8 +206,6 @@ class MultiAgentOrchestrator implements JsonSerializable
 
     /**
      * Gets the current strategy.
-     *
-     * @return string
      */
     public function getStrategy(): string
     {
@@ -254,8 +216,6 @@ class MultiAgentOrchestrator implements JsonSerializable
      * Sets a custom router function.
      *
      * @param callable $router Function(string $input, array $agents): Agent|string
-     *
-     * @return self
      */
     public function setCustomRouter(callable $router): self
     {
@@ -269,8 +229,6 @@ class MultiAgentOrchestrator implements JsonSerializable
      * Sets a classifier function for intent-based routing.
      *
      * @param callable $classifier Function(string $input): string
-     *
-     * @return self
      */
     public function setClassifier(callable $classifier): self
     {
@@ -284,14 +242,12 @@ class MultiAgentOrchestrator implements JsonSerializable
      * Sets the default agent.
      *
      * @param Agent|string $agent The agent or agent name
-     *
-     * @return self
      */
     public function setDefaultAgent($agent): self
     {
         if (is_string($agent)) {
             if (!isset($this->agents[$agent])) {
-                throw new \InvalidArgumentException(
+                throw new InvalidArgumentException(
                     sprintf('Agent not found: %s', $agent)
                 );
             }
@@ -306,12 +262,12 @@ class MultiAgentOrchestrator implements JsonSerializable
     /**
      * Routes a request to the appropriate agent and gets a response.
      *
-     * @param string $input   The user input
-     * @param array  $options Additional options
-     *
-     * @return Response The response
+     * @param string $input The user input
+     * @param array $options Additional options
      *
      * @throws AgentException If routing fails
+     *
+     * @return Response The response
      */
     public function chat(string $input, array $options = []): Response
     {
@@ -335,8 +291,9 @@ class MultiAgentOrchestrator implements JsonSerializable
             }
 
             return $response;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $this->fireCallback('on_error', $e);
+
             throw $e;
         }
     }
@@ -344,8 +301,8 @@ class MultiAgentOrchestrator implements JsonSerializable
     /**
      * Executes all agents in sequence.
      *
-     * @param string $input   The user input
-     * @param array  $options Additional options
+     * @param string $input The user input
+     * @param array $options Additional options
      *
      * @return Response[] Responses from all agents
      */
@@ -370,8 +327,8 @@ class MultiAgentOrchestrator implements JsonSerializable
      *
      * Note: True parallelism requires async support.
      *
-     * @param string $input   The user input
-     * @param array  $options Additional options
+     * @param string $input The user input
+     * @param array $options Additional options
      *
      * @return Response[] Responses from all agents
      */
@@ -387,10 +344,179 @@ class MultiAgentOrchestrator implements JsonSerializable
     }
 
     /**
+     * Hands off from one agent to another.
+     *
+     * @param string $fromAgent The source agent name
+     * @param string $toAgent The target agent name
+     * @param string $input The input to hand off
+     * @param array $context Additional context
+     *
+     * @return Response The response from the target agent
+     */
+    public function handoff(
+        string $fromAgent,
+        string $toAgent,
+        string $input,
+        array $context = []
+    ): Response {
+        if (!isset($this->agents[$toAgent])) {
+            throw new AgentException(sprintf('Target agent not found: %s', $toAgent));
+        }
+
+        $this->fireCallback('on_handoff', $fromAgent, $toAgent, $input, $context);
+
+        $agent = $this->agents[$toAgent];
+
+        return $agent->chat($input, $context);
+    }
+
+    /**
+     * Gets execution history.
+     */
+    public function getHistory(): array
+    {
+        return $this->history;
+    }
+
+    /**
+     * Clears execution history.
+     */
+    public function clearHistory(): self
+    {
+        $this->history = [];
+
+        return $this;
+    }
+
+    /**
+     * Sets history tracking.
+     *
+     * @param bool $track Whether to track
+     */
+    public function setTrackHistory(bool $track): self
+    {
+        $this->trackHistory = $track;
+
+        return $this;
+    }
+
+    /**
+     * Sets max history size.
+     *
+     * @param int $size Maximum entries
+     */
+    public function setMaxHistorySize(int $size): self
+    {
+        $this->maxHistorySize = max(1, $size);
+
+        return $this;
+    }
+
+    /**
+     * Registers an event callback.
+     *
+     * @param string $event The event name
+     * @param callable $callback The callback
+     */
+    public function on(string $event, callable $callback): self
+    {
+        if (isset($this->callbacks[$event])) {
+            $this->callbacks[$event][] = $callback;
+        }
+
+        return $this;
+    }
+
+    /**
+     * Resets all agents.
+     */
+    public function resetAll(): self
+    {
+        foreach ($this->agents as $agent) {
+            $agent->reset();
+        }
+
+        $this->clearHistory();
+        $this->currentIndex = 0;
+
+        return $this;
+    }
+
+    /**
+     * Gets the orchestrator name.
+     */
+    public function getName(): string
+    {
+        return $this->name;
+    }
+
+    /**
+     * Gets the agent count.
+     */
+    public function count(): int
+    {
+        return count($this->agents);
+    }
+
+    /**
+     * Checks if empty.
+     */
+    public function isEmpty(): bool
+    {
+        return empty($this->agents);
+    }
+
+    /**
+     * Gets agent statistics.
+     */
+    public function getStatistics(): array
+    {
+        $stats = [
+            'total_agents' => count($this->agents),
+            'total_requests' => count($this->history),
+            'agents' => [],
+        ];
+
+        // Count requests per agent
+        $agentCounts = array_count_values(array_column($this->history, 'agent'));
+
+        foreach ($this->agents as $name => $agent) {
+            $stats['agents'][$name] = [
+                'requests' => $agentCounts[$name] ?? 0,
+                'tools' => $agent->hasTools() ? count($agent->getTools()->all()) : 0,
+            ];
+        }
+
+        return $stats;
+    }
+
+    /**
+     * Converts to array format.
+     */
+    public function toArray(): array
+    {
+        return [
+            'name' => $this->name,
+            'strategy' => $this->strategy,
+            'agents' => $this->getAgentNames(),
+            'classifications' => $this->classifications,
+            'history_size' => count($this->history),
+        ];
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function jsonSerialize(): array
+    {
+        return $this->toArray();
+    }
+
+    /**
      * Routes a request to the appropriate agent.
      *
-     * @param string $input   The user input
-     * @param array  $options Additional options
+     * @param string $input The user input
+     * @param array $options Additional options
      *
      * @return Agent The selected agent
      */
@@ -419,22 +545,18 @@ class MultiAgentOrchestrator implements JsonSerializable
 
     /**
      * Routes using round-robin.
-     *
-     * @return Agent
      */
     private function routeRoundRobin(): Agent
     {
         $agents = array_values($this->agents);
         $agent = $agents[$this->currentIndex % count($agents)];
-        $this->currentIndex++;
+        ++$this->currentIndex;
 
         return $agent;
     }
 
     /**
      * Routes using random selection.
-     *
-     * @return Agent
      */
     private function routeRandom(): Agent
     {
@@ -447,8 +569,6 @@ class MultiAgentOrchestrator implements JsonSerializable
      * Routes by classification.
      *
      * @param string $input The input to classify
-     *
-     * @return Agent
      */
     private function routeByClassification(string $input): Agent
     {
@@ -472,8 +592,6 @@ class MultiAgentOrchestrator implements JsonSerializable
      * Routes using custom router.
      *
      * @param string $input The input
-     *
-     * @return Agent
      */
     private function routeCustom(string $input): Agent
     {
@@ -495,38 +613,9 @@ class MultiAgentOrchestrator implements JsonSerializable
     }
 
     /**
-     * Hands off from one agent to another.
-     *
-     * @param string $fromAgent The source agent name
-     * @param string $toAgent   The target agent name
-     * @param string $input     The input to hand off
-     * @param array  $context   Additional context
-     *
-     * @return Response The response from the target agent
-     */
-    public function handoff(
-        string $fromAgent,
-        string $toAgent,
-        string $input,
-        array $context = []
-    ): Response {
-        if (!isset($this->agents[$toAgent])) {
-            throw new AgentException(sprintf('Target agent not found: %s', $toAgent));
-        }
-
-        $this->fireCallback('on_handoff', $fromAgent, $toAgent, $input, $context);
-
-        $agent = $this->agents[$toAgent];
-
-        return $agent->chat($input, $context);
-    }
-
-    /**
      * Gets the name of an agent.
      *
      * @param Agent $agent The agent
-     *
-     * @return string
      */
     private function getAgentName(Agent $agent): string
     {
@@ -542,11 +631,9 @@ class MultiAgentOrchestrator implements JsonSerializable
     /**
      * Adds a history entry.
      *
-     * @param string   $input     The input
-     * @param Response $response  The response
-     * @param string   $agentName The agent name
-     *
-     * @return void
+     * @param string $input The input
+     * @param Response $response The response
+     * @param string $agentName The agent name
      */
     private function addHistoryEntry(string $input, Response $response, string $agentName): void
     {
@@ -565,79 +652,10 @@ class MultiAgentOrchestrator implements JsonSerializable
     }
 
     /**
-     * Gets execution history.
-     *
-     * @return array
-     */
-    public function getHistory(): array
-    {
-        return $this->history;
-    }
-
-    /**
-     * Clears execution history.
-     *
-     * @return self
-     */
-    public function clearHistory(): self
-    {
-        $this->history = [];
-
-        return $this;
-    }
-
-    /**
-     * Sets history tracking.
-     *
-     * @param bool $track Whether to track
-     *
-     * @return self
-     */
-    public function setTrackHistory(bool $track): self
-    {
-        $this->trackHistory = $track;
-
-        return $this;
-    }
-
-    /**
-     * Sets max history size.
-     *
-     * @param int $size Maximum entries
-     *
-     * @return self
-     */
-    public function setMaxHistorySize(int $size): self
-    {
-        $this->maxHistorySize = max(1, $size);
-
-        return $this;
-    }
-
-    /**
-     * Registers an event callback.
-     *
-     * @param string   $event    The event name
-     * @param callable $callback The callback
-     *
-     * @return self
-     */
-    public function on(string $event, callable $callback): self
-    {
-        if (isset($this->callbacks[$event])) {
-            $this->callbacks[$event][] = $callback;
-        }
-
-        return $this;
-    }
-
-    /**
      * Fires event callbacks.
      *
      * @param string $event The event name
-     * @param mixed  ...$args The arguments
-     *
-     * @return void
+     * @param mixed ...$args The arguments
      */
     private function fireCallback(string $event, ...$args): void
     {
@@ -648,102 +666,5 @@ class MultiAgentOrchestrator implements JsonSerializable
         foreach ($this->callbacks[$event] as $callback) {
             $callback(...$args);
         }
-    }
-
-    /**
-     * Resets all agents.
-     *
-     * @return self
-     */
-    public function resetAll(): self
-    {
-        foreach ($this->agents as $agent) {
-            $agent->reset();
-        }
-
-        $this->clearHistory();
-        $this->currentIndex = 0;
-
-        return $this;
-    }
-
-    /**
-     * Gets the orchestrator name.
-     *
-     * @return string
-     */
-    public function getName(): string
-    {
-        return $this->name;
-    }
-
-    /**
-     * Gets the agent count.
-     *
-     * @return int
-     */
-    public function count(): int
-    {
-        return count($this->agents);
-    }
-
-    /**
-     * Checks if empty.
-     *
-     * @return bool
-     */
-    public function isEmpty(): bool
-    {
-        return empty($this->agents);
-    }
-
-    /**
-     * Gets agent statistics.
-     *
-     * @return array
-     */
-    public function getStatistics(): array
-    {
-        $stats = [
-            'total_agents' => count($this->agents),
-            'total_requests' => count($this->history),
-            'agents' => [],
-        ];
-
-        // Count requests per agent
-        $agentCounts = array_count_values(array_column($this->history, 'agent'));
-
-        foreach ($this->agents as $name => $agent) {
-            $stats['agents'][$name] = [
-                'requests' => $agentCounts[$name] ?? 0,
-                'tools' => $agent->hasTools() ? count($agent->getTools()->all()) : 0,
-            ];
-        }
-
-        return $stats;
-    }
-
-    /**
-     * Converts to array format.
-     *
-     * @return array
-     */
-    public function toArray(): array
-    {
-        return [
-            'name' => $this->name,
-            'strategy' => $this->strategy,
-            'agents' => $this->getAgentNames(),
-            'classifications' => $this->classifications,
-            'history_size' => count($this->history),
-        ];
-    }
-
-    /**
-     * @inheritDoc
-     */
-    public function jsonSerialize(): array
-    {
-        return $this->toArray();
     }
 }

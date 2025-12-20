@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace AgentPHP\Streaming;
 
-use AgentPHP\Contracts\StreamInterface;
 use AgentPHP\Core\Message;
 use AgentPHP\Core\Response;
 use AgentPHP\Core\StreamChunk;
 use AgentPHP\Core\StreamResponse;
 use AgentPHP\Core\Usage;
-use AgentPHP\Exceptions\ProviderException;
-use AgentPHP\Tools\ToolCall;
 use Generator;
 use Psr\Http\Message\StreamInterface as PsrStreamInterface;
 
@@ -21,54 +18,40 @@ use Psr\Http\Message\StreamInterface as PsrStreamInterface;
  * StreamHandler is responsible for processing raw streaming data from
  * provider APIs, parsing SSE events, and converting them into StreamChunk
  * objects. It supports OpenAI, Anthropic, and Google streaming formats.
- *
- * @package AgentPHP\Streaming
  */
 class StreamHandler
 {
-    /**
-     * Provider type constants.
-     */
+    /** Provider type constants. */
     public const PROVIDER_OPENAI = 'openai';
+
     public const PROVIDER_ANTHROPIC = 'anthropic';
+
     public const PROVIDER_GOOGLE = 'google';
 
-    /**
-     * @var string The provider type
-     */
+    /** @var string The provider type */
     private string $provider;
 
-    /**
-     * @var SSEParser The SSE parser instance
-     */
+    /** @var SSEParser The SSE parser instance */
     private SSEParser $sseParser;
 
-    /**
-     * @var StreamBuffer The stream buffer
-     */
+    /** @var StreamBuffer The stream buffer */
     private StreamBuffer $buffer;
 
-    /**
-     * @var array Registered chunk callbacks
-     */
+    /** @var array Registered chunk callbacks */
     private array $onChunkCallbacks = [];
 
-    /**
-     * @var array Registered complete callbacks
-     */
+    /** @var array Registered complete callbacks */
     private array $onCompleteCallbacks = [];
 
-    /**
-     * @var array Registered error callbacks
-     */
+    /** @var array Registered error callbacks */
     private array $onErrorCallbacks = [];
 
     /**
      * Creates a new StreamHandler instance.
      *
-     * @param string           $provider  The provider type
-     * @param SSEParser|null   $sseParser Optional SSE parser
-     * @param StreamBuffer|null $buffer   Optional stream buffer
+     * @param string $provider The provider type
+     * @param SSEParser|null $sseParser Optional SSE parser
+     * @param StreamBuffer|null $buffer Optional stream buffer
      */
     public function __construct(
         string $provider = self::PROVIDER_OPENAI,
@@ -84,8 +67,6 @@ class StreamHandler
      * Creates a StreamHandler for a specific provider.
      *
      * @param string $provider The provider name
-     *
-     * @return self
      */
     public static function forProvider(string $provider): self
     {
@@ -96,12 +77,11 @@ class StreamHandler
      * Registers a callback for chunk events.
      *
      * @param callable $callback The callback function
-     *
-     * @return self
      */
     public function onChunk(callable $callback): self
     {
         $this->onChunkCallbacks[] = $callback;
+
         return $this;
     }
 
@@ -109,12 +89,11 @@ class StreamHandler
      * Registers a callback for stream completion.
      *
      * @param callable $callback The callback function
-     *
-     * @return self
      */
     public function onComplete(callable $callback): self
     {
         $this->onCompleteCallbacks[] = $callback;
+
         return $this;
     }
 
@@ -122,12 +101,11 @@ class StreamHandler
      * Registers a callback for error events.
      *
      * @param callable $callback The callback function
-     *
-     * @return self
      */
     public function onError(callable $callback): self
     {
         $this->onErrorCallbacks[] = $callback;
+
         return $this;
     }
 
@@ -135,8 +113,6 @@ class StreamHandler
      * Processes a PSR-7 stream and returns a StreamResponse.
      *
      * @param PsrStreamInterface $stream The HTTP response stream
-     *
-     * @return StreamResponse
      */
     public function handle(PsrStreamInterface $stream): StreamResponse
     {
@@ -163,8 +139,6 @@ class StreamHandler
      * Processes a raw string stream.
      *
      * @param string $data The raw stream data
-     *
-     * @return StreamResponse
      */
     public function handleString(string $data): StreamResponse
     {
@@ -191,8 +165,6 @@ class StreamHandler
      * Processes an iterable of raw data lines.
      *
      * @param iterable $lines The raw data lines
-     *
-     * @return StreamResponse
      */
     public function handleLines(iterable $lines): StreamResponse
     {
@@ -216,11 +188,45 @@ class StreamHandler
     }
 
     /**
+     * Gets the provider type.
+     */
+    public function getProvider(): string
+    {
+        return $this->provider;
+    }
+
+    /**
+     * Sets the provider type.
+     *
+     * @param string $provider The provider type
+     */
+    public function setProvider(string $provider): self
+    {
+        $this->provider = $provider;
+
+        return $this;
+    }
+
+    /**
+     * Gets the SSE parser.
+     */
+    public function getSSEParser(): SSEParser
+    {
+        return $this->sseParser;
+    }
+
+    /**
+     * Gets the stream buffer.
+     */
+    public function getBuffer(): StreamBuffer
+    {
+        return $this->buffer;
+    }
+
+    /**
      * Processes a PSR-7 stream and yields chunks.
      *
      * @param PsrStreamInterface $stream The HTTP response stream
-     *
-     * @return Generator
      */
     private function processStream(PsrStreamInterface $stream): Generator
     {
@@ -254,6 +260,7 @@ class StreamHandler
 
         // Process any remaining data in buffer
         $remaining = $this->buffer->flush();
+
         if ($remaining !== '') {
             $events = $this->sseParser->parseLine($remaining);
 
@@ -271,8 +278,6 @@ class StreamHandler
      * Processes raw string data.
      *
      * @param string $data The raw data
-     *
-     * @return Generator
      */
     private function processStringData(string $data): Generator
     {
@@ -284,8 +289,6 @@ class StreamHandler
      * Processes lines of SSE data.
      *
      * @param iterable $lines The lines to process
-     *
-     * @return Generator
      */
     private function processLines(iterable $lines): Generator
     {
@@ -310,8 +313,6 @@ class StreamHandler
      * Parses an SSE event into a StreamChunk.
      *
      * @param array $event The parsed SSE event
-     *
-     * @return StreamChunk|null
      */
     private function parseEvent(array $event): ?StreamChunk
     {
@@ -334,8 +335,6 @@ class StreamHandler
      * Parses an OpenAI streaming event.
      *
      * @param array $event The event data
-     *
-     * @return StreamChunk|null
      */
     private function parseOpenAIEvent(array $event): ?StreamChunk
     {
@@ -372,6 +371,7 @@ class StreamHandler
             if (isset($parsed['model'])) {
                 return StreamChunk::messageStart($parsed['model']);
             }
+
             return null;
         }
 
@@ -398,6 +398,7 @@ class StreamHandler
 
         // Get usage if available
         $usage = null;
+
         if (isset($parsed['usage'])) {
             $usage = new Usage(
                 $parsed['usage']['prompt_tokens'] ?? 0,
@@ -434,8 +435,6 @@ class StreamHandler
      * Parses an Anthropic streaming event.
      *
      * @param array $event The event data
-     *
-     * @return StreamChunk|null
      */
     private function parseAnthropicEvent(array $event): ?StreamChunk
     {
@@ -463,6 +462,7 @@ class StreamHandler
         switch ($eventType) {
             case 'message_start':
                 $model = $parsed['message']['model'] ?? null;
+
                 return StreamChunk::messageStart($model, [
                     'id' => $parsed['message']['id'] ?? null,
                 ]);
@@ -477,6 +477,7 @@ class StreamHandler
                         'id' => $parsed['content_block']['id'] ?? '',
                         'name' => $parsed['content_block']['name'] ?? '',
                     ];
+
                     return StreamChunk::toolCallDelta($toolDelta, $index);
                 }
 
@@ -492,6 +493,7 @@ class StreamHandler
 
                 if ($deltaType === 'text_delta') {
                     $text = $parsed['delta']['text'] ?? '';
+
                     return StreamChunk::content($text, $index);
                 }
 
@@ -500,6 +502,7 @@ class StreamHandler
                         'index' => $index,
                         'input' => $parsed['delta']['partial_json'] ?? '',
                     ];
+
                     return StreamChunk::toolCallDelta($toolDelta, $index);
                 }
 
@@ -546,8 +549,6 @@ class StreamHandler
      * Parses a Google streaming event.
      *
      * @param array $event The event data
-     *
-     * @return StreamChunk|null
      */
     private function parseGoogleEvent(array $event): ?StreamChunk
     {
@@ -561,6 +562,7 @@ class StreamHandler
         if (strpos($data, '[') === 0) {
             // Array format - get first item
             $parsed = json_decode($data, true);
+
             if (is_array($parsed) && !empty($parsed)) {
                 $parsed = $parsed[0];
             }
@@ -594,6 +596,7 @@ class StreamHandler
 
         // Get usage metadata
         $usage = null;
+
         if (isset($parsed['usageMetadata'])) {
             $usage = new Usage(
                 $parsed['usageMetadata']['promptTokenCount'] ?? 0,
@@ -631,6 +634,7 @@ class StreamHandler
         // Handle finish
         if ($finishReason !== null) {
             $mappedReason = $this->mapGoogleFinishReason($finishReason);
+
             return new StreamChunk(
                 StreamChunk::TYPE_MESSAGE_STOP,
                 $textContent,
@@ -654,8 +658,6 @@ class StreamHandler
      * Maps Google finish reason to standard format.
      *
      * @param string $reason The Google finish reason
-     *
-     * @return string
      */
     private function mapGoogleFinishReason(string $reason): string
     {
@@ -668,48 +670,5 @@ class StreamHandler
         ];
 
         return $mapping[$reason] ?? Response::FINISH_STOP;
-    }
-
-    /**
-     * Gets the provider type.
-     *
-     * @return string
-     */
-    public function getProvider(): string
-    {
-        return $this->provider;
-    }
-
-    /**
-     * Sets the provider type.
-     *
-     * @param string $provider The provider type
-     *
-     * @return self
-     */
-    public function setProvider(string $provider): self
-    {
-        $this->provider = $provider;
-        return $this;
-    }
-
-    /**
-     * Gets the SSE parser.
-     *
-     * @return SSEParser
-     */
-    public function getSSEParser(): SSEParser
-    {
-        return $this->sseParser;
-    }
-
-    /**
-     * Gets the stream buffer.
-     *
-     * @return StreamBuffer
-     */
-    public function getBuffer(): StreamBuffer
-    {
-        return $this->buffer;
     }
 }

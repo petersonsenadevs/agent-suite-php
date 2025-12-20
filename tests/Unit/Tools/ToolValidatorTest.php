@@ -22,23 +22,6 @@ class ToolValidatorTest extends TestCase
         $this->validator = new ToolValidator();
     }
 
-    private function createToolWithSchema(array $schema): ToolInterface
-    {
-        return new class($schema) extends AbstractTool {
-            public function __construct(array $schema)
-            {
-                $this->name = 'test_tool';
-                $this->description = 'Test tool';
-                $this->parameters = $schema;
-            }
-
-            protected function handle(array $arguments)
-            {
-                return null;
-            }
-        };
-    }
-
     public function testValidateValidArguments(): void
     {
         $tool = $this->createToolWithSchema([
@@ -396,5 +379,21 @@ class ToolValidatorTest extends TestCase
         $this->expectException(ValidationException::class);
 
         $this->validator->validate($tool, ['numbers' => [1, 'two', 3]]);
+    }
+
+    private function createToolWithSchema(array $schema): ToolInterface
+    {
+        return new class($schema) extends AbstractTool {
+            public function __construct(array $schema)
+            {
+                $this->name = 'test_tool';
+                $this->description = 'Test tool';
+                $this->parameters = $schema;
+            }
+
+            protected function handle(array $arguments)
+            {
+            }
+        };
     }
 }

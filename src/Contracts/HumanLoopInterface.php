@@ -10,8 +10,6 @@ namespace AgentPHP\Contracts;
  * This interface defines the contract for managing human approval workflows.
  * It allows tools to request approval before execution and provides hooks
  * for approval/rejection callbacks.
- *
- * @package AgentPHP\Contracts
  */
 interface HumanLoopInterface
 {
@@ -24,10 +22,10 @@ interface HumanLoopInterface
      *
      * @param mixed $request The approval request object (AgentPHP\HumanLoop\ApprovalRequest)
      *
-     * @return bool True if approved, false if rejected
-     *
      * @throws \AgentPHP\Exceptions\TimeoutException If the approval times out
      * @throws \AgentPHP\Exceptions\HumanApprovalException If the approval process fails
+     *
+     * @return bool True if approved, false if rejected
      */
     public function requestApproval($request): bool;
 
@@ -44,8 +42,6 @@ interface HumanLoopInterface
      * ```
      *
      * @param callable $callback The callback function to register
-     *
-     * @return void
      */
     public function onApproval(callable $callback): void;
 
@@ -65,8 +61,6 @@ interface HumanLoopInterface
      * ```
      *
      * @param callable $callback The callback function to register
-     *
-     * @return void
      */
     public function onRejection(callable $callback): void;
 
@@ -77,8 +71,6 @@ interface HumanLoopInterface
      * rejected and a TimeoutException will be thrown.
      *
      * @param int $seconds The timeout in seconds
-     *
-     * @return void
      */
     public function setTimeout(int $seconds): void;
 }

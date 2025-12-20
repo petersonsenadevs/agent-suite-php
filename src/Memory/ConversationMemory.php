@@ -13,24 +13,16 @@ use JsonSerializable;
  *
  * Stores the complete conversation history including an optional
  * system message that is always included at the beginning.
- *
- * @package AgentPHP\Memory
  */
 class ConversationMemory implements MemoryInterface, JsonSerializable
 {
-    /**
-     * @var InMemoryStore The message store
-     */
+    /** @var InMemoryStore The message store */
     private InMemoryStore $store;
 
-    /**
-     * @var Message|null The system message
-     */
+    /** @var Message|null The system message */
     private ?Message $systemMessage = null;
 
-    /**
-     * @var TokenCounter Token counter
-     */
+    /** @var TokenCounter Token counter */
     private TokenCounter $tokenCounter;
 
     /**
@@ -45,14 +37,35 @@ class ConversationMemory implements MemoryInterface, JsonSerializable
     }
 
     /**
+     * Creates from array format.
+     *
+     * @param array $data The data array
+     * @param TokenCounter|null $tokenCounter Optional token counter
+     */
+    public static function fromArray(array $data, ?TokenCounter $tokenCounter = null): self
+    {
+        $memory = new self($tokenCounter);
+
+        if (isset($data['system_message'])) {
+            $memory->setSystemMessage(Message::fromArray($data['system_message']));
+        }
+
+        if (isset($data['messages'])) {
+            foreach ($data['messages'] as $messageData) {
+                $memory->add(Message::fromArray($messageData));
+            }
+        }
+
+        return $memory;
+    }
+
+    /**
      * Sets the system message.
      *
      * The system message is always included at the beginning of the
      * message list returned by getMessages().
      *
      * @param Message|string $message The system message or content string
-     *
-     * @return self
      */
     public function setSystemMessage($message): self
     {
@@ -67,8 +80,6 @@ class ConversationMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Gets the system message.
-     *
-     * @return Message|null
      */
     public function getSystemMessage(): ?Message
     {
@@ -77,8 +88,6 @@ class ConversationMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Checks if a system message is set.
-     *
-     * @return bool
      */
     public function hasSystemMessage(): bool
     {
@@ -87,8 +96,6 @@ class ConversationMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Clears the system message.
-     *
-     * @return self
      */
     public function clearSystemMessage(): self
     {
@@ -101,8 +108,6 @@ class ConversationMemory implements MemoryInterface, JsonSerializable
      * Adds a message to the conversation.
      *
      * @param Message $message The message to add
-     *
-     * @return void
      */
     public function add($message): void
     {
@@ -113,9 +118,7 @@ class ConversationMemory implements MemoryInterface, JsonSerializable
      * Adds a user message.
      *
      * @param string $content The message content
-     * @param array  $metadata Optional metadata
-     *
-     * @return self
+     * @param array $metadata Optional metadata
      */
     public function addUserMessage(string $content, array $metadata = []): self
     {
@@ -128,9 +131,7 @@ class ConversationMemory implements MemoryInterface, JsonSerializable
      * Adds an assistant message.
      *
      * @param string $content The message content
-     * @param array  $metadata Optional metadata
-     *
-     * @return self
+     * @param array $metadata Optional metadata
      */
     public function addAssistantMessage(string $content, array $metadata = []): self
     {
@@ -142,12 +143,10 @@ class ConversationMemory implements MemoryInterface, JsonSerializable
     /**
      * Adds a tool message.
      *
-     * @param string $content    The tool result content
+     * @param string $content The tool result content
      * @param string $toolCallId The tool call ID
-     * @param string $toolName   The tool name
-     * @param array  $metadata   Optional metadata
-     *
-     * @return self
+     * @param string $toolName The tool name
+     * @param array $metadata Optional metadata
      */
     public function addToolMessage(
         string $content,
@@ -218,8 +217,6 @@ class ConversationMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Clears all messages (including system message).
-     *
-     * @return void
      */
     public function clear(): void
     {
@@ -229,8 +226,6 @@ class ConversationMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Clears conversation messages but keeps system message.
-     *
-     * @return self
      */
     public function clearConversation(): self
     {
@@ -241,8 +236,6 @@ class ConversationMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Gets the token count including system message.
-     *
-     * @return int
      */
     public function getTokenCount(): int
     {
@@ -257,8 +250,6 @@ class ConversationMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Gets the token count of just the system message.
-     *
-     * @return int
      */
     public function getSystemMessageTokenCount(): int
     {
@@ -271,8 +262,6 @@ class ConversationMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Gets the token count of conversation messages only.
-     *
-     * @return int
      */
     public function getConversationTokenCount(): int
     {
@@ -281,8 +270,6 @@ class ConversationMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Gets the message count (excluding system message).
-     *
-     * @return int
      */
     public function getMessageCount(): int
     {
@@ -291,15 +278,13 @@ class ConversationMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Gets the total message count (including system message).
-     *
-     * @return int
      */
     public function getTotalMessageCount(): int
     {
         $count = count($this->store);
 
         if ($this->systemMessage !== null) {
-            $count++;
+            ++$count;
         }
 
         return $count;
@@ -307,8 +292,6 @@ class ConversationMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Checks if the conversation is empty.
-     *
-     * @return bool
      */
     public function isEmpty(): bool
     {
@@ -317,8 +300,6 @@ class ConversationMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Gets the last message.
-     *
-     * @return Message|null
      */
     public function getLastMessage(): ?Message
     {
@@ -327,8 +308,6 @@ class ConversationMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Gets the last user message.
-     *
-     * @return Message|null
      */
     public function getLastUserMessage(): ?Message
     {
@@ -339,8 +318,6 @@ class ConversationMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Gets the last assistant message.
-     *
-     * @return Message|null
      */
     public function getLastAssistantMessage(): ?Message
     {
@@ -351,8 +328,6 @@ class ConversationMemory implements MemoryInterface, JsonSerializable
 
     /**
      * Converts to array format.
-     *
-     * @return array
      */
     public function toArray(): array
     {
@@ -368,32 +343,7 @@ class ConversationMemory implements MemoryInterface, JsonSerializable
     }
 
     /**
-     * Creates from array format.
-     *
-     * @param array             $data         The data array
-     * @param TokenCounter|null $tokenCounter Optional token counter
-     *
-     * @return self
-     */
-    public static function fromArray(array $data, ?TokenCounter $tokenCounter = null): self
-    {
-        $memory = new self($tokenCounter);
-
-        if (isset($data['system_message'])) {
-            $memory->setSystemMessage(Message::fromArray($data['system_message']));
-        }
-
-        if (isset($data['messages'])) {
-            foreach ($data['messages'] as $messageData) {
-                $memory->add(Message::fromArray($messageData));
-            }
-        }
-
-        return $memory;
-    }
-
-    /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function jsonSerialize(): array
     {

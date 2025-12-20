@@ -12,38 +12,28 @@ use JsonSerializable;
  *
  * When the LLM decides to use a tool, it generates a ToolCall containing
  * the tool name, arguments, and a unique ID for tracking.
- *
- * @package AgentPHP\Tools
  */
 class ToolCall implements JsonSerializable
 {
-    /**
-     * @var string Unique identifier for this tool call
-     */
+    /** @var string Unique identifier for this tool call */
     private string $id;
 
-    /**
-     * @var string The name of the tool to call
-     */
+    /** @var string The name of the tool to call */
     private string $name;
 
-    /**
-     * @var array The arguments to pass to the tool
-     */
+    /** @var array The arguments to pass to the tool */
     private array $arguments;
 
-    /**
-     * @var string|null The type of tool call (e.g., 'function')
-     */
+    /** @var string|null The type of tool call (e.g., 'function') */
     private ?string $type;
 
     /**
      * Creates a new ToolCall instance.
      *
-     * @param string      $id        Unique identifier for this tool call
-     * @param string      $name      The name of the tool to call
-     * @param array       $arguments The arguments to pass to the tool
-     * @param string|null $type      The type of tool call
+     * @param string $id Unique identifier for this tool call
+     * @param string $name The name of the tool to call
+     * @param array $arguments The arguments to pass to the tool
+     * @param string|null $type The type of tool call
      *
      * @throws ValidationException If required fields are empty
      */
@@ -68,127 +58,9 @@ class ToolCall implements JsonSerializable
     }
 
     /**
-     * Gets the tool call ID.
-     *
-     * @return string
-     */
-    public function getId(): string
-    {
-        return $this->id;
-    }
-
-    /**
-     * Gets the tool name.
-     *
-     * @return string
-     */
-    public function getName(): string
-    {
-        return $this->name;
-    }
-
-    /**
-     * Gets the tool arguments.
-     *
-     * @return array
-     */
-    public function getArguments(): array
-    {
-        return $this->arguments;
-    }
-
-    /**
-     * Gets a specific argument value.
-     *
-     * @param string $key     The argument key
-     * @param mixed  $default Default value if key doesn't exist
-     *
-     * @return mixed
-     */
-    public function getArgument(string $key, $default = null)
-    {
-        return $this->arguments[$key] ?? $default;
-    }
-
-    /**
-     * Checks if an argument exists.
-     *
-     * @param string $key The argument key
-     *
-     * @return bool
-     */
-    public function hasArgument(string $key): bool
-    {
-        return array_key_exists($key, $this->arguments);
-    }
-
-    /**
-     * Gets the tool call type.
-     *
-     * @return string|null
-     */
-    public function getType(): ?string
-    {
-        return $this->type;
-    }
-
-    /**
-     * Converts the tool call to an array.
-     *
-     * @return array
-     */
-    public function toArray(): array
-    {
-        $data = [
-            'id' => $this->id,
-            'type' => $this->type,
-            'function' => [
-                'name' => $this->name,
-                'arguments' => $this->arguments,
-            ],
-        ];
-
-        return $data;
-    }
-
-    /**
-     * Converts to OpenAI format.
-     *
-     * @return array
-     */
-    public function toOpenAIFormat(): array
-    {
-        return [
-            'id' => $this->id,
-            'type' => 'function',
-            'function' => [
-                'name' => $this->name,
-                'arguments' => json_encode($this->arguments),
-            ],
-        ];
-    }
-
-    /**
-     * Converts to Anthropic format.
-     *
-     * @return array
-     */
-    public function toAnthropicFormat(): array
-    {
-        return [
-            'id' => $this->id,
-            'type' => 'tool_use',
-            'name' => $this->name,
-            'input' => $this->arguments,
-        ];
-    }
-
-    /**
      * Creates a ToolCall from an array.
      *
      * @param array $data The array data
-     *
-     * @return self
      *
      * @throws ValidationException If required fields are missing
      */
@@ -200,6 +72,7 @@ class ToolCall implements JsonSerializable
 
         // Handle both direct format and nested function format
         $name = $data['name'] ?? ($data['function']['name'] ?? null);
+
         if ($name === null) {
             throw new ValidationException('Tool name is required');
         }
@@ -224,12 +97,11 @@ class ToolCall implements JsonSerializable
      * Creates a ToolCall from OpenAI format.
      *
      * @param array $data The OpenAI tool call data
-     *
-     * @return self
      */
     public static function fromOpenAIFormat(array $data): self
     {
         $arguments = [];
+
         if (isset($data['function']['arguments'])) {
             $decoded = json_decode($data['function']['arguments'], true);
             $arguments = $decoded !== null ? $decoded : [];
@@ -247,8 +119,6 @@ class ToolCall implements JsonSerializable
      * Creates a ToolCall from Anthropic format.
      *
      * @param array $data The Anthropic tool use data
-     *
-     * @return self
      */
     public static function fromAnthropicFormat(array $data): self
     {
@@ -261,9 +131,105 @@ class ToolCall implements JsonSerializable
     }
 
     /**
-     * Serializes the tool call to JSON.
+     * Gets the tool call ID.
+     */
+    public function getId(): string
+    {
+        return $this->id;
+    }
+
+    /**
+     * Gets the tool name.
+     */
+    public function getName(): string
+    {
+        return $this->name;
+    }
+
+    /**
+     * Gets the tool arguments.
+     */
+    public function getArguments(): array
+    {
+        return $this->arguments;
+    }
+
+    /**
+     * Gets a specific argument value.
      *
-     * @return array
+     * @param string $key The argument key
+     * @param mixed $default Default value if key doesn't exist
+     *
+     * @return mixed
+     */
+    public function getArgument(string $key, $default = null)
+    {
+        return $this->arguments[$key] ?? $default;
+    }
+
+    /**
+     * Checks if an argument exists.
+     *
+     * @param string $key The argument key
+     */
+    public function hasArgument(string $key): bool
+    {
+        return array_key_exists($key, $this->arguments);
+    }
+
+    /**
+     * Gets the tool call type.
+     */
+    public function getType(): ?string
+    {
+        return $this->type;
+    }
+
+    /**
+     * Converts the tool call to an array.
+     */
+    public function toArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'type' => $this->type,
+            'function' => [
+                'name' => $this->name,
+                'arguments' => $this->arguments,
+            ],
+        ];
+    }
+
+    /**
+     * Converts to OpenAI format.
+     */
+    public function toOpenAIFormat(): array
+    {
+        return [
+            'id' => $this->id,
+            'type' => 'function',
+            'function' => [
+                'name' => $this->name,
+                'arguments' => json_encode($this->arguments),
+            ],
+        ];
+    }
+
+    /**
+     * Converts to Anthropic format.
+     */
+    public function toAnthropicFormat(): array
+    {
+        return [
+            'id' => $this->id,
+            'type' => 'tool_use',
+            'name' => $this->name,
+            'input' => $this->arguments,
+        ];
+    }
+
+    /**
+     * Serializes the tool call to JSON.
      */
     public function jsonSerialize(): array
     {

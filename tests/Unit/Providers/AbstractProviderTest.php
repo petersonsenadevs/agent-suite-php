@@ -22,58 +22,6 @@ use PHPUnit\Framework\TestCase;
  */
 class AbstractProviderTest extends TestCase
 {
-    private function createMockProvider(array $responses = []): AbstractProvider
-    {
-        $mock = new MockHandler($responses);
-        $handlerStack = HandlerStack::create($mock);
-        $client = new Client(['handler' => $handlerStack]);
-
-        $config = new ProviderConfig('test-key', 'test-model');
-
-        return new class ($config, $client) extends AbstractProvider {
-            public function getName(): string
-            {
-                return 'test';
-            }
-
-            protected function getEndpoint(): string
-            {
-                return 'https://api.test.com/chat';
-            }
-
-            protected function getHeaders(): array
-            {
-                return [
-                    'Authorization' => 'Bearer ' . $this->config->getApiKey(),
-                    'Content-Type' => 'application/json',
-                ];
-            }
-
-            protected function formatRequest(array $messages, array $options): array
-            {
-                return [
-                    'model' => $this->config->getModel(),
-                    'messages' => $messages,
-                ];
-            }
-
-            protected function parseResponse(array $response): Response
-            {
-                return Response::text($response['content'] ?? '', $response['model'] ?? null);
-            }
-
-            protected function parseToolCall(array $data): ToolCall
-            {
-                return new ToolCall($data['id'], $data['name'], $data['arguments'] ?? []);
-            }
-
-            protected function formatTools(array $tools): array
-            {
-                return $tools;
-            }
-        };
-    }
-
     public function testImplementsInterface(): void
     {
         $provider = $this->createMockProvider([
@@ -211,7 +159,7 @@ class AbstractProviderTest extends TestCase
         $client = new Client(['handler' => $handlerStack]);
         $config = new ProviderConfig('test-key', 'test-model');
 
-        $provider = new class ($config, $client) extends AbstractProvider {
+        $provider = new class($config, $client) extends AbstractProvider {
             public function getName(): string
             {
                 return 'test';
@@ -252,5 +200,57 @@ class AbstractProviderTest extends TestCase
         $this->expectExceptionMessage('Connection refused');
 
         $provider->chat([['role' => 'user', 'content' => 'Hi']]);
+    }
+
+    private function createMockProvider(array $responses = []): AbstractProvider
+    {
+        $mock = new MockHandler($responses);
+        $handlerStack = HandlerStack::create($mock);
+        $client = new Client(['handler' => $handlerStack]);
+
+        $config = new ProviderConfig('test-key', 'test-model');
+
+        return new class($config, $client) extends AbstractProvider {
+            public function getName(): string
+            {
+                return 'test';
+            }
+
+            protected function getEndpoint(): string
+            {
+                return 'https://api.test.com/chat';
+            }
+
+            protected function getHeaders(): array
+            {
+                return [
+                    'Authorization' => 'Bearer ' . $this->config->getApiKey(),
+                    'Content-Type' => 'application/json',
+                ];
+            }
+
+            protected function formatRequest(array $messages, array $options): array
+            {
+                return [
+                    'model' => $this->config->getModel(),
+                    'messages' => $messages,
+                ];
+            }
+
+            protected function parseResponse(array $response): Response
+            {
+                return Response::text($response['content'] ?? '', $response['model'] ?? null);
+            }
+
+            protected function parseToolCall(array $data): ToolCall
+            {
+                return new ToolCall($data['id'], $data['name'], $data['arguments'] ?? []);
+            }
+
+            protected function formatTools(array $tools): array
+            {
+                return $tools;
+            }
+        };
     }
 }

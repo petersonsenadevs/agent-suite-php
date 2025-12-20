@@ -7,11 +7,11 @@ namespace AgentPHP\Tests\Unit\Middleware;
 use AgentPHP\Core\Message;
 use AgentPHP\Core\Request;
 use AgentPHP\Core\Response;
-use AgentPHP\Core\Usage;
 use AgentPHP\Middleware\LoggingMiddleware;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
+use RuntimeException;
 
 /**
  * @covers \AgentPHP\Middleware\LoggingMiddleware
@@ -19,6 +19,7 @@ use Psr\Log\LogLevel;
 class LoggingMiddlewareTest extends TestCase
 {
     private array $logs = [];
+
     private LoggerInterface $logger;
 
     protected function setUp(): void
@@ -42,7 +43,7 @@ class LoggingMiddlewareTest extends TestCase
             ->withProvider('openai')
             ->withModel('gpt-4');
 
-        $middleware->process($request, fn($r) => Response::text('Response'));
+        $middleware->process($request, fn ($r) => Response::text('Response'));
 
         $requestLog = $this->findLog('LLM request started');
         $this->assertNotNull($requestLog);
@@ -69,7 +70,7 @@ class LoggingMiddlewareTest extends TestCase
             ],
         ]);
 
-        $middleware->process($request, fn($r) => $response);
+        $middleware->process($request, fn ($r) => $response);
 
         $responseLog = $this->findLog('LLM request completed');
         $this->assertNotNull($responseLog);
@@ -89,9 +90,9 @@ class LoggingMiddlewareTest extends TestCase
 
         try {
             $middleware->process($request, function ($r) {
-                throw new \RuntimeException('Test error', 42);
+                throw new RuntimeException('Test error', 42);
             });
-        } catch (\RuntimeException $e) {
+        } catch (RuntimeException $e) {
             // Expected
         }
 
@@ -109,11 +110,11 @@ class LoggingMiddlewareTest extends TestCase
 
         $request = Request::fromString('Hello');
 
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Test error');
 
         $middleware->process($request, function ($r) {
-            throw new \RuntimeException('Test error');
+            throw new RuntimeException('Test error');
         });
     }
 
@@ -128,7 +129,7 @@ class LoggingMiddlewareTest extends TestCase
 
         $request = Request::fromString('Hello');
 
-        $middleware->process($request, fn($r) => Response::text('Response'));
+        $middleware->process($request, fn ($r) => Response::text('Response'));
 
         $requestLog = $this->findLog('LLM request started');
         $responseLog = $this->findLog('LLM request completed');
@@ -153,7 +154,7 @@ class LoggingMiddlewareTest extends TestCase
             ]
         );
 
-        $middleware->process($request, fn($r) => Response::text('Response'));
+        $middleware->process($request, fn ($r) => Response::text('Response'));
 
         $requestLog = $this->findLog('LLM request started');
         $options = $requestLog['context']['options'];
@@ -179,7 +180,7 @@ class LoggingMiddlewareTest extends TestCase
             ['temperature' => 0.7]
         );
 
-        $middleware->process($request, fn($r) => Response::text('Response'));
+        $middleware->process($request, fn ($r) => Response::text('Response'));
 
         $requestLog = $this->findLog('LLM request started');
         $responseLog = $this->findLog('LLM request completed');
@@ -197,7 +198,7 @@ class LoggingMiddlewareTest extends TestCase
         $this->assertSame($middleware, $result);
 
         $request = Request::chat([Message::user('Hello')], ['temp' => 0.5]);
-        $middleware->process($request, fn($r) => Response::text('Response'));
+        $middleware->process($request, fn ($r) => Response::text('Response'));
 
         $requestLog = $this->findLog('LLM request started');
         $this->assertArrayNotHasKey('options', $requestLog['context']);
@@ -213,7 +214,7 @@ class LoggingMiddlewareTest extends TestCase
             ['custom_secret' => 'sensitive-value']
         );
 
-        $middleware->process($request, fn($r) => Response::text('Response'));
+        $middleware->process($request, fn ($r) => Response::text('Response'));
 
         $requestLog = $this->findLog('LLM request started');
         $this->assertSame('***REDACTED***', $requestLog['context']['options']['custom_secret']);
@@ -224,7 +225,7 @@ class LoggingMiddlewareTest extends TestCase
         $middleware = new LoggingMiddleware($this->logger);
 
         $request = Request::fromString('Hello');
-        $middleware->process($request, fn($r) => Response::text('Response'));
+        $middleware->process($request, fn ($r) => Response::text('Response'));
 
         $requestLog = $this->findLog('LLM request started');
         $responseLog = $this->findLog('LLM request completed');
@@ -245,6 +246,7 @@ class LoggingMiddlewareTest extends TestCase
         $request = Request::fromString('Hello');
         $middleware->process($request, function ($r) {
             usleep(50000); // 50ms delay
+
             return Response::text('Response');
         });
 
@@ -265,7 +267,7 @@ class LoggingMiddlewareTest extends TestCase
             ],
         ]);
 
-        $middleware->process($request, fn($r) => $response);
+        $middleware->process($request, fn ($r) => $response);
 
         $requestLog = $this->findLog('LLM request started');
         $responseLog = $this->findLog('LLM request completed');
@@ -288,7 +290,7 @@ class LoggingMiddlewareTest extends TestCase
             ]
         );
 
-        $middleware->process($request, fn($r) => Response::text('Response'));
+        $middleware->process($request, fn ($r) => Response::text('Response'));
 
         $requestLog = $this->findLog('LLM request started');
         $options = $requestLog['context']['options'];
@@ -366,6 +368,7 @@ class LoggingMiddlewareTest extends TestCase
                 return $log;
             }
         }
+
         return null;
     }
 }

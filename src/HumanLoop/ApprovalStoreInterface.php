@@ -9,8 +9,6 @@ namespace AgentPHP\HumanLoop;
  *
  * Implementations of this interface provide persistence for
  * pending approval requests.
- *
- * @package AgentPHP\HumanLoop
  */
 interface ApprovalStoreInterface
 {
@@ -18,8 +16,6 @@ interface ApprovalStoreInterface
      * Saves an approval request.
      *
      * @param ApprovalRequest $request The request to save
-     *
-     * @return void
      */
     public function save(ApprovalRequest $request): void;
 
@@ -45,8 +41,6 @@ interface ApprovalStoreInterface
      * Checks if a request exists.
      *
      * @param string $requestId The request ID
-     *
-     * @return bool
      */
     public function has(string $requestId): bool;
 
@@ -66,15 +60,11 @@ interface ApprovalStoreInterface
 
     /**
      * Gets the count of stored requests.
-     *
-     * @return int
      */
     public function count(): int;
 
     /**
      * Clears all stored requests.
-     *
-     * @return void
      */
     public function clear(): void;
 }

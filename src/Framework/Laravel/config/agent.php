@@ -14,7 +14,6 @@ declare(strict_types=1);
  */
 
 return [
-
     /*
     |--------------------------------------------------------------------------
     | Default Provider
@@ -67,7 +66,6 @@ return [
     */
 
     'providers' => [
-
         'openai' => [
             'api_key' => null, // Set via env('OPENAI_API_KEY') after publishing
             'model' => 'gpt-4',
@@ -89,7 +87,6 @@ return [
             'base_url' => null,
             'timeout' => 30,
         ],
-
     ],
 
     /*
@@ -149,7 +146,6 @@ return [
     */
 
     'middleware' => [
-
         'logging' => [
             'enabled' => false,
             'level' => 'debug',
@@ -172,7 +168,6 @@ return [
             'enabled' => false,
             'ttl' => 3600,
         ],
-
     ],
 
     /*
@@ -194,5 +189,4 @@ return [
     'tools' => [
         // Add your tool classes here
     ],
-
 ];

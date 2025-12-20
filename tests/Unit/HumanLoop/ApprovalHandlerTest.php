@@ -6,11 +6,12 @@ namespace AgentPHP\Tests\Unit\HumanLoop;
 
 use AgentPHP\Contracts\HumanLoopInterface;
 use AgentPHP\Exceptions\HumanApprovalException;
-use AgentPHP\Exceptions\TimeoutException;
 use AgentPHP\HumanLoop\ApprovalHandler;
 use AgentPHP\HumanLoop\ApprovalRequest;
 use AgentPHP\HumanLoop\InMemoryApprovalStore;
 use AgentPHP\Tools\ToolCall;
+use Exception;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -191,7 +192,7 @@ class ApprovalHandlerTest extends TestCase
 
         try {
             $handler->requestApproval($request);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             // Expected
         }
 
@@ -300,7 +301,7 @@ class ApprovalHandlerTest extends TestCase
     {
         $handler = new ApprovalHandler();
 
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
 
         $handler->requestApproval('not an ApprovalRequest');
     }

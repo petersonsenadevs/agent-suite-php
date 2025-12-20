@@ -9,60 +9,45 @@ use AgentPHP\Core\Request;
 use AgentPHP\Exceptions\ProviderException;
 use AgentPHP\Exceptions\RateLimitException;
 use AgentPHP\Exceptions\TimeoutException;
+use Throwable;
 
 /**
  * Middleware for automatic retry with exponential backoff.
  *
  * Retries failed requests based on configurable rules,
  * with exponential backoff and jitter for rate limiting.
- *
- * @package AgentPHP\Middleware
  */
 class RetryMiddleware implements MiddlewareInterface
 {
-    /**
-     * @var int Maximum number of retry attempts
-     */
+    /** @var int Maximum number of retry attempts */
     private int $maxRetries;
 
-    /**
-     * @var int Initial delay in milliseconds
-     */
+    /** @var int Initial delay in milliseconds */
     private int $initialDelayMs;
 
-    /**
-     * @var float Multiplier for exponential backoff
-     */
+    /** @var float Multiplier for exponential backoff */
     private float $multiplier;
 
-    /**
-     * @var int Maximum delay in milliseconds
-     */
+    /** @var int Maximum delay in milliseconds */
     private int $maxDelayMs;
 
-    /**
-     * @var bool Whether to add jitter to delays
-     */
+    /** @var bool Whether to add jitter to delays */
     private bool $useJitter;
 
-    /**
-     * @var array Exception classes that should trigger retry
-     */
+    /** @var array Exception classes that should trigger retry */
     private array $retryableExceptions;
 
-    /**
-     * @var callable|null Callback for retry events
-     */
-    private $onRetry = null;
+    /** @var callable|null Callback for retry events */
+    private $onRetry;
 
     /**
      * Creates a new RetryMiddleware instance.
      *
-     * @param int   $maxRetries          Maximum retry attempts
-     * @param int   $initialDelayMs      Initial delay in milliseconds
-     * @param float $multiplier          Backoff multiplier
-     * @param int   $maxDelayMs          Maximum delay in milliseconds
-     * @param bool  $useJitter           Whether to use jitter
+     * @param int $maxRetries Maximum retry attempts
+     * @param int $initialDelayMs Initial delay in milliseconds
+     * @param float $multiplier Backoff multiplier
+     * @param int $maxDelayMs Maximum delay in milliseconds
+     * @param bool $useJitter Whether to use jitter
      * @param array $retryableExceptions Exception classes to retry
      */
     public function __construct(
@@ -90,8 +75,6 @@ class RetryMiddleware implements MiddlewareInterface
      * Creates a middleware with default settings.
      *
      * @param int $maxRetries Maximum retries
-     *
-     * @return self
      */
     public static function withDefaults(int $maxRetries = 3): self
     {
@@ -109,14 +92,14 @@ class RetryMiddleware implements MiddlewareInterface
         while ($attempt <= $this->maxRetries) {
             try {
                 return $next($request);
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $lastException = $e;
 
                 if (!$this->shouldRetry($e, $attempt)) {
                     throw $e;
                 }
 
-                $attempt++;
+                ++$attempt;
 
                 if ($attempt <= $this->maxRetries) {
                     $delay = $this->calculateDelay($e, $attempt);
@@ -130,14 +113,77 @@ class RetryMiddleware implements MiddlewareInterface
     }
 
     /**
+     * Sets the retry callback.
+     *
+     * @param callable $callback The callback (Request, Throwable, attempt, delay)
+     */
+    public function onRetry(callable $callback): self
+    {
+        $this->onRetry = $callback;
+
+        return $this;
+    }
+
+    /**
+     * Adds an exception class to the retryable list.
+     *
+     * @param string $exceptionClass The exception class
+     */
+    public function addRetryable(string $exceptionClass): self
+    {
+        if (!in_array($exceptionClass, $this->retryableExceptions, true)) {
+            $this->retryableExceptions[] = $exceptionClass;
+        }
+
+        return $this;
+    }
+
+    /**
+     * Removes an exception class from the retryable list.
+     *
+     * @param string $exceptionClass The exception class
+     */
+    public function removeRetryable(string $exceptionClass): self
+    {
+        $this->retryableExceptions = array_filter(
+            $this->retryableExceptions,
+            fn ($class) => $class !== $exceptionClass
+        );
+
+        return $this;
+    }
+
+    /**
+     * Gets the maximum retries.
+     */
+    public function getMaxRetries(): int
+    {
+        return $this->maxRetries;
+    }
+
+    /**
+     * Gets the initial delay.
+     */
+    public function getInitialDelayMs(): int
+    {
+        return $this->initialDelayMs;
+    }
+
+    /**
+     * Gets the multiplier.
+     */
+    public function getMultiplier(): float
+    {
+        return $this->multiplier;
+    }
+
+    /**
      * Determines if an exception should trigger a retry.
      *
-     * @param \Throwable $exception The exception
-     * @param int        $attempt   Current attempt number
-     *
-     * @return bool
+     * @param Throwable $exception The exception
+     * @param int $attempt Current attempt number
      */
-    private function shouldRetry(\Throwable $exception, int $attempt): bool
+    private function shouldRetry(Throwable $exception, int $attempt): bool
     {
         // No more retries available
         if ($attempt >= $this->maxRetries) {
@@ -162,16 +208,17 @@ class RetryMiddleware implements MiddlewareInterface
     /**
      * Calculates the delay before the next retry.
      *
-     * @param \Throwable $exception The exception
-     * @param int        $attempt   Attempt number (1-based)
+     * @param Throwable $exception The exception
+     * @param int $attempt Attempt number (1-based)
      *
      * @return int Delay in milliseconds
      */
-    private function calculateDelay(\Throwable $exception, int $attempt): int
+    private function calculateDelay(Throwable $exception, int $attempt): int
     {
         // Use Retry-After header if available
         if ($exception instanceof RateLimitException) {
             $retryAfter = $exception->getRetryAfter();
+
             if ($retryAfter !== null) {
                 return min($retryAfter * 1000, $this->maxDelayMs);
             }
@@ -193,14 +240,12 @@ class RetryMiddleware implements MiddlewareInterface
     /**
      * Notifies about a retry attempt.
      *
-     * @param Request    $request   The request
-     * @param \Throwable $exception The exception
-     * @param int        $attempt   Attempt number
-     * @param int        $delay     Delay in milliseconds
-     *
-     * @return void
+     * @param Request $request The request
+     * @param Throwable $exception The exception
+     * @param int $attempt Attempt number
+     * @param int $delay Delay in milliseconds
      */
-    private function notifyRetry(Request $request, \Throwable $exception, int $attempt, int $delay): void
+    private function notifyRetry(Request $request, Throwable $exception, int $attempt, int $delay): void
     {
         if ($this->onRetry !== null) {
             ($this->onRetry)($request, $exception, $attempt, $delay);
@@ -211,90 +256,11 @@ class RetryMiddleware implements MiddlewareInterface
      * Sleeps for the specified duration.
      *
      * @param int $milliseconds Sleep duration in milliseconds
-     *
-     * @return void
      */
     private function sleep(int $milliseconds): void
     {
         if ($milliseconds > 0) {
             usleep($milliseconds * 1000);
         }
-    }
-
-    /**
-     * Sets the retry callback.
-     *
-     * @param callable $callback The callback (Request, Throwable, attempt, delay)
-     *
-     * @return self
-     */
-    public function onRetry(callable $callback): self
-    {
-        $this->onRetry = $callback;
-
-        return $this;
-    }
-
-    /**
-     * Adds an exception class to the retryable list.
-     *
-     * @param string $exceptionClass The exception class
-     *
-     * @return self
-     */
-    public function addRetryable(string $exceptionClass): self
-    {
-        if (!in_array($exceptionClass, $this->retryableExceptions, true)) {
-            $this->retryableExceptions[] = $exceptionClass;
-        }
-
-        return $this;
-    }
-
-    /**
-     * Removes an exception class from the retryable list.
-     *
-     * @param string $exceptionClass The exception class
-     *
-     * @return self
-     */
-    public function removeRetryable(string $exceptionClass): self
-    {
-        $this->retryableExceptions = array_filter(
-            $this->retryableExceptions,
-            fn($class) => $class !== $exceptionClass
-        );
-
-        return $this;
-    }
-
-    /**
-     * Gets the maximum retries.
-     *
-     * @return int
-     */
-    public function getMaxRetries(): int
-    {
-        return $this->maxRetries;
-    }
-
-    /**
-     * Gets the initial delay.
-     *
-     * @return int
-     */
-    public function getInitialDelayMs(): int
-    {
-        return $this->initialDelayMs;
-    }
-
-    /**
-     * Gets the multiplier.
-     *
-     * @return float
-     */
-    public function getMultiplier(): float
-    {
-        return $this->multiplier;
     }
 }

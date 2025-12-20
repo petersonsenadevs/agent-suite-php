@@ -10,6 +10,8 @@ use AgentPHP\Exceptions\ProviderException;
 use AgentPHP\Exceptions\RateLimitException;
 use AgentPHP\Exceptions\TimeoutException;
 use AgentPHP\Middleware\RetryMiddleware;
+use InvalidArgumentException;
+use LogicException;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -53,7 +55,8 @@ class RetryMiddlewareTest extends TestCase
 
         $attempts = 0;
         $response = $middleware->process($request, function ($r) use (&$attempts) {
-            $attempts++;
+            ++$attempts;
+
             return Response::text('Success');
         });
 
@@ -72,10 +75,12 @@ class RetryMiddlewareTest extends TestCase
 
         $attempts = 0;
         $response = $middleware->process($request, function ($r) use (&$attempts) {
-            $attempts++;
+            ++$attempts;
+
             if ($attempts < 3) {
                 throw RateLimitException::appLimit(60, 60, 1);
             }
+
             return Response::text('Success after retry');
         });
 
@@ -94,10 +99,12 @@ class RetryMiddlewareTest extends TestCase
 
         $attempts = 0;
         $response = $middleware->process($request, function ($r) use (&$attempts) {
-            $attempts++;
+            ++$attempts;
+
             if ($attempts < 2) {
                 throw new TimeoutException('Timeout');
             }
+
             return Response::text('Success');
         });
 
@@ -115,10 +122,12 @@ class RetryMiddlewareTest extends TestCase
 
         $attempts = 0;
         $response = $middleware->process($request, function ($r) use (&$attempts) {
-            $attempts++;
+            ++$attempts;
+
             if ($attempts < 2) {
                 throw new ProviderException('Server error', 500);
             }
+
             return Response::text('Success');
         });
 
@@ -132,11 +141,12 @@ class RetryMiddlewareTest extends TestCase
 
         $attempts = 0;
 
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
 
         $middleware->process($request, function ($r) use (&$attempts) {
-            $attempts++;
-            throw new \InvalidArgumentException('Not retryable');
+            ++$attempts;
+
+            throw new InvalidArgumentException('Not retryable');
         });
 
         $this->assertSame(1, $attempts);
@@ -156,7 +166,8 @@ class RetryMiddlewareTest extends TestCase
         $this->expectException(RateLimitException::class);
 
         $middleware->process($request, function ($r) use (&$attempts) {
-            $attempts++;
+            ++$attempts;
+
             throw RateLimitException::appLimit(60, 60, 1);
         });
 
@@ -185,10 +196,12 @@ class RetryMiddlewareTest extends TestCase
         $attempts = 0;
 
         $middleware->process($request, function ($r) use (&$attempts) {
-            $attempts++;
+            ++$attempts;
+
             if ($attempts <= 2) {
                 throw new TimeoutException('Timeout');
             }
+
             return Response::text('Success');
         });
 
@@ -205,16 +218,18 @@ class RetryMiddlewareTest extends TestCase
             useJitter: false,
             retryableExceptions: []
         );
-        $middleware->addRetryable(\LogicException::class);
+        $middleware->addRetryable(LogicException::class);
 
         $request = Request::fromString('Hello');
         $attempts = 0;
 
         $response = $middleware->process($request, function ($r) use (&$attempts) {
-            $attempts++;
+            ++$attempts;
+
             if ($attempts < 2) {
-                throw new \LogicException('Logic error');
+                throw new LogicException('Logic error');
             }
+
             return Response::text('Success');
         });
 
@@ -254,10 +269,12 @@ class RetryMiddlewareTest extends TestCase
         $attempts = 0;
 
         $middleware->process($request, function ($r) use (&$attempts) {
-            $attempts++;
+            ++$attempts;
+
             if ($attempts <= 3) {
                 throw new TimeoutException('Timeout');
             }
+
             return Response::text('Success');
         });
 
@@ -286,10 +303,12 @@ class RetryMiddlewareTest extends TestCase
         $attempts = 0;
 
         $middleware->process($request, function ($r) use (&$attempts) {
-            $attempts++;
+            ++$attempts;
+
             if ($attempts <= 3) {
                 throw new TimeoutException('Timeout');
             }
+
             return Response::text('Success');
         });
 
@@ -316,10 +335,12 @@ class RetryMiddlewareTest extends TestCase
         $attempts = 0;
 
         $middleware->process($request, function ($r) use (&$attempts) {
-            $attempts++;
+            ++$attempts;
+
             if ($attempts < 2) {
                 throw RateLimitException::providerLimit('openai', 5); // retry_after = 5 seconds
             }
+
             return Response::text('Success');
         });
 
@@ -337,7 +358,8 @@ class RetryMiddlewareTest extends TestCase
         $this->expectException(TimeoutException::class);
 
         $middleware->process($request, function ($r) use (&$attempts) {
-            $attempts++;
+            ++$attempts;
+
             throw new TimeoutException('Timeout');
         });
 
@@ -349,8 +371,8 @@ class RetryMiddlewareTest extends TestCase
         $middleware = new RetryMiddleware();
 
         $result = $middleware
-            ->onRetry(fn() => null)
-            ->addRetryable(\LogicException::class)
+            ->onRetry(fn () => null)
+            ->addRetryable(LogicException::class)
             ->removeRetryable(ProviderException::class);
 
         $this->assertSame($middleware, $result);

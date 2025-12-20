@@ -19,51 +19,6 @@ use PHPUnit\Framework\TestCase;
  */
 class GoogleProviderTest extends TestCase
 {
-    private function createProvider(array $responses = []): GoogleProvider
-    {
-        $mock = new MockHandler($responses);
-        $handlerStack = HandlerStack::create($mock);
-        $client = new Client(['handler' => $handlerStack]);
-
-        $config = ProviderConfig::forGoogle('google-api-key', 'gemini-pro');
-
-        return new GoogleProvider($config, $client);
-    }
-
-    private function createChatResponse(
-        string $content = 'Hello',
-        string $finishReason = 'STOP',
-        array $functionCalls = []
-    ): GuzzleResponse {
-        $parts = [];
-
-        if (!empty($content)) {
-            $parts[] = ['text' => $content];
-        }
-
-        foreach ($functionCalls as $fc) {
-            $parts[] = ['functionCall' => $fc];
-        }
-
-        return new GuzzleResponse(200, [], json_encode([
-            'candidates' => [
-                [
-                    'content' => [
-                        'parts' => $parts,
-                        'role' => 'model',
-                    ],
-                    'finishReason' => $finishReason,
-                    'safetyRatings' => [],
-                ],
-            ],
-            'usageMetadata' => [
-                'promptTokenCount' => 12,
-                'candidatesTokenCount' => 18,
-                'totalTokenCount' => 30,
-            ],
-        ]));
-    }
-
     public function testGetName(): void
     {
         $provider = $this->createProvider();
@@ -305,5 +260,50 @@ class GoogleProviderTest extends TestCase
 
         $metadata = $response->getMetadata();
         $this->assertNotNull($metadata->get('safety_ratings'));
+    }
+
+    private function createProvider(array $responses = []): GoogleProvider
+    {
+        $mock = new MockHandler($responses);
+        $handlerStack = HandlerStack::create($mock);
+        $client = new Client(['handler' => $handlerStack]);
+
+        $config = ProviderConfig::forGoogle('google-api-key', 'gemini-pro');
+
+        return new GoogleProvider($config, $client);
+    }
+
+    private function createChatResponse(
+        string $content = 'Hello',
+        string $finishReason = 'STOP',
+        array $functionCalls = []
+    ): GuzzleResponse {
+        $parts = [];
+
+        if (!empty($content)) {
+            $parts[] = ['text' => $content];
+        }
+
+        foreach ($functionCalls as $fc) {
+            $parts[] = ['functionCall' => $fc];
+        }
+
+        return new GuzzleResponse(200, [], json_encode([
+            'candidates' => [
+                [
+                    'content' => [
+                        'parts' => $parts,
+                        'role' => 'model',
+                    ],
+                    'finishReason' => $finishReason,
+                    'safetyRatings' => [],
+                ],
+            ],
+            'usageMetadata' => [
+                'promptTokenCount' => 12,
+                'candidatesTokenCount' => 18,
+                'totalTokenCount' => 30,
+            ],
+        ]));
     }
 }

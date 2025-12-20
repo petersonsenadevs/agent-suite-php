@@ -12,14 +12,10 @@ use Throwable;
  *
  * Provides additional context support for debugging and logging purposes.
  * All SDK-specific exceptions should extend this class.
- *
- * @package AgentPHP\Exceptions
  */
 class AgentException extends Exception
 {
-    /**
-     * Default error code for agent exceptions.
-     */
+    /** Default error code for agent exceptions. */
     public const CODE_GENERIC = 1000;
 
     /**
@@ -32,10 +28,10 @@ class AgentException extends Exception
     /**
      * Creates a new AgentException instance.
      *
-     * @param string         $message  The exception message
-     * @param int            $code     The exception code
+     * @param string $message The exception message
+     * @param int $code The exception code
      * @param Throwable|null $previous The previous throwable used for exception chaining
-     * @param array          $context  Additional context data
+     * @param array $context Additional context data
      */
     public function __construct(
         string $message = '',
@@ -45,6 +41,23 @@ class AgentException extends Exception
     ) {
         parent::__construct($message, $code, $previous);
         $this->context = $context;
+    }
+
+    /**
+     * Creates an exception with context.
+     *
+     * @param string $message The exception message
+     * @param array $context Additional context data
+     * @param Throwable|null $previous The previous throwable
+     *
+     * @return static
+     */
+    public static function withContext(
+        string $message,
+        array $context = [],
+        ?Throwable $previous = null
+    ): self {
+        return new static($message, static::CODE_GENERIC, $previous, $context);
     }
 
     /**
@@ -74,8 +87,8 @@ class AgentException extends Exception
     /**
      * Adds a single context value.
      *
-     * @param string $key   The context key
-     * @param mixed  $value The context value
+     * @param string $key The context key
+     * @param mixed $value The context value
      *
      * @return static
      */
@@ -90,8 +103,6 @@ class AgentException extends Exception
      * Checks if a context key exists.
      *
      * @param string $key The context key to check
-     *
-     * @return bool
      */
     public function hasContext(string $key): bool
     {
@@ -101,31 +112,14 @@ class AgentException extends Exception
     /**
      * Gets a specific context value.
      *
-     * @param string $key     The context key
-     * @param mixed  $default Default value if key doesn't exist
+     * @param string $key The context key
+     * @param mixed $default Default value if key doesn't exist
      *
      * @return mixed
      */
     public function getContextValue(string $key, $default = null)
     {
         return $this->context[$key] ?? $default;
-    }
-
-    /**
-     * Creates an exception with context.
-     *
-     * @param string         $message  The exception message
-     * @param array          $context  Additional context data
-     * @param Throwable|null $previous The previous throwable
-     *
-     * @return static
-     */
-    public static function withContext(
-        string $message,
-        array $context = [],
-        ?Throwable $previous = null
-    ): self {
-        return new static($message, static::CODE_GENERIC, $previous, $context);
     }
 
     /**

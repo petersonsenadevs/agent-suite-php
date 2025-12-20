@@ -10,14 +10,10 @@ namespace AgentPHP\HumanLoop;
  * Stores approval requests in memory. Suitable for single-request
  * scenarios or testing. For production use with multiple requests
  * or processes, use a persistent storage implementation.
- *
- * @package AgentPHP\HumanLoop
  */
 class InMemoryApprovalStore implements ApprovalStoreInterface
 {
-    /**
-     * @var ApprovalRequest[] Stored requests indexed by ID
-     */
+    /** @var ApprovalRequest[] Stored requests indexed by ID */
     private array $requests = [];
 
     /**
@@ -46,6 +42,7 @@ class InMemoryApprovalStore implements ApprovalStoreInterface
         }
 
         unset($this->requests[$requestId]);
+
         return true;
     }
 
@@ -72,7 +69,7 @@ class InMemoryApprovalStore implements ApprovalStoreInterface
     {
         return array_values(array_filter(
             $this->requests,
-            fn(ApprovalRequest $request) => $request->isExpired()
+            fn (ApprovalRequest $request) => $request->isExpired()
         ));
     }
 
@@ -103,7 +100,7 @@ class InMemoryApprovalStore implements ApprovalStoreInterface
     {
         return array_values(array_filter(
             $this->requests,
-            fn(ApprovalRequest $request) => $request->getType() === $type
+            fn (ApprovalRequest $request) => $request->getType() === $type
         ));
     }
 
@@ -118,7 +115,7 @@ class InMemoryApprovalStore implements ApprovalStoreInterface
     {
         return array_values(array_filter(
             $this->requests,
-            fn(ApprovalRequest $request) => $request->getStatus() === $status
+            fn (ApprovalRequest $request) => $request->getStatus() === $status
         ));
     }
 
@@ -131,7 +128,7 @@ class InMemoryApprovalStore implements ApprovalStoreInterface
     {
         return array_values(array_filter(
             $this->requests,
-            fn(ApprovalRequest $request) => $request->isPending() && !$request->isExpired()
+            fn (ApprovalRequest $request) => $request->isPending() && !$request->isExpired()
         ));
     }
 }

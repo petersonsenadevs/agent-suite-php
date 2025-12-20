@@ -12,8 +12,6 @@ use AgentPHP\Core\Message;
  * Provides approximate token counting for different LLM providers.
  * Uses heuristic-based estimation when provider-specific tokenizers
  * are not available.
- *
- * @package AgentPHP\Memory
  */
 class TokenCounter
 {
@@ -23,26 +21,20 @@ class TokenCounter
      */
     private const DEFAULT_CHARS_PER_TOKEN = 4;
 
-    /**
-     * Overhead tokens per message (for role, formatting, etc.)
-     */
+    /** Overhead tokens per message (for role, formatting, etc.) */
     private const MESSAGE_OVERHEAD = 4;
 
-    /**
-     * @var float Characters per token ratio
-     */
+    /** @var float Characters per token ratio */
     private float $charsPerToken;
 
-    /**
-     * @var int Overhead tokens per message
-     */
+    /** @var int Overhead tokens per message */
     private int $messageOverhead;
 
     /**
      * Creates a new TokenCounter instance.
      *
-     * @param float $charsPerToken   Characters per token ratio
-     * @param int   $messageOverhead Overhead tokens per message
+     * @param float $charsPerToken Characters per token ratio
+     * @param int $messageOverhead Overhead tokens per message
      */
     public function __construct(
         float $charsPerToken = self::DEFAULT_CHARS_PER_TOKEN,
@@ -54,8 +46,6 @@ class TokenCounter
 
     /**
      * Creates a counter configured for OpenAI models.
-     *
-     * @return self
      */
     public static function forOpenAI(): self
     {
@@ -64,8 +54,6 @@ class TokenCounter
 
     /**
      * Creates a counter configured for Anthropic models.
-     *
-     * @return self
      */
     public static function forAnthropic(): self
     {
@@ -74,8 +62,6 @@ class TokenCounter
 
     /**
      * Creates a counter configured for Google models.
-     *
-     * @return self
      */
     public static function forGoogle(): self
     {
@@ -173,8 +159,8 @@ class TokenCounter
     /**
      * Estimates how many messages can fit within a token limit.
      *
-     * @param Message[] $messages  The messages to check
-     * @param int       $maxTokens Maximum token limit
+     * @param Message[] $messages The messages to check
+     * @param int $maxTokens Maximum token limit
      *
      * @return int Number of messages that fit (from the end)
      */
@@ -184,7 +170,7 @@ class TokenCounter
         $count = count($messages);
         $tokens = 3; // conversation overhead
 
-        for ($i = $count - 1; $i >= 0; $i--) {
+        for ($i = $count - 1; $i >= 0; --$i) {
             $messageTokens = $this->countMessage($messages[$i]);
 
             if ($tokens + $messageTokens > $maxTokens) {
@@ -199,8 +185,6 @@ class TokenCounter
 
     /**
      * Gets the characters per token ratio.
-     *
-     * @return float
      */
     public function getCharsPerToken(): float
     {
@@ -209,8 +193,6 @@ class TokenCounter
 
     /**
      * Gets the message overhead.
-     *
-     * @return int
      */
     public function getMessageOverhead(): int
     {

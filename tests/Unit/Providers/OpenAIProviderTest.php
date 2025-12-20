@@ -19,51 +19,6 @@ use PHPUnit\Framework\TestCase;
  */
 class OpenAIProviderTest extends TestCase
 {
-    private function createProvider(array $responses = []): OpenAIProvider
-    {
-        $mock = new MockHandler($responses);
-        $handlerStack = HandlerStack::create($mock);
-        $client = new Client(['handler' => $handlerStack]);
-
-        $config = ProviderConfig::forOpenAI('sk-test-key', 'gpt-4');
-
-        return new OpenAIProvider($config, $client);
-    }
-
-    private function createChatResponse(
-        string $content = 'Hello',
-        string $finishReason = 'stop',
-        array $toolCalls = []
-    ): GuzzleResponse {
-        $messageData = [
-            'role' => 'assistant',
-            'content' => $content,
-        ];
-
-        if (!empty($toolCalls)) {
-            $messageData['tool_calls'] = $toolCalls;
-        }
-
-        return new GuzzleResponse(200, [], json_encode([
-            'id' => 'chatcmpl-123',
-            'object' => 'chat.completion',
-            'created' => time(),
-            'model' => 'gpt-4',
-            'choices' => [
-                [
-                    'index' => 0,
-                    'message' => $messageData,
-                    'finish_reason' => $finishReason,
-                ],
-            ],
-            'usage' => [
-                'prompt_tokens' => 10,
-                'completion_tokens' => 20,
-                'total_tokens' => 30,
-            ],
-        ]));
-    }
-
     public function testGetName(): void
     {
         $provider = $this->createProvider();
@@ -278,5 +233,50 @@ class OpenAIProviderTest extends TestCase
         ]);
 
         $this->assertSame('Response to message', $response->getContent());
+    }
+
+    private function createProvider(array $responses = []): OpenAIProvider
+    {
+        $mock = new MockHandler($responses);
+        $handlerStack = HandlerStack::create($mock);
+        $client = new Client(['handler' => $handlerStack]);
+
+        $config = ProviderConfig::forOpenAI('sk-test-key', 'gpt-4');
+
+        return new OpenAIProvider($config, $client);
+    }
+
+    private function createChatResponse(
+        string $content = 'Hello',
+        string $finishReason = 'stop',
+        array $toolCalls = []
+    ): GuzzleResponse {
+        $messageData = [
+            'role' => 'assistant',
+            'content' => $content,
+        ];
+
+        if (!empty($toolCalls)) {
+            $messageData['tool_calls'] = $toolCalls;
+        }
+
+        return new GuzzleResponse(200, [], json_encode([
+            'id' => 'chatcmpl-123',
+            'object' => 'chat.completion',
+            'created' => time(),
+            'model' => 'gpt-4',
+            'choices' => [
+                [
+                    'index' => 0,
+                    'message' => $messageData,
+                    'finish_reason' => $finishReason,
+                ],
+            ],
+            'usage' => [
+                'prompt_tokens' => 10,
+                'completion_tokens' => 20,
+                'total_tokens' => 30,
+            ],
+        ]));
     }
 }
