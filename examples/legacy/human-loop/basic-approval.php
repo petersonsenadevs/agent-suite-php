@@ -19,38 +19,26 @@ use AgentPHP\Tools\AbstractTool;
  */
 class DeleteUserTool extends AbstractTool
 {
-    public function getName(): string
-    {
-        return 'delete_user';
-    }
+    protected string $name = 'delete_user';
 
-    public function getDescription(): string
-    {
-        return 'Permanently deletes a user from the system. This action cannot be undone.';
-    }
+    protected string $description = 'Permanently deletes a user from the system. This action cannot be undone.';
 
-    public function getParameters(): array
-    {
-        return [
-            'type' => 'object',
-            'properties' => [
-                'user_id' => [
-                    'type' => 'integer',
-                    'description' => 'The ID of the user to delete',
-                ],
-                'reason' => [
-                    'type' => 'string',
-                    'description' => 'Reason for deletion',
-                ],
+    protected array $parameters = [
+        'type' => 'object',
+        'properties' => [
+            'user_id' => [
+                'type' => 'integer',
+                'description' => 'The ID of the user to delete',
             ],
-            'required' => ['user_id', 'reason'],
-        ];
-    }
+            'reason' => [
+                'type' => 'string',
+                'description' => 'Reason for deletion',
+            ],
+        ],
+        'required' => ['user_id', 'reason'],
+    ];
 
-    public function requiresApproval(): bool
-    {
-        return true; // This tool requires human approval
-    }
+    protected bool $requiresApproval = true;
 
     protected function handle(array $arguments): string
     {
@@ -71,42 +59,30 @@ class DeleteUserTool extends AbstractTool
  */
 class SendEmailTool extends AbstractTool
 {
-    public function getName(): string
-    {
-        return 'send_email';
-    }
+    protected string $name = 'send_email';
 
-    public function getDescription(): string
-    {
-        return 'Sends an email to a user. Requires approval before sending.';
-    }
+    protected string $description = 'Sends an email to a user. Requires approval before sending.';
 
-    public function getParameters(): array
-    {
-        return [
-            'type' => 'object',
-            'properties' => [
-                'to' => [
-                    'type' => 'string',
-                    'description' => 'Recipient email address',
-                ],
-                'subject' => [
-                    'type' => 'string',
-                    'description' => 'Email subject',
-                ],
-                'body' => [
-                    'type' => 'string',
-                    'description' => 'Email body content',
-                ],
+    protected array $parameters = [
+        'type' => 'object',
+        'properties' => [
+            'to' => [
+                'type' => 'string',
+                'description' => 'Recipient email address',
             ],
-            'required' => ['to', 'subject', 'body'],
-        ];
-    }
+            'subject' => [
+                'type' => 'string',
+                'description' => 'Email subject',
+            ],
+            'body' => [
+                'type' => 'string',
+                'description' => 'Email body content',
+            ],
+        ],
+        'required' => ['to', 'subject', 'body'],
+    ];
 
-    public function requiresApproval(): bool
-    {
-        return true;
-    }
+    protected bool $requiresApproval = true;
 
     protected function handle(array $arguments): string
     {
@@ -118,18 +94,23 @@ class SendEmailTool extends AbstractTool
     }
 }
 
-// Create approval handler with CLI-based approval
-$approvalHandler = new CallbackApprovalHandler(
-    function (string $toolName, array $arguments): bool {
-        echo "\n╔══════════════════════════════════════════╗\n";
-        echo "║     HUMAN APPROVAL REQUIRED              ║\n";
-        echo "╠══════════════════════════════════════════╣\n";
-        echo "║ Tool: {$toolName}\n";
-        echo "║ Arguments:\n";
+// Create approval handler with CLI-based approval using resolver pattern
+$approvalHandler = CallbackApprovalHandler::withResolver(
+    function (\AgentPHP\HumanLoop\ApprovalRequest $request): ?bool {
+        $toolCall = $request->getToolCall();
+        $toolName = $toolCall ? $toolCall->getName() : 'unknown';
+        $arguments = $toolCall ? $toolCall->getArguments() : [];
+
+        echo "\n======================================\n";
+        echo "     HUMAN APPROVAL REQUIRED\n";
+        echo "======================================\n";
+        echo "Tool: {$toolName}\n";
+        echo "Arguments:\n";
         foreach ($arguments as $key => $value) {
-            echo "║   - {$key}: {$value}\n";
+            $val = is_array($value) ? json_encode($value) : $value;
+            echo "  - {$key}: {$val}\n";
         }
-        echo "╚══════════════════════════════════════════╝\n";
+        echo "======================================\n";
         echo "\nApprove this action? (yes/no): ";
 
         $input = trim(fgets(STDIN));
@@ -142,14 +123,15 @@ $approvalHandler = new CallbackApprovalHandler(
 $agent = AgentBuilder::create()
     ->withOpenAI(requireEnv('OPENAI_API_KEY'), 'gpt-4o-mini')
     ->withSystemPrompt(
-        'You are a system administrator assistant. You can delete users and send emails, ' .
-        'but these actions require human approval before execution.'
+        'You are a system administrator assistant with access to tools for deleting users and sending emails. ' .
+        'When a user asks you to delete a user or send an email, you MUST use the appropriate tool immediately. ' .
+        'Do not ask for confirmation - the system will handle approval automatically. Just call the tool directly.'
     )
     ->withTools([
         new DeleteUserTool(),
         new SendEmailTool(),
     ])
-    ->withHumanLoop($approvalHandler)
+    ->withHumanApproval($approvalHandler)
     ->build();
 
 echo "=== Human-in-the-Loop Approval Demo ===\n\n";

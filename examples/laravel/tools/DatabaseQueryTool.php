@@ -14,55 +14,45 @@ use Illuminate\Support\Facades\DB;
  */
 class DatabaseQueryTool extends AbstractTool
 {
+    protected string $name = 'database_query';
+
+    protected string $description = 'Query the database. Can list records, count, and search. Available tables: users, products, orders.';
+
+    protected array $parameters = [
+        'type' => 'object',
+        'properties' => [
+            'action' => [
+                'type' => 'string',
+                'enum' => ['list', 'count', 'find', 'search'],
+                'description' => 'The query action to perform',
+            ],
+            'table' => [
+                'type' => 'string',
+                'enum' => ['users', 'products', 'orders'],
+                'description' => 'The table to query',
+            ],
+            'id' => [
+                'type' => 'integer',
+                'description' => 'Record ID for find action',
+            ],
+            'search_field' => [
+                'type' => 'string',
+                'description' => 'Field to search in',
+            ],
+            'search_value' => [
+                'type' => 'string',
+                'description' => 'Value to search for',
+            ],
+            'limit' => [
+                'type' => 'integer',
+                'description' => 'Maximum records to return (default: 10)',
+            ],
+        ],
+        'required' => ['action', 'table'],
+    ];
+
     // Allowed tables that can be queried
     private array $allowedTables = ['users', 'products', 'orders'];
-
-    public function getName(): string
-    {
-        return 'database_query';
-    }
-
-    public function getDescription(): string
-    {
-        return 'Query the database. Can list records, count, and search. ' .
-               'Available tables: users, products, orders.';
-    }
-
-    public function getParameters(): array
-    {
-        return [
-            'type' => 'object',
-            'properties' => [
-                'action' => [
-                    'type' => 'string',
-                    'enum' => ['list', 'count', 'find', 'search'],
-                    'description' => 'The query action to perform',
-                ],
-                'table' => [
-                    'type' => 'string',
-                    'enum' => $this->allowedTables,
-                    'description' => 'The table to query',
-                ],
-                'id' => [
-                    'type' => 'integer',
-                    'description' => 'Record ID for find action',
-                ],
-                'search_field' => [
-                    'type' => 'string',
-                    'description' => 'Field to search in',
-                ],
-                'search_value' => [
-                    'type' => 'string',
-                    'description' => 'Value to search for',
-                ],
-                'limit' => [
-                    'type' => 'integer',
-                    'description' => 'Maximum records to return (default: 10)',
-                ],
-            ],
-            'required' => ['action', 'table'],
-        ];
-    }
 
     protected function handle(array $arguments): string
     {

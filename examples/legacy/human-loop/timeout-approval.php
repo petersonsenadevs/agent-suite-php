@@ -14,7 +14,6 @@ use AgentPHP\Core\AgentBuilder;
 use AgentPHP\HumanLoop\ApprovalHandler;
 use AgentPHP\HumanLoop\ApprovalRequest;
 use AgentPHP\HumanLoop\InMemoryApprovalStore;
-use AgentPHP\HumanLoop\TimeoutHandler;
 use AgentPHP\Tools\AbstractTool;
 
 /**
@@ -22,52 +21,30 @@ use AgentPHP\Tools\AbstractTool;
  */
 class PaymentTool extends AbstractTool
 {
-    public function getName(): string
-    {
-        return 'process_payment';
-    }
+    protected string $name = 'process_payment';
 
-    public function getDescription(): string
-    {
-        return 'Processes a payment. Requires approval for amounts over $100.';
-    }
+    protected string $description = 'Processes a payment. Requires approval for amounts over $100.';
 
-    public function getParameters(): array
-    {
-        return [
-            'type' => 'object',
-            'properties' => [
-                'amount' => [
-                    'type' => 'number',
-                    'description' => 'Payment amount in dollars',
-                ],
-                'recipient' => [
-                    'type' => 'string',
-                    'description' => 'Payment recipient',
-                ],
-                'description' => [
-                    'type' => 'string',
-                    'description' => 'Payment description',
-                ],
+    protected array $parameters = [
+        'type' => 'object',
+        'properties' => [
+            'amount' => [
+                'type' => 'number',
+                'description' => 'Payment amount in dollars',
             ],
-            'required' => ['amount', 'recipient'],
-        ];
-    }
+            'recipient' => [
+                'type' => 'string',
+                'description' => 'Payment recipient',
+            ],
+            'description' => [
+                'type' => 'string',
+                'description' => 'Payment description',
+            ],
+        ],
+        'required' => ['amount', 'recipient'],
+    ];
 
-    public function requiresApproval(): bool
-    {
-        return true;
-    }
-
-    public function getApprovalMessage(array $arguments): string
-    {
-        return sprintf(
-            'Payment of $%.2f to %s: %s',
-            $arguments['amount'],
-            $arguments['recipient'],
-            $arguments['description'] ?? 'No description'
-        );
-    }
+    protected bool $requiresApproval = true;
 
     protected function handle(array $arguments): string
     {
@@ -80,35 +57,60 @@ class PaymentTool extends AbstractTool
     }
 }
 
-// Create approval store and handler
+// Create approval store and handler with 30 second timeout
 $store = new InMemoryApprovalStore();
+$handler = new ApprovalHandler($store, 30); // 30 seconds to approve
 
-$handler = new ApprovalHandler(
-    store: $store,
-    defaultTimeout: 30, // 30 seconds to approve
-    onApprovalRequired: function (ApprovalRequest $request): void {
-        echo "\n🔔 APPROVAL REQUIRED (ID: {$request->getId()})\n";
-        echo "Tool: {$request->getToolName()}\n";
-        echo "Message: {$request->getMessage()}\n";
-        echo "Expires in: 30 seconds\n";
-        echo "Type 'approve {$request->getId()}' or 'deny {$request->getId()}'\n\n";
-    },
-    onTimeout: function (ApprovalRequest $request): void {
-        echo "\n⏰ APPROVAL TIMEOUT for request {$request->getId()}\n";
-    }
-);
+// Register callbacks for approval events
+$handler->onApproval(function (ApprovalRequest $request): void {
+    $toolCall = $request->getToolCall();
+    $toolName = $toolCall ? $toolCall->getName() : 'unknown';
+    echo "\n Approved: {$toolName}\n";
+});
+
+$handler->onRejection(function (ApprovalRequest $request, ?string $reason): void {
+    $toolCall = $request->getToolCall();
+    $toolName = $toolCall ? $toolCall->getName() : 'unknown';
+    echo "\n Rejected: {$toolName}" . ($reason ? " - Reason: {$reason}" : "") . "\n";
+});
+
+$handler->onTimeout(function (ApprovalRequest $request): void {
+    echo "\n Approval timed out for request: {$request->getId()}\n";
+});
+
+// Set resolver that prompts for user input
+$handler->setApprovalResolver(function (ApprovalRequest $request): ?bool {
+    $toolCall = $request->getToolCall();
+    $toolName = $toolCall ? $toolCall->getName() : 'unknown';
+    $arguments = $toolCall ? $toolCall->getArguments() : [];
+
+    $amount = $arguments['amount'] ?? 0;
+    $recipient = $arguments['recipient'] ?? 'unknown';
+    $description = $arguments['description'] ?? 'No description';
+
+    echo "\n APPROVAL REQUIRED (ID: {$request->getId()})\n";
+    echo "Tool: {$toolName}\n";
+    echo "Payment of \${$amount} to {$recipient}: {$description}\n";
+    echo "Remaining time: {$request->getRemainingTime()} seconds\n";
+    echo "Approve? (yes/no): ";
+
+    $input = trim(fgets(STDIN));
+    return strtolower($input) === 'yes' || strtolower($input) === 'y';
+});
 
 // Create agent
 $agent = AgentBuilder::create()
     ->withOpenAI(requireEnv('OPENAI_API_KEY'), 'gpt-4o-mini')
     ->withSystemPrompt('You are a payment processing assistant.')
     ->withTool(new PaymentTool())
-    ->withHumanLoop($handler)
+    ->withHumanApproval($handler)
     ->build();
 
 echo "=== Approval with Timeout Demo ===\n\n";
 
-// Start the request in background (simulated)
+echo "You have 30 seconds to approve or reject each payment request.\n\n";
+
+// Request payment processing
 echo "Requesting payment processing...\n";
 
 try {
@@ -116,19 +118,17 @@ try {
     echo "Agent: " . $response->getContent() . "\n";
 } catch (\AgentPHP\Exceptions\HumanApprovalException $e) {
     echo "Action was not approved: " . $e->getMessage() . "\n";
+} catch (\AgentPHP\Exceptions\TimeoutException $e) {
+    echo "Approval timed out: " . $e->getMessage() . "\n";
 }
 
-// Simulating manual approval process
-echo "\n--- Simulating approval workflow ---\n";
+// Show pending requests status
+echo "\n--- Pending Requests Status ---\n";
+$pendingCount = $handler->getPendingCount();
+echo "Pending requests: {$pendingCount}\n";
 
-// Get pending requests
-$pending = $store->getPending();
-if (count($pending) > 0) {
-    foreach ($pending as $request) {
-        echo "Pending request: {$request->getId()}\n";
-
-        // Auto-approve for demo (in real app, this would be user input)
-        $store->approve($request->getId());
-        echo "Request approved!\n";
+if ($pendingCount > 0) {
+    foreach ($handler->getPendingRequests() as $request) {
+        echo "- Request ID: {$request->getId()}, Status: {$request->getStatus()}\n";
     }
 }

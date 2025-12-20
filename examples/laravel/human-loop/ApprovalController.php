@@ -28,16 +28,17 @@ class ApprovalController extends Controller
 
     public function __construct()
     {
-        // Create approval handler that stores requests in database
+        // Create approval handler with database store
         $this->approvalHandler = new ApprovalHandler(
-            store: new DatabaseApprovalStore(),
-            defaultTimeout: 3600, // 1 hour
-            onApprovalRequired: function (ApprovalRequest $request) {
-                // Notify admins about pending approval
-                // You could send email, Slack notification, etc.
-                event(new \App\Events\ApprovalRequested($request));
-            }
+            new DatabaseApprovalStore(),
+            3600 // 1 hour timeout
         );
+
+        // Register callback for when approval is needed
+        $this->approvalHandler->onApproval(function (ApprovalRequest $request) {
+            // Notify when approved
+            event(new \App\Events\ApprovalCompleted($request));
+        });
 
         // Create agent with tools that require approval
         $this->agent = AgentBuilder::create()
@@ -47,7 +48,7 @@ class ApprovalController extends Controller
                 new DeleteUserTool(),
                 new SendNotificationTool(),
             ])
-            ->withHumanLoop($this->approvalHandler)
+            ->withHumanApproval($this->approvalHandler)
             ->build();
     }
 
@@ -70,10 +71,10 @@ class ApprovalController extends Controller
         } catch (HumanApprovalException $e) {
             return response()->json([
                 'status' => 'pending_approval',
-                'approval_id' => $e->getApprovalRequest()->getId(),
+                'approval_id' => $e->getRequestId(),
                 'message' => 'This action requires approval',
-                'tool' => $e->getApprovalRequest()->getToolName(),
-                'details' => $e->getApprovalRequest()->getMessage(),
+                'tool' => $e->getToolName(),
+                'details' => $e->getMessage(),
             ], 202);
         }
     }

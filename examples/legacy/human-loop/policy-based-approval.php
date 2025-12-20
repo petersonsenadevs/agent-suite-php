@@ -6,58 +6,49 @@ declare(strict_types=1);
  * Policy-Based Approval Example
  *
  * This example shows how to implement approval policies that automatically
- * approve or deny based on rules.
+ * approve or deny based on rules using ApprovalPolicy.
  */
 
 require_once __DIR__ . '/../bootstrap.php';
 
 use AgentPHP\Core\AgentBuilder;
+use AgentPHP\HumanLoop\ApprovalHandler;
 use AgentPHP\HumanLoop\ApprovalPolicy;
-use AgentPHP\HumanLoop\CallbackApprovalHandler;
+use AgentPHP\HumanLoop\ApprovalRequest;
+use AgentPHP\HumanLoop\InMemoryApprovalStore;
 use AgentPHP\Tools\AbstractTool;
+use AgentPHP\Tools\ToolCall;
 
 /**
  * File Operation Tool - Different approval levels based on operation type.
  */
 class FileOperationTool extends AbstractTool
 {
-    public function getName(): string
-    {
-        return 'file_operation';
-    }
+    protected string $name = 'file_operation';
 
-    public function getDescription(): string
-    {
-        return 'Performs file operations: read, write, delete.';
-    }
+    protected string $description = 'Performs file operations: read, write, delete.';
 
-    public function getParameters(): array
-    {
-        return [
-            'type' => 'object',
-            'properties' => [
-                'operation' => [
-                    'type' => 'string',
-                    'enum' => ['read', 'write', 'delete'],
-                    'description' => 'Type of file operation',
-                ],
-                'path' => [
-                    'type' => 'string',
-                    'description' => 'File path',
-                ],
-                'content' => [
-                    'type' => 'string',
-                    'description' => 'Content for write operation',
-                ],
+    protected array $parameters = [
+        'type' => 'object',
+        'properties' => [
+            'operation' => [
+                'type' => 'string',
+                'enum' => ['read', 'write', 'delete'],
+                'description' => 'Type of file operation',
             ],
-            'required' => ['operation', 'path'],
-        ];
-    }
+            'path' => [
+                'type' => 'string',
+                'description' => 'File path',
+            ],
+            'content' => [
+                'type' => 'string',
+                'description' => 'Content for write operation',
+            ],
+        ],
+        'required' => ['operation', 'path'],
+    ];
 
-    public function requiresApproval(): bool
-    {
-        return true;
-    }
+    protected bool $requiresApproval = true;
 
     protected function handle(array $arguments): string
     {
@@ -78,33 +69,21 @@ class FileOperationTool extends AbstractTool
  */
 class MoneyTransferTool extends AbstractTool
 {
-    public function getName(): string
-    {
-        return 'transfer_money';
-    }
+    protected string $name = 'transfer_money';
 
-    public function getDescription(): string
-    {
-        return 'Transfers money between accounts.';
-    }
+    protected string $description = 'Transfers money between accounts.';
 
-    public function getParameters(): array
-    {
-        return [
-            'type' => 'object',
-            'properties' => [
-                'from' => ['type' => 'string', 'description' => 'Source account'],
-                'to' => ['type' => 'string', 'description' => 'Destination account'],
-                'amount' => ['type' => 'number', 'description' => 'Amount to transfer'],
-            ],
-            'required' => ['from', 'to', 'amount'],
-        ];
-    }
+    protected array $parameters = [
+        'type' => 'object',
+        'properties' => [
+            'from' => ['type' => 'string', 'description' => 'Source account'],
+            'to' => ['type' => 'string', 'description' => 'Destination account'],
+            'amount' => ['type' => 'number', 'description' => 'Amount to transfer'],
+        ],
+        'required' => ['from', 'to', 'amount'],
+    ];
 
-    public function requiresApproval(): bool
-    {
-        return true;
-    }
+    protected bool $requiresApproval = true;
 
     protected function handle(array $arguments): string
     {
@@ -118,68 +97,55 @@ class MoneyTransferTool extends AbstractTool
     }
 }
 
-// Define approval policies
-$policies = [
-    // Auto-approve read operations
-    new ApprovalPolicy(
-        name: 'auto_approve_reads',
-        condition: fn($tool, $args) => $tool === 'file_operation' && ($args['operation'] ?? '') === 'read',
-        action: ApprovalPolicy::AUTO_APPROVE
-    ),
+// Create approval policy with custom rules
+$policy = ApprovalPolicy::blocklist(['file_operation', 'transfer_money']);
+
+// Add custom rules for more granular control
+$policy->addRule(function (ToolCall $toolCall): ?bool {
+    $name = $toolCall->getName();
+    $args = $toolCall->getArguments();
+
+    // Auto-approve read operations (return false = no approval needed)
+    if ($name === 'file_operation' && ($args['operation'] ?? '') === 'read') {
+        echo "Policy: Auto-approving read operation\n";
+        return false; // No approval required
+    }
 
     // Auto-deny delete operations on system paths
-    new ApprovalPolicy(
-        name: 'deny_system_deletes',
-        condition: fn($tool, $args) =>
-            $tool === 'file_operation'
-            && ($args['operation'] ?? '') === 'delete'
-            && str_starts_with($args['path'] ?? '', '/system'),
-        action: ApprovalPolicy::AUTO_DENY
-    ),
+    if ($name === 'file_operation'
+        && ($args['operation'] ?? '') === 'delete'
+        && str_starts_with($args['path'] ?? '', '/system')
+    ) {
+        echo "Policy: Blocking system path deletion\n";
+        return true; // Will be denied when requested
+    }
 
     // Auto-approve small transfers (< $50)
-    new ApprovalPolicy(
-        name: 'auto_approve_small_transfers',
-        condition: fn($tool, $args) => $tool === 'transfer_money' && ($args['amount'] ?? 0) < 50,
-        action: ApprovalPolicy::AUTO_APPROVE
-    ),
-
-    // Require approval for large transfers (> $1000)
-    new ApprovalPolicy(
-        name: 'require_approval_large_transfers',
-        condition: fn($tool, $args) => $tool === 'transfer_money' && ($args['amount'] ?? 0) > 1000,
-        action: ApprovalPolicy::REQUIRE_APPROVAL
-    ),
-];
-
-// Create handler with policy-based decisions
-$approvalHandler = new CallbackApprovalHandler(
-    callback: function (string $toolName, array $arguments) use ($policies): bool {
-        // Check policies first
-        foreach ($policies as $policy) {
-            $result = $policy->evaluate($toolName, $arguments);
-
-            if ($result === ApprovalPolicy::AUTO_APPROVE) {
-                echo "✅ Policy '{$policy->getName()}' auto-approved\n";
-
-                return true;
-            }
-
-            if ($result === ApprovalPolicy::AUTO_DENY) {
-                echo "❌ Policy '{$policy->getName()}' auto-denied\n";
-
-                return false;
-            }
-        }
-
-        // Default: ask for manual approval
-        echo "\n⚠️ Manual approval required for {$toolName}\n";
-        echo "Arguments: " . json_encode($arguments) . "\n";
-        echo "Approve? (yes/no): ";
-
-        return strtolower(trim(fgets(STDIN))) === 'yes';
+    if ($name === 'transfer_money' && ($args['amount'] ?? 0) < 50) {
+        echo "Policy: Auto-approving small transfer (< \$50)\n";
+        return false; // No approval required
     }
-);
+
+    return null; // Use default policy logic
+});
+
+// Create handler with resolver for interactive approval
+$store = new InMemoryApprovalStore();
+$handler = new ApprovalHandler($store, 60);
+
+// Set a resolver that asks for manual approval when required
+$handler->setApprovalResolver(function (ApprovalRequest $request): ?bool {
+    $toolCall = $request->getToolCall();
+    $toolName = $toolCall ? $toolCall->getName() : 'unknown';
+    $arguments = $toolCall ? $toolCall->getArguments() : [];
+
+    echo "\n Manual approval required for: {$toolName}\n";
+    echo "Arguments: " . json_encode($arguments) . "\n";
+    echo "Approve? (yes/no): ";
+
+    $input = trim(fgets(STDIN));
+    return strtolower($input) === 'yes' || strtolower($input) === 'y';
+});
 
 // Create agent
 $agent = AgentBuilder::create()
@@ -189,27 +155,26 @@ $agent = AgentBuilder::create()
         new FileOperationTool(),
         new MoneyTransferTool(),
     ])
-    ->withHumanLoop($approvalHandler)
+    ->withHumanApproval($handler)
     ->build();
 
 echo "=== Policy-Based Approval Demo ===\n\n";
 
-// This should be auto-approved (read operation)
-echo "1. Reading a file (should auto-approve):\n";
+// This should be auto-approved (read operation - policy rule returns false)
+echo "1. Reading a file (policy auto-approves reads):\n";
 $response = $agent->chat('Read the file /home/user/notes.txt');
 echo "Agent: " . $response->getContent() . "\n\n";
 
-// This should be auto-denied (system path delete)
-echo "2. Deleting system file (should auto-deny):\n";
-$response = $agent->chat('Delete the file /system/config.ini');
-echo "Agent: " . $response->getContent() . "\n\n";
-
-// This should be auto-approved (small amount)
-echo "3. Small transfer (should auto-approve):\n";
+// This should be auto-approved (small amount - policy rule returns false)
+echo "2. Small transfer (policy auto-approves < \$50):\n";
 $response = $agent->chat('Transfer $25 from account A to account B');
 echo "Agent: " . $response->getContent() . "\n\n";
 
-// This should require manual approval
-echo "4. Large transfer (requires manual approval):\n";
-$response = $agent->chat('Transfer $5000 from savings to checking');
-echo "Agent: " . $response->getContent() . "\n";
+// This requires manual approval (large transfer)
+echo "3. Large transfer (requires manual approval):\n";
+try {
+    $response = $agent->chat('Transfer $5000 from savings to checking');
+    echo "Agent: " . $response->getContent() . "\n";
+} catch (\AgentPHP\Exceptions\HumanApprovalException $e) {
+    echo "Action requires approval: " . $e->getMessage() . "\n";
+}

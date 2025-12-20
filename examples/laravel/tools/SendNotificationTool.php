@@ -7,7 +7,6 @@ namespace App\Tools;
 use AgentPHP\Tools\AbstractTool;
 use App\Models\User;
 use App\Notifications\GenericNotification;
-use Illuminate\Support\Facades\Notification;
 
 /**
  * Send Notification Tool
@@ -17,58 +16,35 @@ use Illuminate\Support\Facades\Notification;
  */
 class SendNotificationTool extends AbstractTool
 {
-    public function getName(): string
-    {
-        return 'send_notification';
-    }
+    protected string $name = 'send_notification';
 
-    public function getDescription(): string
-    {
-        return 'Send a notification to a user via email, SMS, or push notification. ' .
-               'Requires approval before sending.';
-    }
+    protected string $description = 'Send a notification to a user via email, SMS, or push notification. Requires approval before sending.';
 
-    public function getParameters(): array
-    {
-        return [
-            'type' => 'object',
-            'properties' => [
-                'user_id' => [
-                    'type' => 'integer',
-                    'description' => 'The user ID to notify',
-                ],
-                'channel' => [
-                    'type' => 'string',
-                    'enum' => ['email', 'sms', 'push', 'database'],
-                    'description' => 'Notification channel',
-                ],
-                'subject' => [
-                    'type' => 'string',
-                    'description' => 'Notification subject/title',
-                ],
-                'message' => [
-                    'type' => 'string',
-                    'description' => 'Notification message content',
-                ],
+    protected array $parameters = [
+        'type' => 'object',
+        'properties' => [
+            'user_id' => [
+                'type' => 'integer',
+                'description' => 'The user ID to notify',
             ],
-            'required' => ['user_id', 'channel', 'message'],
-        ];
-    }
+            'channel' => [
+                'type' => 'string',
+                'enum' => ['email', 'sms', 'push', 'database'],
+                'description' => 'Notification channel',
+            ],
+            'subject' => [
+                'type' => 'string',
+                'description' => 'Notification subject/title',
+            ],
+            'message' => [
+                'type' => 'string',
+                'description' => 'Notification message content',
+            ],
+        ],
+        'required' => ['user_id', 'channel', 'message'],
+    ];
 
-    public function requiresApproval(): bool
-    {
-        return true; // Requires human approval
-    }
-
-    public function getApprovalMessage(array $arguments): string
-    {
-        return sprintf(
-            'Send %s notification to user #%d: "%s"',
-            $arguments['channel'],
-            $arguments['user_id'],
-            substr($arguments['message'], 0, 50) . '...'
-        );
-    }
+    protected bool $requiresApproval = true;
 
     protected function handle(array $arguments): string
     {

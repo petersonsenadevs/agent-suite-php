@@ -19,6 +19,34 @@ use GuzzleHttp\Client;
  */
 class GitHubTool extends AbstractTool
 {
+    protected string $name = 'github';
+
+    protected string $description = 'Fetches information from GitHub API. Can get repository details, user info, and search repositories.';
+
+    protected array $parameters = [
+        'type' => 'object',
+        'properties' => [
+            'action' => [
+                'type' => 'string',
+                'enum' => ['repo', 'user', 'search'],
+                'description' => 'The action to perform',
+            ],
+            'owner' => [
+                'type' => 'string',
+                'description' => 'Repository owner or username',
+            ],
+            'repo' => [
+                'type' => 'string',
+                'description' => 'Repository name',
+            ],
+            'query' => [
+                'type' => 'string',
+                'description' => 'Search query for search action',
+            ],
+        ],
+        'required' => ['action'],
+    ];
+
     private Client $client;
 
     public function __construct()
@@ -30,43 +58,6 @@ class GitHubTool extends AbstractTool
                 'User-Agent' => 'AgentPHP-Example',
             ],
         ]);
-    }
-
-    public function getName(): string
-    {
-        return 'github';
-    }
-
-    public function getDescription(): string
-    {
-        return 'Fetches information from GitHub API. Can get repository details, user info, and search repositories.';
-    }
-
-    public function getParameters(): array
-    {
-        return [
-            'type' => 'object',
-            'properties' => [
-                'action' => [
-                    'type' => 'string',
-                    'enum' => ['repo', 'user', 'search'],
-                    'description' => 'The action to perform',
-                ],
-                'owner' => [
-                    'type' => 'string',
-                    'description' => 'Repository owner or username',
-                ],
-                'repo' => [
-                    'type' => 'string',
-                    'description' => 'Repository name',
-                ],
-                'query' => [
-                    'type' => 'string',
-                    'description' => 'Search query for search action',
-                ],
-            ],
-            'required' => ['action'],
-        ];
     }
 
     protected function handle(array $arguments): string

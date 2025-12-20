@@ -18,38 +18,29 @@ use AgentPHP\Tools\AbstractTool;
  */
 class CalculatorTool extends AbstractTool
 {
-    public function getName(): string
-    {
-        return 'calculator';
-    }
+    protected string $name = 'calculator';
 
-    public function getDescription(): string
-    {
-        return 'Performs basic mathematical calculations. Supports add, subtract, multiply, divide operations.';
-    }
+    protected string $description = 'Performs basic mathematical calculations. Supports add, subtract, multiply, divide operations.';
 
-    public function getParameters(): array
-    {
-        return [
-            'type' => 'object',
-            'properties' => [
-                'operation' => [
-                    'type' => 'string',
-                    'enum' => ['add', 'subtract', 'multiply', 'divide'],
-                    'description' => 'The mathematical operation to perform',
-                ],
-                'a' => [
-                    'type' => 'number',
-                    'description' => 'First number',
-                ],
-                'b' => [
-                    'type' => 'number',
-                    'description' => 'Second number',
-                ],
+    protected array $parameters = [
+        'type' => 'object',
+        'properties' => [
+            'operation' => [
+                'type' => 'string',
+                'enum' => ['add', 'subtract', 'multiply', 'divide'],
+                'description' => 'The mathematical operation to perform',
             ],
-            'required' => ['operation', 'a', 'b'],
-        ];
-    }
+            'a' => [
+                'type' => 'number',
+                'description' => 'First number',
+            ],
+            'b' => [
+                'type' => 'number',
+                'description' => 'Second number',
+            ],
+        ],
+        'required' => ['operation', 'a', 'b'],
+    ];
 
     protected function handle(array $arguments): string
     {
@@ -74,34 +65,25 @@ class CalculatorTool extends AbstractTool
  */
 class WeatherTool extends AbstractTool
 {
-    public function getName(): string
-    {
-        return 'get_weather';
-    }
+    protected string $name = 'get_weather';
 
-    public function getDescription(): string
-    {
-        return 'Gets the current weather for a specified city.';
-    }
+    protected string $description = 'Gets the current weather for a specified city.';
 
-    public function getParameters(): array
-    {
-        return [
-            'type' => 'object',
-            'properties' => [
-                'city' => [
-                    'type' => 'string',
-                    'description' => 'The city name to get weather for',
-                ],
-                'unit' => [
-                    'type' => 'string',
-                    'enum' => ['celsius', 'fahrenheit'],
-                    'description' => 'Temperature unit',
-                ],
+    protected array $parameters = [
+        'type' => 'object',
+        'properties' => [
+            'city' => [
+                'type' => 'string',
+                'description' => 'The city name to get weather for',
             ],
-            'required' => ['city'],
-        ];
-    }
+            'unit' => [
+                'type' => 'string',
+                'enum' => ['celsius', 'fahrenheit'],
+                'description' => 'Temperature unit',
+            ],
+        ],
+        'required' => ['city'],
+    ];
 
     protected function handle(array $arguments): string
     {

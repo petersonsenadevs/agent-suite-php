@@ -18,48 +18,39 @@ use AgentPHP\Tools\AbstractTool;
  */
 class UserDatabaseTool extends AbstractTool
 {
+    protected string $name = 'user_database';
+
+    protected string $description = 'Query and manage users in the database. Supports: list, get, search, count operations.';
+
+    protected array $parameters = [
+        'type' => 'object',
+        'properties' => [
+            'action' => [
+                'type' => 'string',
+                'enum' => ['list', 'get', 'search', 'count'],
+                'description' => 'The database action to perform',
+            ],
+            'user_id' => [
+                'type' => 'integer',
+                'description' => 'User ID for get action',
+            ],
+            'search_term' => [
+                'type' => 'string',
+                'description' => 'Search term for search action',
+            ],
+            'role' => [
+                'type' => 'string',
+                'description' => 'Filter by role',
+            ],
+        ],
+        'required' => ['action'],
+    ];
+
     private array $users = [
         1 => ['id' => 1, 'name' => 'John Doe', 'email' => 'john@example.com', 'role' => 'admin'],
         2 => ['id' => 2, 'name' => 'Jane Smith', 'email' => 'jane@example.com', 'role' => 'user'],
         3 => ['id' => 3, 'name' => 'Bob Wilson', 'email' => 'bob@example.com', 'role' => 'user'],
     ];
-
-    public function getName(): string
-    {
-        return 'user_database';
-    }
-
-    public function getDescription(): string
-    {
-        return 'Query and manage users in the database. Supports: list, get, search, count operations.';
-    }
-
-    public function getParameters(): array
-    {
-        return [
-            'type' => 'object',
-            'properties' => [
-                'action' => [
-                    'type' => 'string',
-                    'enum' => ['list', 'get', 'search', 'count'],
-                    'description' => 'The database action to perform',
-                ],
-                'user_id' => [
-                    'type' => 'integer',
-                    'description' => 'User ID for get action',
-                ],
-                'search_term' => [
-                    'type' => 'string',
-                    'description' => 'Search term for search action',
-                ],
-                'role' => [
-                    'type' => 'string',
-                    'description' => 'Filter by role',
-                ],
-            ],
-            'required' => ['action'],
-        ];
-    }
 
     protected function handle(array $arguments): string
     {
