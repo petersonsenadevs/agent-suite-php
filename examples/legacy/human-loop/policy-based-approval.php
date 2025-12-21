@@ -162,12 +162,12 @@ echo "=== Policy-Based Approval Demo ===\n\n";
 
 // This should be auto-approved (read operation - policy rule returns false)
 echo "1. Reading a file (policy auto-approves reads):\n";
-$response = $agent->chat('Read the file /home/user/notes.txt');
+$response = $agent->chat('Lee el archivo /home/user/notes.txt');
 echo "Agent: " . $response->getContent() . "\n\n";
 
 // This should be auto-approved (small amount - policy rule returns false)
 echo "2. Small transfer (policy auto-approves < \$50):\n";
-$response = $agent->chat('Transfer $25 from account A to account B');
+$response = $agent->chat('Transfiere $25 de la cuenta A a la cuenta B');
 echo "Agent: " . $response->getContent() . "\n\n";
 
 // This requires manual approval (large transfer)

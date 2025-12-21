@@ -95,6 +95,15 @@ class ProviderInterfaceTest extends TestCase
     public function testMethodCount(): void
     {
         $methods = $this->reflection->getMethods(ReflectionMethod::IS_PUBLIC);
-        $this->assertCount(5, $methods);
+        $this->assertCount(6, $methods); // getName, getModel, chat, chatStream, supportsTools, supportsFunctionCalling
+    }
+
+    public function testGetModelMethod(): void
+    {
+        $this->assertTrue($this->reflection->hasMethod('getModel'));
+        $method = $this->reflection->getMethod('getModel');
+        $this->assertTrue($method->isPublic());
+        $this->assertEquals(0, $method->getNumberOfParameters());
+        $this->assertEquals('string', $method->getReturnType()->getName());
     }
 }

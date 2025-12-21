@@ -195,7 +195,7 @@ $agent = AgentBuilder::create()
         new CalculatorTool(),
     ])
     ->withReActMode(true)           // Enable ReAct mode
-    ->withMaxReasoningSteps(5)      // Maximum 5 reasoning cycles
+    ->withMaxReasoningSteps(2)      // Maximum 5 reasoning cycles
     ->build();
 
 // Register callbacks to see the ReAct process
@@ -243,7 +243,7 @@ $response = $agent->chat('What is the current weather in Paris and how does it c
 echo "\nAgent: " . $response->getContent() . "\n";
 
 // Show the reasoning steps
-echo "\n--- ReAct Steps Summary ---\n";
+echo "\n--- ReAct Steps Resumen ---\n";
 $steps = $agent->getReActSteps();
 foreach ($steps as $step) {
     echo (string) $step . "\n";

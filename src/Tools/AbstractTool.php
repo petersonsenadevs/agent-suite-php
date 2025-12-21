@@ -74,12 +74,14 @@ abstract class AbstractTool implements ToolInterface
         $toolCallId = $arguments['__tool_call_id'] ?? $this->generateToolCallId();
         unset($arguments['__tool_call_id']);
 
+        $name = $this->getName();
+
         try {
             $result = $this->handle($arguments);
 
-            return ToolResult::success($this->name, $toolCallId, $result);
+            return ToolResult::success($name, $toolCallId, $result);
         } catch (Throwable $e) {
-            return ToolResult::failure($this->name, $toolCallId, $e->getMessage());
+            return ToolResult::failure($name, $toolCallId, $e->getMessage());
         }
     }
 
@@ -88,13 +90,15 @@ abstract class AbstractTool implements ToolInterface
      */
     public function toFunctionDefinition(): array
     {
+        $parameters = $this->getParameters();
+
         $definition = [
-            'name' => $this->name,
-            'description' => $this->description,
+            'name' => $this->getName(),
+            'description' => $this->getDescription(),
         ];
 
-        if (!empty($this->parameters)) {
-            $definition['parameters'] = $this->parameters;
+        if (!empty($parameters)) {
+            $definition['parameters'] = $parameters;
         } else {
             $definition['parameters'] = [
                 'type' => 'object',
@@ -121,13 +125,15 @@ abstract class AbstractTool implements ToolInterface
      */
     public function toAnthropicFormat(): array
     {
+        $parameters = $this->getParameters();
+
         $definition = [
-            'name' => $this->name,
-            'description' => $this->description,
+            'name' => $this->getName(),
+            'description' => $this->getDescription(),
         ];
 
-        if (!empty($this->parameters)) {
-            $definition['input_schema'] = $this->parameters;
+        if (!empty($parameters)) {
+            $definition['input_schema'] = $parameters;
         } else {
             $definition['input_schema'] = [
                 'type' => 'object',
@@ -143,13 +149,15 @@ abstract class AbstractTool implements ToolInterface
      */
     public function toGoogleFormat(): array
     {
+        $parameters = $this->getParameters();
+
         $declaration = [
-            'name' => $this->name,
-            'description' => $this->description,
+            'name' => $this->getName(),
+            'description' => $this->getDescription(),
         ];
 
-        if (!empty($this->parameters)) {
-            $declaration['parameters'] = $this->parameters;
+        if (!empty($parameters)) {
+            $declaration['parameters'] = $parameters;
         }
 
         return $declaration;

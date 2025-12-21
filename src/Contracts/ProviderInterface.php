@@ -20,6 +20,13 @@ interface ProviderInterface
     public function getName(): string;
 
     /**
+     * Gets the model identifier being used.
+     *
+     * @return string The model name (e.g., 'gpt-4', 'claude-3-sonnet', 'gemini-pro')
+     */
+    public function getModel(): string;
+
+    /**
      * Sends a chat request to the LLM provider.
      *
      * @param array $messages An array of message objects or arrays with 'role' and 'content' keys

@@ -118,6 +118,8 @@ abstract class AbstractProvider implements ProviderInterface
         return true;
     }
 
+  
+
     /**
      * Sets the tools available for the provider.
      *
