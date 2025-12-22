@@ -66,10 +66,15 @@ class Agent
         'after_tool' => [],
         'on_error' => [],
         'on_iteration' => [],
+        // ReAct mode callbacks
         'on_thought' => [],
         'on_action' => [],
         'on_observation' => [],
         'on_final' => [],
+        'on_loop_start' => [],
+        'on_loop_end' => [],
+        'on_step_start' => [],
+        'on_step_complete' => [],
     ];
 
     /**
@@ -187,8 +192,24 @@ class Agent
         );
 
         // Forward ReAct callbacks to agent callbacks
-        $this->reactLoop->on('on_thought', function (int $step, ?string $thought) {
-            $this->fireCallback('on_thought', $step, $thought);
+        $this->reactLoop->on('on_loop_start', function (string $input, int $maxSteps) {
+            $this->fireCallback('on_loop_start', $input, $maxSteps);
+        });
+
+        $this->reactLoop->on('on_loop_end', function (array $steps, Response $response) {
+            $this->fireCallback('on_loop_end', $steps, $response);
+        });
+
+        $this->reactLoop->on('on_step_start', function (int $step) {
+            $this->fireCallback('on_step_start', $step);
+        });
+
+        $this->reactLoop->on('on_step_complete', function (ReActStep $step, ?Response $response) {
+            $this->fireCallback('on_step_complete', $step, $response);
+        });
+
+        $this->reactLoop->on('on_thought', function (int $step, ?string $thought, ?Response $response = null) {
+            $this->fireCallback('on_thought', $step, $thought, $response);
         });
 
         $this->reactLoop->on('on_action', function (int $step, Response $response) {
@@ -199,8 +220,8 @@ class Agent
             $this->fireCallback('on_observation', $step, $results);
         });
 
-        $this->reactLoop->on('on_final', function (ReActStep $finalStep) {
-            $this->fireCallback('on_final', $finalStep);
+        $this->reactLoop->on('on_final', function (ReActStep $finalStep, ?Response $response = null) {
+            $this->fireCallback('on_final', $finalStep, $response);
         });
     }
 
@@ -608,11 +629,69 @@ class Agent
      *
      * Called when the agent produces its final answer.
      *
-     * @param callable $callback The callback (ReActStep $finalStep)
+     * @param callable $callback The callback (ReActStep $finalStep, ?Response $response)
      */
     public function onFinal(callable $callback): self
     {
         return $this->on('on_final', $callback);
+    }
+
+    /**
+     * Registers an on_loop_start callback (ReAct mode).
+     *
+     * Called when the ReAct loop starts.
+     *
+     * @param callable $callback The callback (string $input, int $maxSteps)
+     */
+    public function onLoopStart(callable $callback): self
+    {
+        return $this->on('on_loop_start', $callback);
+    }
+
+    /**
+     * Registers an on_loop_end callback (ReAct mode).
+     *
+     * Called when the ReAct loop ends.
+     *
+     * @param callable $callback The callback (ReActStep[] $steps, Response $response)
+     */
+    public function onLoopEnd(callable $callback): self
+    {
+        return $this->on('on_loop_end', $callback);
+    }
+
+    /**
+     * Registers an on_step_start callback (ReAct mode).
+     *
+     * Called at the beginning of each reasoning step.
+     *
+     * @param callable $callback The callback (int $step)
+     */
+    public function onStepStart(callable $callback): self
+    {
+        return $this->on('on_step_start', $callback);
+    }
+
+    /**
+     * Registers an on_step_complete callback (ReAct mode).
+     *
+     * Called when each step completes with full step details.
+     *
+     * @param callable $callback The callback (ReActStep $step, ?Response $response)
+     */
+    public function onStepComplete(callable $callback): self
+    {
+        return $this->on('on_step_complete', $callback);
+    }
+
+    /**
+     * Gets ReAct loop statistics from the last execution.
+     *
+     * @return array|null Statistics or null if ReAct mode is not enabled
+     */
+    public function getReActStatistics(): ?array
+    {
+        return $this->reactLoop?->getStatistics();
     }
 
     /**

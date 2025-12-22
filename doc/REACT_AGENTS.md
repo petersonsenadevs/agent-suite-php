@@ -87,8 +87,11 @@ $agent = AgentBuilder::create()
     ->build();
 
 // Called when the agent generates a thought
-$agent->onThought(function (int $step, ?string $thought) {
+$agent->onThought(function (int $step, ?string $thought, ?Response $response = null) {
     echo "Step $step - Thinking: $thought\n";
+    if ($response && $response->getUsage()) {
+        echo "  Tokens: {$response->getUsage()->getTotalTokens()}\n";
+    }
 });
 
 // Called when the agent decides to use tools
@@ -103,14 +106,44 @@ $agent->onObservation(function (int $step, array $results) {
 });
 
 // Called when the agent produces the final answer
-$agent->onFinal(function (ReActStep $finalStep) {
+$agent->onFinal(function (ReActStep $finalStep, ?Response $response = null) {
     echo "Final answer at step {$finalStep->getStepNumber()}\n";
+    if ($finalStep->getDurationMs()) {
+        echo "Duration: {$finalStep->getDurationMs()}ms\n";
+    }
     if ($finalStep->reachedMaxSteps()) {
         echo "(Note: Max reasoning steps reached)\n";
     }
 });
 
 $response = $agent->chat('Compare weather in Paris and Tokyo');
+```
+
+### Additional Callbacks
+
+ReAct mode provides additional callbacks for more granular control:
+
+```php
+// Called when the loop starts
+$agent->onLoopStart(function (string $input, int $maxSteps) {
+    echo "Starting ReAct loop with max $maxSteps steps\n";
+});
+
+// Called when each step completes (with full step details)
+$agent->onStepComplete(function (ReActStep $step, ?Response $response) {
+    echo "Step {$step->getStepNumber()} completed: {$step->getType()}\n";
+    if ($step->getDurationMs()) {
+        echo "  Duration: {$step->getDurationMs()}ms\n";
+    }
+    if ($step->getTotalTokens()) {
+        echo "  Tokens: {$step->getTotalTokens()}\n";
+    }
+});
+
+// Called when the loop ends
+$agent->onLoopEnd(function (array $steps, Response $response) {
+    echo "Loop completed with " . count($steps) . " steps\n";
+});
 ```
 
 ## Accessing Reasoning Steps
@@ -337,4 +370,90 @@ $agent = AgentBuilder::create()
 
 $response = $agent->chat('Compare the populations of France and Germany');
 echo $response->getContent();
+```
+
+## Verbose Output and Debugging
+
+### Built-in Verbose Mode
+
+Enable verbose mode to see detailed ReAct execution information:
+
+```php
+$agent = AgentBuilder::create()
+    ->withOpenAI($apiKey, 'gpt-4o')
+    ->withTools([new WeatherTool()])
+    ->withReActMode(true)
+    ->withVerbose(true, 3)  // Level 3 = detailed
+    ->build();
+```
+
+Verbose levels:
+- **Level 1 (minimal)**: Basic step indicators
+- **Level 2 (normal)**: Step details with tool names
+- **Level 3 (detailed)**: Full details including arguments, results, and timing
+
+### ReActVerboseFormatter
+
+For custom formatting, use the `ReActVerboseFormatter` class:
+
+```php
+use AgentPHP\Debug\ReActVerboseFormatter;
+
+// Create formatter with preferred style
+$formatter = ReActVerboseFormatter::detailed();  // or ::compact() or ::structured()
+
+$agent->onLoopStart(fn($input, $max) => $formatter->logLoopStart($input, $max));
+$agent->onStepStart(fn($step) => $formatter->logStepStart($step));
+$agent->onThought(fn($step, $thought, $resp) => $formatter->logThought($step, $thought, $resp));
+$agent->onAction(fn($step, $resp) => $formatter->logAction($step, $resp, true));
+$agent->onObservation(fn($step, $results) => $formatter->logObservation($step, $results, true));
+$agent->onFinal(fn($final, $resp) => $formatter->logFinalAnswer($final, $resp));
+$agent->onLoopEnd(fn($steps, $resp) => $formatter->logLoopSummary($steps, $resp));
+```
+
+Format styles:
+- **compact**: Minimal output, suitable for production logs
+- **detailed**: Rich output with timing and token info
+- **structured**: Box-drawing characters for visual hierarchy
+
+### Accessing Statistics
+
+After execution, retrieve loop statistics:
+
+```php
+$response = $agent->chat('Your question');
+
+$stats = $agent->getReActStatistics();
+// Returns:
+// [
+//     'total_steps' => 4,
+//     'steps_by_type' => ['thought' => 0, 'action' => 2, 'observation' => 2, 'final' => 1],
+//     'total_tool_calls' => 2,
+//     'total_duration_ms' => 1234.56,
+//     'tokens' => ['input' => 500, 'output' => 200, 'total' => 700],
+//     'reached_max_steps' => false,
+// ]
+```
+
+### Step Timing and Token Tracking
+
+Each `ReActStep` now includes timing and token information:
+
+```php
+foreach ($agent->getReActSteps() as $step) {
+    echo "Step {$step->getStepNumber()}: {$step->getType()}\n";
+
+    // Timing info
+    if ($step->getDurationMs()) {
+        echo "  Duration: {$step->getDurationMs()}ms\n";
+    }
+
+    // Token usage
+    if ($step->getTotalTokens()) {
+        echo "  Tokens: {$step->getInputTokens()} in, {$step->getOutputTokens()} out\n";
+    }
+
+    // Detailed string representation
+    echo $step->toDetailedString() . "\n";
+}
 ```

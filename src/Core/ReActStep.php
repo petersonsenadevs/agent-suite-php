@@ -45,6 +45,18 @@ class ReActStep implements JsonSerializable
     /** @var array Additional metadata */
     private array $metadata;
 
+    /** @var float|null Start timestamp of this step */
+    private ?float $startTime;
+
+    /** @var float|null End timestamp of this step */
+    private ?float $endTime;
+
+    /** @var int|null Input tokens used in this step */
+    private ?int $inputTokens;
+
+    /** @var int|null Output tokens used in this step */
+    private ?int $outputTokens;
+
     /**
      * Creates a new ReActStep.
      *
@@ -56,6 +68,10 @@ class ReActStep implements JsonSerializable
      * @param string|null $answer The final answer
      * @param bool $isFinal Whether this is final
      * @param array $metadata Additional metadata
+     * @param float|null $startTime Start timestamp
+     * @param float|null $endTime End timestamp
+     * @param int|null $inputTokens Input tokens used
+     * @param int|null $outputTokens Output tokens used
      */
     private function __construct(
         int $stepNumber,
@@ -65,7 +81,11 @@ class ReActStep implements JsonSerializable
         ?array $observations = null,
         ?string $answer = null,
         bool $isFinal = false,
-        array $metadata = []
+        array $metadata = [],
+        ?float $startTime = null,
+        ?float $endTime = null,
+        ?int $inputTokens = null,
+        ?int $outputTokens = null
     ) {
         $this->stepNumber = $stepNumber;
         $this->type = $type;
@@ -75,6 +95,10 @@ class ReActStep implements JsonSerializable
         $this->answer = $answer;
         $this->isFinal = $isFinal;
         $this->metadata = $metadata;
+        $this->startTime = $startTime;
+        $this->endTime = $endTime;
+        $this->inputTokens = $inputTokens;
+        $this->outputTokens = $outputTokens;
     }
 
     /**
@@ -285,6 +309,132 @@ class ReActStep implements JsonSerializable
     }
 
     /**
+     * Gets the start timestamp.
+     */
+    public function getStartTime(): ?float
+    {
+        return $this->startTime;
+    }
+
+    /**
+     * Gets the end timestamp.
+     */
+    public function getEndTime(): ?float
+    {
+        return $this->endTime;
+    }
+
+    /**
+     * Gets the duration in seconds.
+     */
+    public function getDuration(): ?float
+    {
+        if ($this->startTime === null || $this->endTime === null) {
+            return null;
+        }
+        return $this->endTime - $this->startTime;
+    }
+
+    /**
+     * Gets the duration in milliseconds.
+     */
+    public function getDurationMs(): ?float
+    {
+        $duration = $this->getDuration();
+        return $duration !== null ? $duration * 1000 : null;
+    }
+
+    /**
+     * Gets the input tokens used.
+     */
+    public function getInputTokens(): ?int
+    {
+        return $this->inputTokens;
+    }
+
+    /**
+     * Gets the output tokens used.
+     */
+    public function getOutputTokens(): ?int
+    {
+        return $this->outputTokens;
+    }
+
+    /**
+     * Gets the total tokens used.
+     */
+    public function getTotalTokens(): ?int
+    {
+        if ($this->inputTokens === null && $this->outputTokens === null) {
+            return null;
+        }
+        return ($this->inputTokens ?? 0) + ($this->outputTokens ?? 0);
+    }
+
+    /**
+     * Sets the start timestamp.
+     *
+     * @param float $time The start time
+     */
+    public function setStartTime(float $time): self
+    {
+        $this->startTime = $time;
+        return $this;
+    }
+
+    /**
+     * Sets the end timestamp.
+     *
+     * @param float $time The end time
+     */
+    public function setEndTime(float $time): self
+    {
+        $this->endTime = $time;
+        return $this;
+    }
+
+    /**
+     * Sets token usage.
+     *
+     * @param int $input Input tokens
+     * @param int $output Output tokens
+     */
+    public function setTokenUsage(int $input, int $output): self
+    {
+        $this->inputTokens = $input;
+        $this->outputTokens = $output;
+        return $this;
+    }
+
+    /**
+     * Creates a copy with timing information.
+     *
+     * @param float $startTime Start timestamp
+     * @param float $endTime End timestamp
+     */
+    public function withTiming(float $startTime, float $endTime): self
+    {
+        $step = clone $this;
+        $step->startTime = $startTime;
+        $step->endTime = $endTime;
+        return $step;
+    }
+
+    /**
+     * Creates a copy with token usage.
+     *
+     * @param int $inputTokens Input tokens
+     * @param int $outputTokens Output tokens
+     */
+    public function withTokens(int $inputTokens, int $outputTokens): self
+    {
+        $step = clone $this;
+        $step->inputTokens = $inputTokens;
+        $step->outputTokens = $outputTokens;
+        return $step;
+    }
+
+    /**
      * Converts to array.
      */
     public function toArray(): array
@@ -321,6 +471,29 @@ class ReActStep implements JsonSerializable
             $data['metadata'] = $this->metadata;
         }
 
+        // Add timing information
+        if ($this->startTime !== null) {
+            $data['start_time'] = $this->startTime;
+        }
+
+        if ($this->endTime !== null) {
+            $data['end_time'] = $this->endTime;
+        }
+
+        $duration = $this->getDuration();
+        if ($duration !== null) {
+            $data['duration_ms'] = round($duration * 1000, 2);
+        }
+
+        // Add token usage
+        if ($this->inputTokens !== null) {
+            $data['input_tokens'] = $this->inputTokens;
+        }
+
+        if ($this->outputTokens !== null) {
+            $data['output_tokens'] = $this->outputTokens;
+        }
+
         return $data;
     }
 
@@ -337,18 +510,91 @@ class ReActStep implements JsonSerializable
      */
     public function __toString(): string
     {
+        $duration = $this->getDurationMs();
+        $timing = $duration !== null ? sprintf(' (%.1fms)', $duration) : '';
+
         switch ($this->type) {
             case self::TYPE_THOUGHT:
-                return sprintf('[Step %d] Thought: %s', $this->stepNumber, $this->thought);
+                return sprintf('[Step %d] Thought%s: %s', $this->stepNumber, $timing, $this->thought);
             case self::TYPE_ACTION:
                 $tools = array_map(fn(ToolCall $c) => $c->getName(), $this->actions ?? []);
-                return sprintf('[Step %d] Action: %s', $this->stepNumber, implode(', ', $tools));
+                return sprintf('[Step %d] Action%s: %s', $this->stepNumber, $timing, implode(', ', $tools));
             case self::TYPE_OBSERVATION:
-                return sprintf('[Step %d] Observation: %d results', $this->stepNumber, count($this->observations ?? []));
+                return sprintf('[Step %d] Observation%s: %d results', $this->stepNumber, $timing, count($this->observations ?? []));
             case self::TYPE_FINAL:
-                return sprintf('[Step %d] Final: %s', $this->stepNumber, substr($this->answer ?? '', 0, 50));
+                return sprintf('[Step %d] Final%s: %s', $this->stepNumber, $timing, substr($this->answer ?? '', 0, 50));
             default:
-                return sprintf('[Step %d] %s', $this->stepNumber, $this->type);
+                return sprintf('[Step %d] %s%s', $this->stepNumber, $this->type, $timing);
         }
+    }
+
+    /**
+     * Returns detailed string representation.
+     *
+     * @param bool $includeContent Whether to include full content
+     * @param int $maxContentLength Maximum content length to show
+     */
+    public function toDetailedString(bool $includeContent = true, int $maxContentLength = 200): string
+    {
+        $lines = [];
+        $duration = $this->getDurationMs();
+        $tokens = $this->getTotalTokens();
+
+        // Header
+        $header = sprintf('[Step %d - %s]', $this->stepNumber, strtoupper($this->type));
+        if ($duration !== null) {
+            $header .= sprintf(' %.1fms', $duration);
+        }
+        if ($tokens !== null) {
+            $header .= sprintf(' (%d tokens)', $tokens);
+        }
+        $lines[] = $header;
+
+        // Content based on type
+        if ($includeContent) {
+            switch ($this->type) {
+                case self::TYPE_THOUGHT:
+                case self::TYPE_ACTION:
+                    if ($this->thought) {
+                        $thought = strlen($this->thought) > $maxContentLength
+                            ? substr($this->thought, 0, $maxContentLength) . '...'
+                            : $this->thought;
+                        $lines[] = '  Thought: ' . $thought;
+                    }
+                    if ($this->actions) {
+                        foreach ($this->actions as $action) {
+                            $args = json_encode($action->getArguments());
+                            $args = strlen($args) > 80 ? substr($args, 0, 77) . '...' : $args;
+                            $lines[] = sprintf('  Tool: %s(%s)', $action->getName(), $args);
+                        }
+                    }
+                    break;
+
+                case self::TYPE_OBSERVATION:
+                    if ($this->observations) {
+                        foreach ($this->observations as $obs) {
+                            $status = $obs->isSuccess() ? 'OK' : 'FAIL';
+                            $result = $obs->getResultAsString();
+                            $result = strlen($result) > 100 ? substr($result, 0, 97) . '...' : $result;
+                            $lines[] = sprintf('  [%s] %s: %s', $status, $obs->getToolName(), $result);
+                        }
+                    }
+                    break;
+
+                case self::TYPE_FINAL:
+                    if ($this->answer) {
+                        $answer = strlen($this->answer) > $maxContentLength
+                            ? substr($this->answer, 0, $maxContentLength) . '...'
+                            : $this->answer;
+                        $lines[] = '  Answer: ' . $answer;
+                    }
+                    if ($this->reachedMaxSteps()) {
+                        $lines[] = '  (Max steps reached)';
+                    }
+                    break;
+            }
+        }
+
+        return implode("\n", $lines);
     }
 }

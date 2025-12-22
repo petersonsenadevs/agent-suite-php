@@ -5,6 +5,115 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2024-12-21
+
+### Added
+- **TodoMiddleware**: New middleware for managing task lists during agent execution
+  - `TodoMiddleware` - Main middleware class integrating with the pipeline
+  - `TodoItem` - Immutable value object representing a single task
+  - `TodoManager` - Manages todo collection and state transitions
+  - **Output Strategies** (Strategy Pattern):
+    - `TodoOutputInterface` - Contract for output handlers
+    - `ConsoleOutput` - CLI output with ANSI colors support
+    - `ArrayOutput` - For web/API applications (returns arrays)
+    - `NullOutput` - Silent mode for testing
+  - Factory methods: `TodoMiddleware::console()`, `TodoMiddleware::silent()`
+  - Auto-render support for real-time progress updates
+
+- **TodoWriteTool**: New tool for AI agents to manage their own task lists
+  - Allows agents to create, update, and track tasks autonomously
+  - Direct integration with `TodoMiddleware` for real-time display
+  - JSON Schema validation for task structure
+  - Supports task states: `pending`, `in_progress`, `completed`
+
+- **File Tools** (`src/Tools/File/`): Complete file system operations for agents
+  - `FileReadTool` - Read file contents with offset/limit support
+    - Line-based reading with configurable limits
+    - `requiresApproval: false` (read-only operation)
+  - `FileWriteTool` - Create and write files
+    - Automatic directory creation (`create_directories` option)
+    - Path traversal protection
+    - `requiresApproval: true`
+  - `FileEditTool` - Edit existing files with find/replace
+    - Optional backup creation (`createBackup` option)
+    - Supports `replace_all` for multiple occurrences
+    - `requiresApproval: true`
+  - `FileDeleteTool` - Delete files safely
+    - Absolute path validation
+    - Path traversal protection
+    - `requiresApproval: true`
+
+- **Documentation**:
+  - `doc/es/TODO_MIDDLEWARE_AND_FILE_TOOLS.md` - Complete architecture documentation
+  - Examples demonstrating AI-driven task management
+
+- **Examples**:
+  - `examples/todo-agent.php` - AI agent that creates and manages its own todo list
+  - `examples/legacy/agentic/file-agent-with-todos.php` - Manual todo management
+  - `examples/legacy/tools/file-tools.php` - File tools demonstration
+  - `examples/legacy/middleware/todo-middleware.php` - TodoMiddleware usage
+
+### Example: AI-Driven Todo Management
+```php
+// Create middleware and tool
+$todoMiddleware = new TodoMiddleware(new ConsoleOutput(), autoRender: true);
+$todoWriteTool = new TodoWriteTool($todoMiddleware);
+
+// Create agent with todo capabilities
+$agent = AgentBuilder::create()
+    ->withOpenAI($apiKey, 'gpt-4o-mini')
+    ->withTools([
+        $todoWriteTool,
+        new FileWriteTool(),
+        new FileReadTool(),
+    ])
+    ->skipApproval()
+    ->build();
+
+// Agent will create its own todo list and execute tasks
+$response = $agent->chat('Create a PHP project with config and README');
+
+// TodoMiddleware displays progress in real-time:
+// ○ Create configuration file     [pending]
+// ◐ Create README.md              [in_progress]
+// ✓ Setup project structure       [completed]
+```
+
+### Tests
+- Added 136 new tests for TodoMiddleware and File Tools
+- `TodoItemTest` - 17 tests
+- `TodoManagerTest` - 28 tests
+- `TodoMiddlewareTest` - 21 tests
+- `TodoWriteToolTest` - 18 tests
+- `FileReadToolTest` - 14 tests
+- `FileWriteToolTest` - 12 tests
+- `FileEditToolTest` - 15 tests
+- `FileDeleteToolTest` - 11 tests
+- Total test count: 1543 tests, 3594 assertions
+
+### Architecture
+
+```
+TodoMiddleware
+    │
+    ├── TodoManager ────► Manages todo state
+    │       │
+    │       └── TodoItem[] ──► Immutable task objects
+    │
+    └── TodoOutputInterface
+            │
+            ├── ConsoleOutput ──► CLI with colors
+            ├── ArrayOutput ────► Web/API
+            └── NullOutput ─────► Silent/Testing
+
+File Tools
+    │
+    ├── FileReadTool ────► Read files (no approval)
+    ├── FileWriteTool ───► Create/write files
+    ├── FileEditTool ────► Find/replace in files
+    └── FileDeleteTool ──► Delete files
+```
+
 ## [1.2.0] - 2024-12-20
 
 ### Added

@@ -52,6 +52,15 @@ class ReActLoop
     /** @var string|null The original system prompt (before ReAct injection) */
     private ?string $originalSystemPrompt = null;
 
+    /** @var float|null Loop start time */
+    private ?float $loopStartTime = null;
+
+    /** @var float|null Current step start time */
+    private ?float $stepStartTime = null;
+
+    /** @var Response|null Last response (for token usage) */
+    private ?Response $lastResponse = null;
+
     /** Default ReAct system prompt template */
     private const REACT_PROMPT = <<<'PROMPT'
 You are an AI agent that follows the ReAct (Reasoning + Acting) pattern.
@@ -110,8 +119,13 @@ PROMPT;
     public function execute(string $input, array $options = []): Response
     {
         $this->steps = [];
+        $this->loopStartTime = microtime(true);
+        $this->lastResponse = null;
         $step = 0;
         $maxSteps = $this->config->getMaxReasoningSteps();
+
+        // Fire loop start callback
+        $this->fireCallback('on_loop_start', $input, $maxSteps);
 
         // Inject ReAct system prompt
         $this->injectReActSystemPrompt();
@@ -123,9 +137,14 @@ PROMPT;
         try {
             while ($step < $maxSteps) {
                 $step++;
+                $this->stepStartTime = microtime(true);
+
+                // Fire step start callback
+                $this->fireCallback('on_step_start', $step);
 
                 // Execute provider call
                 $response = $this->executeProviderCall($options);
+                $this->lastResponse = $response;
 
                 // Check if agent decided to stop (no tool calls)
                 if (!$response->hasToolCalls()) {
@@ -136,8 +155,14 @@ PROMPT;
                         null,
                         false
                     );
+
+                    // Add timing and token info
+                    $finalStep = $this->enrichStepWithMetrics($finalStep, $response);
+
                     $this->steps[] = $finalStep;
-                    $this->fireCallback('on_final', $finalStep);
+                    $this->fireCallback('on_final', $finalStep, $response);
+                    $this->fireCallback('on_step_complete', $finalStep, $response);
+                    $this->fireCallback('on_loop_end', $this->steps, $response);
 
                     return $response;
                 }
@@ -145,9 +170,14 @@ PROMPT;
                 // Create action step with thought (the content before tool calls)
                 $thought = $response->getContent();
                 $actionStep = ReActStep::action($step, $response->getToolCalls(), $thought);
+
+                // Add timing and token info
+                $actionStep = $this->enrichStepWithMetrics($actionStep, $response);
+
                 $this->steps[] = $actionStep;
-                $this->fireCallback('on_thought', $step, $thought);
+                $this->fireCallback('on_thought', $step, $thought, $response);
                 $this->fireCallback('on_action', $step, $response);
+                $this->fireCallback('on_step_complete', $actionStep, $response);
 
                 // Add assistant message with tool calls to memory
                 $assistantMessage = Message::assistantWithToolCalls(
@@ -157,12 +187,18 @@ PROMPT;
                 $this->memory->add($assistantMessage);
 
                 // Execute tools (OBSERVE)
+                $toolStartTime = microtime(true);
                 $toolResults = $this->executeTools($response->getToolCalls());
+                $toolEndTime = microtime(true);
 
                 // Create observation step
                 $observationStep = ReActStep::observation($step, $toolResults);
+                $observationStep->setStartTime($toolStartTime);
+                $observationStep->setEndTime($toolEndTime);
+
                 $this->steps[] = $observationStep;
                 $this->fireCallback('on_observation', $step, $toolResults);
+                $this->fireCallback('on_step_complete', $observationStep, null);
 
                 // Add tool results to memory
                 foreach ($toolResults as $result) {
@@ -171,9 +207,11 @@ PROMPT;
             }
 
             // Max steps reached - get final answer
+            $this->stepStartTime = microtime(true);
             $response = $this->executeProviderCall(array_merge($options, [
                 'force_final' => true,
             ]));
+            $this->lastResponse = $response;
 
             $finalStep = ReActStep::final(
                 $step,
@@ -181,14 +219,48 @@ PROMPT;
                 null,
                 true
             );
+
+            // Add timing and token info
+            $finalStep = $this->enrichStepWithMetrics($finalStep, $response);
+
             $this->steps[] = $finalStep;
-            $this->fireCallback('on_final', $finalStep);
+            $this->fireCallback('on_final', $finalStep, $response);
+            $this->fireCallback('on_step_complete', $finalStep, $response);
+            $this->fireCallback('on_loop_end', $this->steps, $response);
 
             return $response;
         } finally {
             // Restore original system prompt
             $this->restoreSystemPrompt();
         }
+    }
+
+    /**
+     * Enriches a step with timing and token metrics.
+     *
+     * @param ReActStep $step The step to enrich
+     * @param Response|null $response The response with usage info
+     *
+     * @return ReActStep The enriched step
+     */
+    private function enrichStepWithMetrics(ReActStep $step, ?Response $response): ReActStep
+    {
+        // Add timing
+        if ($this->stepStartTime !== null) {
+            $step->setStartTime($this->stepStartTime);
+            $step->setEndTime(microtime(true));
+        }
+
+        // Add token usage from response
+        if ($response !== null && $response->getUsage() !== null) {
+            $usage = $response->getUsage();
+            $step->setTokenUsage(
+                $usage->getPromptTokens(),
+                $usage->getCompletionTokens()
+            );
+        }
+
+        return $step;
     }
 
     /**
@@ -218,13 +290,104 @@ PROMPT;
     }
 
     /**
+     * Gets the total duration of the loop in seconds.
+     */
+    public function getTotalDuration(): ?float
+    {
+        if ($this->loopStartTime === null) {
+            return null;
+        }
+
+        $lastStep = $this->getLastStep();
+        if ($lastStep !== null && $lastStep->getEndTime() !== null) {
+            return $lastStep->getEndTime() - $this->loopStartTime;
+        }
+
+        return microtime(true) - $this->loopStartTime;
+    }
+
+    /**
+     * Gets the total tokens used in the loop.
+     *
+     * @return array{input: int, output: int, total: int}
+     */
+    public function getTotalTokens(): array
+    {
+        $input = 0;
+        $output = 0;
+
+        foreach ($this->steps as $step) {
+            $input += $step->getInputTokens() ?? 0;
+            $output += $step->getOutputTokens() ?? 0;
+        }
+
+        return [
+            'input' => $input,
+            'output' => $output,
+            'total' => $input + $output,
+        ];
+    }
+
+    /**
+     * Gets the loop start time.
+     */
+    public function getLoopStartTime(): ?float
+    {
+        return $this->loopStartTime;
+    }
+
+    /**
+     * Gets loop statistics.
+     *
+     * @return array Statistics about the loop execution
+     */
+    public function getStatistics(): array
+    {
+        $tokens = $this->getTotalTokens();
+        $duration = $this->getTotalDuration();
+
+        $stepsByType = [
+            'thought' => 0,
+            'action' => 0,
+            'observation' => 0,
+            'final' => 0,
+        ];
+
+        $toolCalls = 0;
+
+        foreach ($this->steps as $step) {
+            $type = $step->getType();
+            if (isset($stepsByType[$type])) {
+                $stepsByType[$type]++;
+            }
+
+            if ($step->getActions() !== null) {
+                $toolCalls += count($step->getActions());
+            }
+        }
+
+        return [
+            'total_steps' => count($this->steps),
+            'steps_by_type' => $stepsByType,
+            'total_tool_calls' => $toolCalls,
+            'total_duration_ms' => $duration !== null ? round($duration * 1000, 2) : null,
+            'tokens' => $tokens,
+            'reached_max_steps' => $this->getLastStep()?->reachedMaxSteps() ?? false,
+        ];
+    }
+
+    /**
      * Registers an event callback.
      *
      * Supported events:
-     * - on_thought: (int $step, ?string $thought)
-     * - on_action: (int $step, Response $response)
-     * - on_observation: (int $step, ToolResult[] $results)
-     * - on_final: (ReActStep $finalStep)
+     * - on_loop_start: (string $input, int $maxSteps) - Called when loop starts
+     * - on_loop_end: (ReActStep[] $steps, Response $response) - Called when loop ends
+     * - on_step_start: (int $step) - Called at the start of each step
+     * - on_step_complete: (ReActStep $step, ?Response $response) - Called when a step completes
+     * - on_thought: (int $step, ?string $thought, ?Response $response) - When agent generates thought
+     * - on_action: (int $step, Response $response) - When agent decides to use tools
+     * - on_observation: (int $step, ToolResult[] $results) - When tool results are received
+     * - on_final: (ReActStep $finalStep, ?Response $response) - When final answer is produced
      *
      * @param string $event The event name
      * @param callable $callback The callback
