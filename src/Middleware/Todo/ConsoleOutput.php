@@ -163,6 +163,7 @@ class ConsoleOutput implements TodoOutputInterface
             TodoItem::STATUS_PENDING => $this->color(self::SYMBOL_PENDING, self::COLOR_GRAY),
             TodoItem::STATUS_IN_PROGRESS => $this->color(self::SYMBOL_IN_PROGRESS, self::COLOR_YELLOW),
             TodoItem::STATUS_COMPLETED => $this->color(self::SYMBOL_COMPLETED, self::COLOR_GREEN),
+            default => $this->color(self::SYMBOL_PENDING, self::COLOR_GRAY),
         };
 
         $text = $item->getDisplayText();

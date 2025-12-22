@@ -730,7 +730,7 @@ class ReActVerboseFormatter
         return explode("\n", wordwrap($text, $width, "\n", true));
     }
 
-    private function formatValue($value): string
+    private function formatValue(mixed $value): string
     {
         if (is_null($value)) {
             return $this->color('null', self::COLOR_DIM);

@@ -648,7 +648,7 @@ class VerboseLogger
     /**
      * Formats a value for display.
      */
-    private function formatValue($value): string
+    private function formatValue(mixed $value): string
     {
         if (is_null($value)) {
             return $this->color('null', self::COLOR_DIM);
