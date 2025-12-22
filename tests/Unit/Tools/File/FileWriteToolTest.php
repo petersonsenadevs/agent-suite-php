@@ -184,6 +184,9 @@ class FileWriteToolTest extends TestCase
         $this->assertArrayNotHasKey('backup_path', $data);
     }
 
+    /**
+     * @requires OSFAMILY Windows
+     */
     public function testWindowsAbsolutePath(): void
     {
         $tool = new FileWriteTool();
