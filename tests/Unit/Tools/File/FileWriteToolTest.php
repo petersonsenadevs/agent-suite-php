@@ -184,23 +184,35 @@ class FileWriteToolTest extends TestCase
         $this->assertArrayNotHasKey('backup_path', $data);
     }
 
-    /**
-     * @requires OSFAMILY Windows
-     */
-    public function testWindowsAbsolutePath(): void
+    public function testWindowsAbsolutePathIsRecognized(): void
     {
         $tool = new FileWriteTool();
 
-        // This will likely fail, but path should be valid
+        // Test that Windows-style paths are recognized as absolute
+        // We use a path in the temp directory to avoid permission issues
+        $tempPath = sys_get_temp_dir();
+
+        // Only test on Windows where we have actual Windows paths
+        if (DIRECTORY_SEPARATOR !== '\\') {
+            $this->markTestSkipped('Windows path test only runs on Windows');
+        }
+
+        $filePath = $tempPath . '\\windows_path_test_' . uniqid() . '.txt';
+
         $result = $tool->execute([
-            'file_path' => 'C:\\Windows\\System32\\test.txt',
+            'file_path' => $filePath,
             'content' => 'test',
         ]);
 
         $data = $result->getResult();
-        // Should fail for directory/permission reasons, not for "path must be absolute"
-        $this->assertFalse($data['success']);
-        $this->assertStringNotContainsString('absolute', $data['error']);
+        // Should succeed or fail for reasons other than "path must be absolute"
+        if (!$data['success']) {
+            $this->assertStringNotContainsString('absolute', $data['error']);
+        } else {
+            $this->assertTrue($data['success']);
+            // Clean up
+            @unlink($filePath);
+        }
     }
 
     private function removeDirectory(string $dir): void
