@@ -257,9 +257,7 @@ $customConfig = ProviderConfig::forOpenAI(
 );
 
 // Customize the configuration
-$customConfig = $customConfig
-    ->withTemperature(0.5)
-    ->withMaxTokens(300);
+$customConfig = $customConfig;
 
 // Create provider instance
 $customProvider = new OpenAIProvider($customConfig);
