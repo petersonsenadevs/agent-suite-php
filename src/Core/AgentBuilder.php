@@ -571,6 +571,181 @@ class AgentBuilder
         return $this->withVerbose($enabled, 3);
     }
 
+    // =========================================================================
+    // Thought Provider Configuration (for ReAct mode)
+    // =========================================================================
+
+    /**
+     * Sets a dedicated provider for the thought/reasoning phase.
+     *
+     * In ReAct mode, you can use a different provider (or model) for
+     * the reasoning/thinking phase compared to the action phase.
+     * This allows cost optimization (cheaper model for thinking)
+     * or using different models for different purposes.
+     *
+     * @param ProviderInterface $provider The provider for thought phase
+     *
+     * @example
+     * // Use Claude for thinking, GPT-4 for actions
+     * $agent = AgentBuilder::create()
+     *     ->withOpenAI($apiKey, 'gpt-4')
+     *     ->withThoughtProvider(new AnthropicProvider($claudeConfig))
+     *     ->withReActMode(true)
+     *     ->build();
+     */
+    public function withThoughtProvider(ProviderInterface $provider): self
+    {
+        $this->config->setThoughtProvider($provider);
+
+        return $this;
+    }
+
+    /**
+     * Sets the model to use for thought phase (same provider).
+     *
+     * When you want to use the same provider but a different model
+     * for the thinking phase. This is useful for cost optimization
+     * (e.g., use gpt-4o-mini for thinking, gpt-4 for actions).
+     *
+     * @param string $model The model name
+     * @param float|null $temperature Optional temperature for thought phase
+     * @param int|null $maxTokens Optional max tokens for thought phase
+     *
+     * @example
+     * $agent = AgentBuilder::create()
+     *     ->withOpenAI($apiKey, 'gpt-4')           // Main model for actions
+     *     ->withThoughtModel('gpt-4o-mini', 0.7)  // Cheaper model for thinking
+     *     ->withReActMode(true)
+     *     ->build();
+     */
+    public function withThoughtModel(
+        string $model,
+        ?float $temperature = null,
+        ?int $maxTokens = null
+    ): self {
+        $this->config->setThoughtModel($model);
+
+        if ($temperature !== null) {
+            $this->config->setThoughtTemperature($temperature);
+        }
+
+        if ($maxTokens !== null) {
+            $this->config->setThoughtMaxTokens($maxTokens);
+        }
+
+        return $this;
+    }
+
+    /**
+     * Sets the temperature for thought phase.
+     *
+     * @param float $temperature The temperature (0.0 - 2.0)
+     */
+    public function withThoughtTemperature(float $temperature): self
+    {
+        $this->config->setThoughtTemperature($temperature);
+
+        return $this;
+    }
+
+    /**
+     * Sets the max tokens for thought phase.
+     *
+     * @param int $maxTokens Maximum tokens for thought responses
+     */
+    public function withThoughtMaxTokens(int $maxTokens): self
+    {
+        $this->config->setThoughtMaxTokens($maxTokens);
+
+        return $this;
+    }
+
+    /**
+     * Convenience method to set up OpenAI for thought phase.
+     *
+     * @param string $apiKey The API key
+     * @param string $model The model name (default: gpt-4o-mini for cost efficiency)
+     * @param float|null $temperature Optional temperature
+     *
+     * @example
+     * $agent = AgentBuilder::create()
+     *     ->withAnthropic($anthropicKey, 'claude-3-opus')  // Main: Claude for actions
+     *     ->withThoughtOpenAI($openaiKey, 'gpt-4o-mini')   // Think: GPT-4o-mini
+     *     ->withReActMode(true)
+     *     ->build();
+     */
+    public function withThoughtOpenAI(
+        string $apiKey,
+        string $model = 'gpt-4o-mini',
+        ?float $temperature = null
+    ): self {
+        $config = ProviderConfig::forOpenAI($apiKey, $model);
+
+        if ($temperature !== null) {
+            $config = $config->withTemperature($temperature);
+        }
+
+        $provider = new OpenAIProvider($config);
+        $this->config->setThoughtProvider($provider);
+
+        return $this;
+    }
+
+    /**
+     * Convenience method to set up Anthropic for thought phase.
+     *
+     * @param string $apiKey The API key
+     * @param string $model The model name (default: claude-3-haiku for cost efficiency)
+     * @param float|null $temperature Optional temperature
+     *
+     * @example
+     * $agent = AgentBuilder::create()
+     *     ->withOpenAI($openaiKey, 'gpt-4')                     // Main: GPT-4 for actions
+     *     ->withThoughtAnthropic($anthropicKey, 'claude-3-haiku') // Think: Claude Haiku
+     *     ->withReActMode(true)
+     *     ->build();
+     */
+    public function withThoughtAnthropic(
+        string $apiKey,
+        string $model = 'claude-3-haiku-20240307',
+        ?float $temperature = null
+    ): self {
+        $config = ProviderConfig::forAnthropic($apiKey, $model);
+
+        if ($temperature !== null) {
+            $config = $config->withTemperature($temperature);
+        }
+
+        $provider = new AnthropicProvider($config);
+        $this->config->setThoughtProvider($provider);
+
+        return $this;
+    }
+
+    /**
+     * Convenience method to set up Google for thought phase.
+     *
+     * @param string $apiKey The API key
+     * @param string $model The model name (default: gemini-1.5-flash for speed)
+     * @param float|null $temperature Optional temperature
+     */
+    public function withThoughtGoogle(
+        string $apiKey,
+        string $model = 'gemini-1.5-flash',
+        ?float $temperature = null
+    ): self {
+        $config = ProviderConfig::forGoogle($apiKey, $model);
+
+        if ($temperature !== null) {
+            $config = $config->withTemperature($temperature);
+        }
+
+        $provider = new GoogleProvider($config);
+        $this->config->setThoughtProvider($provider);
+
+        return $this;
+    }
+
     /**
      * Adds a provider option.
      *

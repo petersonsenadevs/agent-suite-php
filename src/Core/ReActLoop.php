@@ -18,15 +18,22 @@ use AgentPHP\Tools\ToolResult;
  * ReAct (Reasoning + Acting) Loop implementation.
  *
  * This class implements the ReAct pattern where the agent:
- * 1. THINKS about what it needs to do
+ * 1. THINKS about what it needs to do (optionally using a different model)
  * 2. ACTS by calling appropriate tools
  * 3. OBSERVES the results
  * 4. Repeats until it has enough information to answer
+ *
+ * Supports using a separate provider/model for the thought phase,
+ * allowing cost optimization (cheaper model for thinking) or
+ * specialized models for different purposes.
  */
 class ReActLoop
 {
-    /** @var ProviderInterface The LLM provider */
+    /** @var ProviderInterface The main LLM provider (for actions) */
     private ProviderInterface $provider;
+
+    /** @var ProviderInterface|null Dedicated provider for thought phase */
+    private ?ProviderInterface $thoughtProvider = null;
 
     /** @var ToolRegistry The tool registry */
     private ToolRegistry $tools;
@@ -104,6 +111,38 @@ PROMPT;
         $this->memory = $memory;
         $this->pipeline = $pipeline;
         $this->config = $config;
+
+        // Set up thought provider if configured
+        $this->thoughtProvider = $config->getThoughtProvider();
+    }
+
+    /**
+     * Sets a dedicated provider for the thought/reasoning phase.
+     *
+     * @param ProviderInterface $provider The thought provider
+     */
+    public function setThoughtProvider(ProviderInterface $provider): self
+    {
+        $this->thoughtProvider = $provider;
+
+        return $this;
+    }
+
+    /**
+     * Gets the thought provider (or main provider if not set).
+     */
+    public function getThoughtProvider(): ProviderInterface
+    {
+        return $this->thoughtProvider ?? $this->provider;
+    }
+
+    /**
+     * Checks if a separate thought provider is configured.
+     */
+    public function hasThoughtProvider(): bool
+    {
+        return $this->thoughtProvider !== null ||
+               $this->config->getThoughtModel() !== null;
     }
 
     /**
@@ -388,6 +427,7 @@ PROMPT;
      * - on_action: (int $step, Response $response) - When agent decides to use tools
      * - on_observation: (int $step, ToolResult[] $results) - When tool results are received
      * - on_final: (ReActStep $finalStep, ?Response $response) - When final answer is produced
+     * - on_provider_used: (string $phase, ProviderInterface $provider) - When a provider is used (for tracing)
      *
      * @param string $event The event name
      * @param callable $callback The callback
@@ -443,19 +483,36 @@ PROMPT;
     /**
      * Executes the provider call.
      *
+     * This method now supports using a different provider/model for the
+     * thought phase vs the action phase. When a thought provider or model
+     * is configured, it will be used for reasoning steps.
+     *
      * @param array $options Additional options
+     * @param bool $isThoughtPhase Whether this is a thought/reasoning call
      */
-    private function executeProviderCall(array $options): Response
+    private function executeProviderCall(array $options, bool $isThoughtPhase = false): Response
     {
-        // Merge options
-        $chatOptions = array_merge(
-            $this->config->toChatOptions(),
-            $options
-        );
+        // Determine which provider to use
+        $provider = $this->provider;
+        $chatOptions = $this->config->toChatOptions();
 
-        // Add tool definitions if tools are registered
-        if (!$this->tools->isEmpty() && $this->provider->supportsTools()) {
-            $chatOptions['tools'] = $this->getToolDefinitions();
+        // Use thought-specific configuration if available and in thought phase
+        if ($isThoughtPhase && $this->hasThoughtProvider()) {
+            // Use dedicated thought provider if set
+            if ($this->thoughtProvider !== null) {
+                $provider = $this->thoughtProvider;
+            }
+
+            // Use thought-specific chat options
+            $chatOptions = $this->config->toThoughtChatOptions();
+        }
+
+        // Merge with additional options
+        $chatOptions = array_merge($chatOptions, $options);
+
+        // Add tool definitions if tools are registered (only for action provider)
+        if (!$isThoughtPhase && !$this->tools->isEmpty() && $provider->supportsTools()) {
+            $chatOptions['tools'] = $this->getToolDefinitions($provider);
         }
 
         // Create request
@@ -463,8 +520,8 @@ PROMPT;
 
         // If pipeline has middlewares, process through pipeline
         if (!$this->pipeline->isEmpty()) {
-            return $this->pipeline->handle($request, function (Request $req) {
-                return $this->provider->chat(
+            return $this->pipeline->handle($request, function (Request $req) use ($provider) {
+                return $provider->chat(
                     $req->getMessages(),
                     $req->getOptions()
                 );
@@ -472,10 +529,35 @@ PROMPT;
         }
 
         // Direct provider call
-        return $this->provider->chat(
+        return $provider->chat(
             $request->getMessages(),
             $request->getOptions()
         );
+    }
+
+    /**
+     * Executes a thought-only call (no tools).
+     *
+     * Uses the thought provider/model if configured, otherwise falls back
+     * to the main provider.
+     *
+     * @param array $options Additional options
+     */
+    private function executeThoughtCall(array $options = []): Response
+    {
+        return $this->executeProviderCall($options, true);
+    }
+
+    /**
+     * Executes an action call (with tools).
+     *
+     * Always uses the main provider.
+     *
+     * @param array $options Additional options
+     */
+    private function executeActionCall(array $options = []): Response
+    {
+        return $this->executeProviderCall($options, false);
     }
 
     /**
@@ -499,10 +581,14 @@ PROMPT;
 
     /**
      * Gets tool definitions for the provider.
+     *
+     * @param ProviderInterface|null $provider The provider to get definitions for
      */
-    private function getToolDefinitions(): array
+    private function getToolDefinitions(?ProviderInterface $provider = null): array
     {
-        $format = match ($this->provider->getName()) {
+        $provider = $provider ?? $this->provider;
+
+        $format = match ($provider->getName()) {
             'anthropic' => 'anthropic',
             'google' => 'google',
             default => 'openai',

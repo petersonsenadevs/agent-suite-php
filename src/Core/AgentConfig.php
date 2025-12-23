@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AgentPHP\Core;
 
+use AgentPHP\Contracts\ProviderInterface;
 use AgentPHP\Exceptions\ValidationException;
 use JsonSerializable;
 
@@ -74,6 +75,22 @@ class AgentConfig implements JsonSerializable
 
     /** @var int Verbose output level (1=minimal, 2=normal, 3=detailed) */
     private int $verboseLevel = 2;
+
+    // =========================================================================
+    // Thought Provider Configuration (for ReAct mode)
+    // =========================================================================
+
+    /** @var ProviderInterface|null Dedicated provider for thought/reasoning phase */
+    private ?ProviderInterface $thoughtProvider = null;
+
+    /** @var string|null Model to use for thought phase (if using same provider) */
+    private ?string $thoughtModel = null;
+
+    /** @var float|null Temperature for thought phase */
+    private ?float $thoughtTemperature = null;
+
+    /** @var int|null Max tokens for thought phase */
+    private ?int $thoughtMaxTokens = null;
 
     /**
      * Creates a new AgentConfig instance.
@@ -542,6 +559,136 @@ class AgentConfig implements JsonSerializable
         return $this;
     }
 
+    // =========================================================================
+    // Thought Provider Getters and Setters
+    // =========================================================================
+
+    /**
+     * Gets the thought provider for ReAct reasoning phase.
+     */
+    public function getThoughtProvider(): ?ProviderInterface
+    {
+        return $this->thoughtProvider;
+    }
+
+    /**
+     * Sets a dedicated provider for the thought/reasoning phase.
+     *
+     * When set, this provider will be used for generating thoughts
+     * in ReAct mode, while the main provider handles actions.
+     *
+     * @param ProviderInterface|null $provider The thought provider
+     */
+    public function setThoughtProvider(?ProviderInterface $provider): self
+    {
+        $this->thoughtProvider = $provider;
+
+        return $this;
+    }
+
+    /**
+     * Gets the thought model name.
+     */
+    public function getThoughtModel(): ?string
+    {
+        return $this->thoughtModel;
+    }
+
+    /**
+     * Sets the model to use for thought phase.
+     *
+     * When set (without a separate thought provider), this model
+     * will be used with the main provider for generating thoughts.
+     *
+     * @param string|null $model The model name
+     */
+    public function setThoughtModel(?string $model): self
+    {
+        $this->thoughtModel = $model;
+
+        return $this;
+    }
+
+    /**
+     * Gets the thought temperature.
+     */
+    public function getThoughtTemperature(): ?float
+    {
+        return $this->thoughtTemperature;
+    }
+
+    /**
+     * Sets the temperature for thought phase.
+     *
+     * @param float|null $temperature The temperature (0.0 - 2.0)
+     */
+    public function setThoughtTemperature(?float $temperature): self
+    {
+        $this->thoughtTemperature = $temperature !== null
+            ? max(0.0, min(2.0, $temperature))
+            : null;
+
+        return $this;
+    }
+
+    /**
+     * Gets the thought max tokens.
+     */
+    public function getThoughtMaxTokens(): ?int
+    {
+        return $this->thoughtMaxTokens;
+    }
+
+    /**
+     * Sets the max tokens for thought phase.
+     *
+     * @param int|null $maxTokens Maximum tokens
+     */
+    public function setThoughtMaxTokens(?int $maxTokens): self
+    {
+        $this->thoughtMaxTokens = $maxTokens !== null ? max(1, $maxTokens) : null;
+
+        return $this;
+    }
+
+    /**
+     * Checks if a separate thought configuration is set.
+     *
+     * Returns true if either a thought provider or thought model is configured.
+     */
+    public function hasThoughtConfiguration(): bool
+    {
+        return $this->thoughtProvider !== null || $this->thoughtModel !== null;
+    }
+
+    /**
+     * Gets chat options for thought phase.
+     *
+     * Returns options array for the thought phase, using thought-specific
+     * settings when available, falling back to main settings.
+     */
+    public function toThoughtChatOptions(): array
+    {
+        $options = [];
+
+        // Use thought temperature or fall back to main temperature
+        $options['temperature'] = $this->thoughtTemperature ?? $this->temperature;
+
+        // Use thought max tokens or fall back to main max tokens
+        if ($this->thoughtMaxTokens !== null) {
+            $options['max_tokens'] = $this->thoughtMaxTokens;
+        } elseif ($this->maxTokens !== null) {
+            $options['max_tokens'] = $this->maxTokens;
+        }
+
+        // If using a different model via the same provider
+        if ($this->thoughtModel !== null) {
+            $options['model'] = $this->thoughtModel;
+        }
+
+        return array_merge($options, $this->providerOptions);
+    }
+
     /**
      * Merges with another config.
      *
@@ -589,6 +736,23 @@ class AgentConfig implements JsonSerializable
             $merged->thoughtPrompt = $other->thoughtPrompt;
         }
 
+        // Thought provider configuration
+        if ($other->thoughtProvider !== null) {
+            $merged->thoughtProvider = $other->thoughtProvider;
+        }
+
+        if ($other->thoughtModel !== null) {
+            $merged->thoughtModel = $other->thoughtModel;
+        }
+
+        if ($other->thoughtTemperature !== null) {
+            $merged->thoughtTemperature = $other->thoughtTemperature;
+        }
+
+        if ($other->thoughtMaxTokens !== null) {
+            $merged->thoughtMaxTokens = $other->thoughtMaxTokens;
+        }
+
         return $merged;
     }
 
@@ -634,6 +798,11 @@ class AgentConfig implements JsonSerializable
             'require_thought' => $this->requireThought,
             'verbose' => $this->verbose,
             'verbose_level' => $this->verboseLevel,
+            // Thought provider configuration (provider itself not serialized)
+            'thought_model' => $this->thoughtModel,
+            'thought_temperature' => $this->thoughtTemperature,
+            'thought_max_tokens' => $this->thoughtMaxTokens,
+            'has_thought_provider' => $this->thoughtProvider !== null,
         ];
     }
 
@@ -766,6 +935,19 @@ class AgentConfig implements JsonSerializable
 
         if (isset($options['verbose_level'])) {
             $this->verboseLevel = max(1, min(3, (int) $options['verbose_level']));
+        }
+
+        // Thought provider configuration
+        if (isset($options['thought_model'])) {
+            $this->thoughtModel = (string) $options['thought_model'];
+        }
+
+        if (isset($options['thought_temperature'])) {
+            $this->thoughtTemperature = max(0.0, min(2.0, (float) $options['thought_temperature']));
+        }
+
+        if (isset($options['thought_max_tokens'])) {
+            $this->thoughtMaxTokens = max(1, (int) $options['thought_max_tokens']);
         }
     }
 }

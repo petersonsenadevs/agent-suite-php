@@ -30,6 +30,8 @@ class MultiAgentOrchestrator implements JsonSerializable
 
     public const STRATEGY_CUSTOM = 'custom';
 
+    public const STRATEGY_REACT_ROUTER = 'react_router';
+
     /** @var string The orchestrator name */
     private string $name;
 
@@ -53,6 +55,12 @@ class MultiAgentOrchestrator implements JsonSerializable
 
     /** @var Agent|null Default agent for fallback */
     private ?Agent $defaultAgent = null;
+
+    /** @var Agent|null Router agent for ReAct-based routing */
+    private ?Agent $reactRouter = null;
+
+    /** @var array Shared context between agents */
+    private array $sharedContext = [];
 
     /** @var array Execution history */
     private array $history = [];
@@ -191,6 +199,7 @@ class MultiAgentOrchestrator implements JsonSerializable
             self::STRATEGY_SEQUENTIAL,
             self::STRATEGY_PARALLEL,
             self::STRATEGY_CUSTOM,
+            self::STRATEGY_REACT_ROUTER,
         ];
 
         if (!in_array($strategy, $validStrategies, true)) {
@@ -255,6 +264,73 @@ class MultiAgentOrchestrator implements JsonSerializable
         }
 
         $this->defaultAgent = $agent;
+
+        return $this;
+    }
+
+    /**
+     * Sets a ReAct-based router agent for intelligent routing.
+     *
+     * The router agent uses ReAct mode to reason about which agent
+     * should handle the request based on the input and agent descriptions.
+     *
+     * @param Agent $router The router agent (should have ReAct mode enabled)
+     */
+    public function withReActRouter(Agent $router): self
+    {
+        $this->reactRouter = $router;
+        $this->strategy = self::STRATEGY_REACT_ROUTER;
+
+        return $this;
+    }
+
+    /**
+     * Gets the ReAct router agent.
+     */
+    public function getReActRouter(): ?Agent
+    {
+        return $this->reactRouter;
+    }
+
+    /**
+     * Sets shared context available to all agents.
+     *
+     * @param array $context The context data
+     */
+    public function setSharedContext(array $context): self
+    {
+        $this->sharedContext = $context;
+
+        return $this;
+    }
+
+    /**
+     * Adds to shared context.
+     *
+     * @param string $key The context key
+     * @param mixed $value The context value
+     */
+    public function addSharedContext(string $key, $value): self
+    {
+        $this->sharedContext[$key] = $value;
+
+        return $this;
+    }
+
+    /**
+     * Gets shared context.
+     */
+    public function getSharedContext(): array
+    {
+        return $this->sharedContext;
+    }
+
+    /**
+     * Clears shared context.
+     */
+    public function clearSharedContext(): self
+    {
+        $this->sharedContext = [];
 
         return $this;
     }
@@ -367,7 +443,177 @@ class MultiAgentOrchestrator implements JsonSerializable
 
         $agent = $this->agents[$toAgent];
 
-        return $agent->chat($input, $context);
+        // Merge shared context with provided context
+        $mergedContext = array_merge($this->sharedContext, $context);
+
+        return $agent->chat($input, $mergedContext);
+    }
+
+    /**
+     * Hands off from one agent to another with conversation history.
+     *
+     * This method transfers relevant conversation history from the source
+     * agent to the target agent for context continuity.
+     *
+     * @param string $fromAgent The source agent name
+     * @param string $toAgent The target agent name
+     * @param string $input The input to hand off
+     * @param bool $includeHistory Whether to include conversation history
+     * @param int $maxHistoryMessages Maximum number of history messages to transfer
+     *
+     * @return Response The response from the target agent
+     */
+    public function handoffWithHistory(
+        string $fromAgent,
+        string $toAgent,
+        string $input,
+        bool $includeHistory = true,
+        int $maxHistoryMessages = 10
+    ): Response {
+        if (!isset($this->agents[$fromAgent])) {
+            throw new AgentException(sprintf('Source agent not found: %s', $fromAgent));
+        }
+
+        if (!isset($this->agents[$toAgent])) {
+            throw new AgentException(sprintf('Target agent not found: %s', $toAgent));
+        }
+
+        $sourceAgent = $this->agents[$fromAgent];
+        $targetAgent = $this->agents[$toAgent];
+
+        // Build context with history summary
+        $context = $this->sharedContext;
+
+        if ($includeHistory) {
+            $history = $sourceAgent->getHistory();
+            $relevantHistory = array_slice($history, -$maxHistoryMessages);
+
+            // Create a summary of the conversation for context
+            $historySummary = $this->buildHistorySummary($relevantHistory);
+            if (!empty($historySummary)) {
+                $context['previous_conversation'] = $historySummary;
+            }
+        }
+
+        $this->fireCallback('on_handoff', $fromAgent, $toAgent, $input, $context);
+
+        // Build enhanced input with context
+        $enhancedInput = $input;
+        if (isset($context['previous_conversation'])) {
+            $enhancedInput = sprintf(
+                "Context from previous conversation with %s:\n%s\n\nCurrent request: %s",
+                $fromAgent,
+                $context['previous_conversation'],
+                $input
+            );
+        }
+
+        return $targetAgent->chat($enhancedInput, $context);
+    }
+
+    /**
+     * Routes a request with shared context.
+     *
+     * @param string $input The user input
+     * @param array $additionalContext Additional context to merge
+     *
+     * @return Response The response
+     */
+    public function chatWithContext(string $input, array $additionalContext = []): Response
+    {
+        $mergedContext = array_merge($this->sharedContext, $additionalContext);
+
+        return $this->chat($input, $mergedContext);
+    }
+
+    /**
+     * Broadcasts a message to all agents and collects responses.
+     *
+     * @param string $input The message to broadcast
+     * @param array $options Additional options
+     *
+     * @return Response[] Responses from all agents
+     */
+    public function broadcast(string $input, array $options = []): array
+    {
+        $responses = [];
+        $mergedOptions = array_merge($this->sharedContext, $options);
+
+        foreach ($this->agents as $name => $agent) {
+            try {
+                $responses[$name] = $agent->chat($input, $mergedOptions);
+            } catch (Throwable $e) {
+                $this->fireCallback('on_error', $e);
+                // Store error as a special response
+                $responses[$name] = Response::text(
+                    sprintf('Error from %s: %s', $name, $e->getMessage())
+                );
+            }
+        }
+
+        return $responses;
+    }
+
+    /**
+     * Executes a chain of agents where each agent's output becomes the next agent's input.
+     *
+     * @param string $input The initial input
+     * @param array $agentOrder Optional specific order of agents
+     * @param array $options Additional options
+     *
+     * @return array{responses: Response[], final: Response}
+     */
+    public function chain(string $input, array $agentOrder = [], array $options = []): array
+    {
+        $order = !empty($agentOrder) ? $agentOrder : array_keys($this->agents);
+        $responses = [];
+        $currentInput = $input;
+
+        foreach ($order as $agentName) {
+            if (!isset($this->agents[$agentName])) {
+                throw new AgentException(sprintf('Agent not found in chain: %s', $agentName));
+            }
+
+            $agent = $this->agents[$agentName];
+            $mergedOptions = array_merge($this->sharedContext, $options);
+
+            $response = $agent->chat($currentInput, $mergedOptions);
+            $responses[$agentName] = $response;
+
+            // Use this response as input for next agent
+            $currentInput = $response->getContent() ?? '';
+
+            // Track in history
+            if ($this->trackHistory) {
+                $this->addHistoryEntry($currentInput, $response, $agentName);
+            }
+        }
+
+        return [
+            'responses' => $responses,
+            'final' => end($responses) ?: Response::text(''),
+        ];
+    }
+
+    /**
+     * Executes agents with a supervisor that aggregates results.
+     *
+     * @param string $input The user input
+     * @param Agent $supervisor The supervisor agent that aggregates results
+     * @param array $options Additional options
+     *
+     * @return Response The supervisor's aggregated response
+     */
+    public function withSupervisor(string $input, Agent $supervisor, array $options = []): Response
+    {
+        // Get responses from all agents
+        $responses = $this->chatParallel($input, $options);
+
+        // Build aggregation prompt for supervisor
+        $aggregationPrompt = $this->buildAggregationPrompt($input, $responses);
+
+        // Let supervisor aggregate the results
+        return $supervisor->chat($aggregationPrompt, $options);
     }
 
     /**
@@ -535,12 +781,130 @@ class MultiAgentOrchestrator implements JsonSerializable
             case self::STRATEGY_CUSTOM:
                 return $this->routeCustom($input);
 
+            case self::STRATEGY_REACT_ROUTER:
+                return $this->routeWithReAct($input);
+
             case self::STRATEGY_SEQUENTIAL:
             case self::STRATEGY_PARALLEL:
             default:
                 // Default to first agent
                 return reset($this->agents);
         }
+    }
+
+    /**
+     * Routes using ReAct-based intelligent routing.
+     *
+     * @param string $input The input to route
+     */
+    private function routeWithReAct(string $input): Agent
+    {
+        if ($this->reactRouter === null) {
+            return $this->defaultAgent ?? reset($this->agents);
+        }
+
+        // Build routing prompt with agent descriptions
+        $agentDescriptions = $this->buildAgentDescriptions();
+
+        $routingPrompt = sprintf(
+            "You are a routing agent. Based on the user's request, determine which agent should handle it.\n\n" .
+            "Available agents:\n%s\n\n" .
+            "User request: %s\n\n" .
+            "Respond with ONLY the agent name that should handle this request. " .
+            "If unsure, respond with 'default'.",
+            $agentDescriptions,
+            $input
+        );
+
+        try {
+            $response = $this->reactRouter->chat($routingPrompt);
+            $selectedAgent = trim($response->getContent() ?? '');
+
+            // Clean up response and find matching agent
+            $selectedAgent = strtolower($selectedAgent);
+
+            foreach ($this->agents as $name => $agent) {
+                if (strtolower($name) === $selectedAgent ||
+                    stripos($selectedAgent, $name) !== false) {
+                    return $agent;
+                }
+            }
+        } catch (Throwable $e) {
+            $this->fireCallback('on_error', $e);
+        }
+
+        return $this->defaultAgent ?? reset($this->agents);
+    }
+
+    /**
+     * Builds agent descriptions for routing.
+     */
+    private function buildAgentDescriptions(): string
+    {
+        $descriptions = [];
+
+        foreach ($this->agents as $name => $agent) {
+            $systemPrompt = $agent->getSystemPrompt() ?? 'No description available';
+            $classifications = $this->classifications[$name] ?? [];
+
+            $desc = sprintf("- %s: %s", $name, substr($systemPrompt, 0, 200));
+            if (!empty($classifications)) {
+                $desc .= sprintf(" [Categories: %s]", implode(', ', $classifications));
+            }
+            $descriptions[] = $desc;
+        }
+
+        return implode("\n", $descriptions);
+    }
+
+    /**
+     * Builds a history summary from messages.
+     *
+     * @param Message[] $messages The messages to summarize
+     */
+    private function buildHistorySummary(array $messages): string
+    {
+        $summary = [];
+
+        foreach ($messages as $message) {
+            $role = $message->getRole();
+            $content = $message->getContent() ?? '';
+
+            // Truncate long messages
+            if (strlen($content) > 200) {
+                $content = substr($content, 0, 200) . '...';
+            }
+
+            $summary[] = sprintf("[%s]: %s", ucfirst($role), $content);
+        }
+
+        return implode("\n", $summary);
+    }
+
+    /**
+     * Builds an aggregation prompt for the supervisor.
+     *
+     * @param string $originalInput The original user input
+     * @param Response[] $responses The agent responses
+     */
+    private function buildAggregationPrompt(string $originalInput, array $responses): string
+    {
+        $prompt = sprintf(
+            "You are a supervisor agent. Multiple agents have responded to the following request:\n\n" .
+            "Original request: %s\n\n" .
+            "Agent responses:\n",
+            $originalInput
+        );
+
+        foreach ($responses as $agentName => $response) {
+            $content = $response->getContent() ?? 'No response';
+            $prompt .= sprintf("\n--- %s ---\n%s\n", $agentName, $content);
+        }
+
+        $prompt .= "\nPlease synthesize these responses into a comprehensive answer. " .
+                   "Identify key insights from each agent and provide a unified response.";
+
+        return $prompt;
     }
 
     /**
@@ -621,7 +985,7 @@ class MultiAgentOrchestrator implements JsonSerializable
     {
         foreach ($this->agents as $name => $registered) {
             if ($registered === $agent) {
-                return $name;
+                return (string)$name;
             }
         }
 
