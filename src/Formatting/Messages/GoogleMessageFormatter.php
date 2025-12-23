@@ -164,18 +164,32 @@ class GoogleMessageFormatter extends AbstractMessageFormatter
     protected function formatFunctionCall(ToolCall|array $toolCall): array
     {
         if ($toolCall instanceof ToolCall) {
+            $args = $toolCall->getArguments();
+            // Ensure args is an array, not a JSON string
+            if (is_string($args)) {
+                $decoded = json_decode($args, true);
+                $args = is_array($decoded) ? $decoded : [];
+            }
+
             return [
                 'functionCall' => [
                     'name' => $toolCall->getName(),
-                    'args' => $toolCall->getArguments(),
+                    'args' => $args,
                 ],
             ];
+        }
+
+        $args = $toolCall['arguments'] ?? $toolCall['input'] ?? ($toolCall['function']['arguments'] ?? []);
+        // Ensure args is an array, not a JSON string
+        if (is_string($args)) {
+            $decoded = json_decode($args, true);
+            $args = is_array($decoded) ? $decoded : [];
         }
 
         return [
             'functionCall' => [
                 'name' => $toolCall['name'] ?? ($toolCall['function']['name'] ?? ''),
-                'args' => $toolCall['arguments'] ?? $toolCall['input'] ?? ($toolCall['function']['arguments'] ?? []),
+                'args' => $args,
             ],
         ];
     }

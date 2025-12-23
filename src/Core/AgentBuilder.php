@@ -571,6 +571,35 @@ class AgentBuilder
         return $this->withVerbose($enabled, 3);
     }
 
+    /**
+     * Enables distributed tracing.
+     *
+     * When enabled, the agent will emit trace spans for all operations
+     * including chat requests, tool executions, and ReAct steps.
+     *
+     * @param bool $enabled Whether to enable tracing
+     *
+     * @example
+     * use AgentPHP\Tracing\Tracer;
+     * use AgentPHP\Tracing\Exporters\ConsoleExporter;
+     *
+     * // Configure global tracer
+     * Tracer::getInstance()
+     *     ->addExporter(new ConsoleExporter());
+     *
+     * // Enable tracing on agent
+     * $agent = AgentBuilder::create()
+     *     ->withOpenAI($apiKey)
+     *     ->withTracing(true)
+     *     ->build();
+     */
+    public function withTracing(bool $enabled = true): self
+    {
+        $this->config->setTracing($enabled);
+
+        return $this;
+    }
+
     // =========================================================================
     // Thought Provider Configuration (for ReAct mode)
     // =========================================================================

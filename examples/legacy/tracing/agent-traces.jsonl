@@ -1,0 +1,578 @@
+{
+    "trace_id": "2ece18ef2bda1f387b2ee0c82ae3b4f0",
+    "span_id": "4a101ec914b842eb",
+    "parent_span_id": null,
+    "name": "chat-simple",
+    "kind": "agent",
+    "start_time": 1766448464.48795,
+    "end_time": 1766448465.692111,
+    "duration_ms": 1204.1609287261963,
+    "status": "ok",
+    "status_message": null,
+    "attributes": {
+        "app.name": "agent-tracing-demo",
+        "app.version": "1.0.0",
+        "environment": "development",
+        "service.name": "agent-php-demo",
+        "agent.name": "asistente-demo",
+        "llm.total_tokens": 159
+    },
+    "events": [
+        {
+            "name": "chat.input_received",
+            "timestamp": 1766448464.487965,
+            "attributes": {
+                "input_length": 17
+            }
+        }
+    ]
+}
+{
+    "trace_id": "b5c86864886547791d24a3b73a031370",
+    "span_id": "3e6533611d5fb903",
+    "parent_span_id": "94124c569a70ba8d",
+    "name": "calculator.compute",
+    "kind": "internal",
+    "start_time": 1766448466.717855,
+    "end_time": 1766448466.717865,
+    "duration_ms": 0.010013580322265625,
+    "status": "ok",
+    "status_message": null,
+    "attributes": {
+        "app.name": "agent-tracing-demo",
+        "app.version": "1.0.0",
+        "environment": "development",
+        "calculator.operation": "multiply",
+        "calculator.a": 125,
+        "calculator.b": 48,
+        "calculator.result": 6000
+    }
+}
+{
+    "trace_id": "b5c86864886547791d24a3b73a031370",
+    "span_id": "94124c569a70ba8d",
+    "parent_span_id": null,
+    "name": "chat-with-tools",
+    "kind": "agent",
+    "start_time": 1766448465.692496,
+    "end_time": 1766448467.429569,
+    "duration_ms": 1737.0729446411133,
+    "status": "ok",
+    "status_message": null,
+    "attributes": {
+        "app.name": "agent-tracing-demo",
+        "app.version": "1.0.0",
+        "environment": "development",
+        "service.name": "agent-php-demo",
+        "agent.name": "asistente-demo",
+        "tools.available": 2,
+        "llm.total_tokens": 205,
+        "llm.provider": "openai",
+        "llm.model": "gpt-4o-mini",
+        "llm.input_tokens": 193,
+        "llm.output_tokens": 12
+    },
+    "events": [
+        {
+            "name": "chat.input_received",
+            "timestamp": 1766448465.692506,
+            "attributes": {
+                "input_length": 34
+            }
+        },
+        {
+            "name": "tool.invoked",
+            "timestamp": 1766448466.71782,
+            "attributes": {
+                "tool.name": "calculator"
+            }
+        },
+        {
+            "name": "tool.completed",
+            "timestamp": 1766448466.718419,
+            "attributes": {
+                "tool.name": "calculator",
+                "tool.success": true
+            }
+        }
+    ],
+    "children": [
+        {
+            "trace_id": "b5c86864886547791d24a3b73a031370",
+            "span_id": "3e6533611d5fb903",
+            "parent_span_id": "94124c569a70ba8d",
+            "name": "calculator.compute",
+            "kind": "internal",
+            "start_time": 1766448466.717855,
+            "end_time": 1766448466.717865,
+            "duration_ms": 0.010013580322265625,
+            "status": "ok",
+            "status_message": null,
+            "attributes": {
+                "app.name": "agent-tracing-demo",
+                "app.version": "1.0.0",
+                "environment": "development",
+                "calculator.operation": "multiply",
+                "calculator.a": 125,
+                "calculator.b": 48,
+                "calculator.result": 6000
+            }
+        }
+    ]
+}
+{
+    "trace_id": "e8b7fe913526aa62b8ead7de606f9673",
+    "span_id": "52e3685ea55d0f81",
+    "parent_span_id": "92e4643ee2ff3901",
+    "name": "weather.fetch",
+    "kind": "internal",
+    "start_time": 1766448469.171815,
+    "end_time": 1766448469.275575,
+    "duration_ms": 103.7600040435791,
+    "status": "ok",
+    "status_message": null,
+    "attributes": {
+        "app.name": "agent-tracing-demo",
+        "app.version": "1.0.0",
+        "environment": "development",
+        "weather.city": "Madrid",
+        "weather.temperature": 22,
+        "weather.condition": "Soleado"
+    }
+}
+{
+    "trace_id": "e8b7fe913526aa62b8ead7de606f9673",
+    "span_id": "46481899a6c6aca1",
+    "parent_span_id": "92e4643ee2ff3901",
+    "name": "calculator.compute",
+    "kind": "internal",
+    "start_time": 1766448469.275622,
+    "end_time": 1766448469.275629,
+    "duration_ms": 0.007152557373046875,
+    "status": "ok",
+    "status_message": null,
+    "attributes": {
+        "app.name": "agent-tracing-demo",
+        "app.version": "1.0.0",
+        "environment": "development",
+        "calculator.operation": "divide",
+        "calculator.a": 100,
+        "calculator.b": 4,
+        "calculator.result": 25
+    }
+}
+{
+    "trace_id": "e8b7fe913526aa62b8ead7de606f9673",
+    "span_id": "92e4643ee2ff3901",
+    "parent_span_id": null,
+    "name": "chat-multi-query",
+    "kind": "agent",
+    "start_time": 1766448467.429682,
+    "end_time": 1766448470.7064,
+    "duration_ms": 3276.7179012298584,
+    "status": "ok",
+    "status_message": null,
+    "attributes": {
+        "app.name": "agent-tracing-demo",
+        "app.version": "1.0.0",
+        "environment": "development",
+        "service.name": "agent-php-demo",
+        "agent.name": "asistente-demo",
+        "llm.total_tokens": 308
+    },
+    "events": [
+        {
+            "name": "chat.input_received",
+            "timestamp": 1766448467.429689,
+            "attributes": {
+                "input_length": 60
+            }
+        },
+        {
+            "name": "tool.invoked",
+            "timestamp": 1766448469.171796,
+            "attributes": {
+                "tool.name": "weather"
+            }
+        },
+        {
+            "name": "tool.completed",
+            "timestamp": 1766448469.275591,
+            "attributes": {
+                "tool.name": "weather",
+                "tool.success": true
+            }
+        },
+        {
+            "name": "tool.invoked",
+            "timestamp": 1766448469.275594,
+            "attributes": {
+                "tool.name": "calculator"
+            }
+        },
+        {
+            "name": "tool.completed",
+            "timestamp": 1766448469.275631,
+            "attributes": {
+                "tool.name": "calculator",
+                "tool.success": true
+            }
+        }
+    ],
+    "children": [
+        {
+            "trace_id": "e8b7fe913526aa62b8ead7de606f9673",
+            "span_id": "52e3685ea55d0f81",
+            "parent_span_id": "92e4643ee2ff3901",
+            "name": "weather.fetch",
+            "kind": "internal",
+            "start_time": 1766448469.171815,
+            "end_time": 1766448469.275575,
+            "duration_ms": 103.7600040435791,
+            "status": "ok",
+            "status_message": null,
+            "attributes": {
+                "app.name": "agent-tracing-demo",
+                "app.version": "1.0.0",
+                "environment": "development",
+                "weather.city": "Madrid",
+                "weather.temperature": 22,
+                "weather.condition": "Soleado"
+            }
+        },
+        {
+            "trace_id": "e8b7fe913526aa62b8ead7de606f9673",
+            "span_id": "46481899a6c6aca1",
+            "parent_span_id": "92e4643ee2ff3901",
+            "name": "calculator.compute",
+            "kind": "internal",
+            "start_time": 1766448469.275622,
+            "end_time": 1766448469.275629,
+            "duration_ms": 0.007152557373046875,
+            "status": "ok",
+            "status_message": null,
+            "attributes": {
+                "app.name": "agent-tracing-demo",
+                "app.version": "1.0.0",
+                "environment": "development",
+                "calculator.operation": "divide",
+                "calculator.a": 100,
+                "calculator.b": 4,
+                "calculator.result": 25
+            }
+        }
+    ]
+}
+{
+    "trace_id": "50a575bf6a0cfe882065fa82d1dfb872",
+    "span_id": "e5a8e9fb4a62c0b8",
+    "parent_span_id": null,
+    "name": "chat-react-mode",
+    "kind": "agent",
+    "start_time": 1766448470.707148,
+    "end_time": 1766448476.139759,
+    "duration_ms": 5432.610988616943,
+    "status": "ok",
+    "status_message": null,
+    "attributes": {
+        "app.name": "agent-tracing-demo",
+        "app.version": "1.0.0",
+        "environment": "development",
+        "service.name": "agent-php-demo",
+        "agent.name": "react-agent",
+        "react.enabled": true,
+        "react.max_steps": 3,
+        "react.total_steps": 1,
+        "react.thought_count": 0,
+        "react.action_count": 0
+    }
+}
+{
+    "trace_id": "1843626a60fb8aa383cb943c298f03cf",
+    "span_id": "8059fc478b3a5f85",
+    "parent_span_id": null,
+    "name": "chat-simple",
+    "kind": "agent",
+    "start_time": 1766451449.855062,
+    "end_time": 1766451451.120421,
+    "duration_ms": 1265.3589248657227,
+    "status": "ok",
+    "status_message": null,
+    "attributes": {
+        "app.name": "agent-tracing-demo",
+        "app.version": "1.0.0",
+        "environment": "development",
+        "service.name": "agent-php-demo",
+        "agent.name": "asistente-demo",
+        "llm.total_tokens": 159
+    },
+    "events": [
+        {
+            "name": "chat.input_received",
+            "timestamp": 1766451449.855077,
+            "attributes": {
+                "input_length": 17
+            }
+        }
+    ]
+}
+{
+    "trace_id": "e794ba3e80f98b804f64870b2272a10b",
+    "span_id": "b2d0e8ac2e8e8260",
+    "parent_span_id": "08e20ac59c06d60e",
+    "name": "calculator.compute",
+    "kind": "internal",
+    "start_time": 1766451452.247017,
+    "end_time": 1766451452.247026,
+    "duration_ms": 0.009059906005859375,
+    "status": "ok",
+    "status_message": null,
+    "attributes": {
+        "app.name": "agent-tracing-demo",
+        "app.version": "1.0.0",
+        "environment": "development",
+        "calculator.operation": "multiply",
+        "calculator.a": 125,
+        "calculator.b": 48,
+        "calculator.result": 6000
+    }
+}
+{
+    "trace_id": "e794ba3e80f98b804f64870b2272a10b",
+    "span_id": "08e20ac59c06d60e",
+    "parent_span_id": null,
+    "name": "chat-with-tools",
+    "kind": "agent",
+    "start_time": 1766451451.120786,
+    "end_time": 1766451452.897082,
+    "duration_ms": 1776.2961387634277,
+    "status": "ok",
+    "status_message": null,
+    "attributes": {
+        "app.name": "agent-tracing-demo",
+        "app.version": "1.0.0",
+        "environment": "development",
+        "service.name": "agent-php-demo",
+        "agent.name": "asistente-demo",
+        "tools.available": 2,
+        "llm.total_tokens": 205,
+        "llm.provider": "openai",
+        "llm.model": "gpt-4o-mini",
+        "llm.input_tokens": 193,
+        "llm.output_tokens": 12
+    },
+    "events": [
+        {
+            "name": "chat.input_received",
+            "timestamp": 1766451451.120795,
+            "attributes": {
+                "input_length": 34
+            }
+        },
+        {
+            "name": "tool.invoked",
+            "timestamp": 1766451452.246982,
+            "attributes": {
+                "tool.name": "calculator"
+            }
+        },
+        {
+            "name": "tool.completed",
+            "timestamp": 1766451452.247257,
+            "attributes": {
+                "tool.name": "calculator",
+                "tool.success": true
+            }
+        }
+    ],
+    "children": [
+        {
+            "trace_id": "e794ba3e80f98b804f64870b2272a10b",
+            "span_id": "b2d0e8ac2e8e8260",
+            "parent_span_id": "08e20ac59c06d60e",
+            "name": "calculator.compute",
+            "kind": "internal",
+            "start_time": 1766451452.247017,
+            "end_time": 1766451452.247026,
+            "duration_ms": 0.009059906005859375,
+            "status": "ok",
+            "status_message": null,
+            "attributes": {
+                "app.name": "agent-tracing-demo",
+                "app.version": "1.0.0",
+                "environment": "development",
+                "calculator.operation": "multiply",
+                "calculator.a": 125,
+                "calculator.b": 48,
+                "calculator.result": 6000
+            }
+        }
+    ]
+}
+{
+    "trace_id": "4fc82a5eea60a7db41c8d09a53486573",
+    "span_id": "a0523091641fbf7a",
+    "parent_span_id": "9c42139785cacf5a",
+    "name": "weather.fetch",
+    "kind": "internal",
+    "start_time": 1766451454.153521,
+    "end_time": 1766451454.262604,
+    "duration_ms": 109.08293724060059,
+    "status": "ok",
+    "status_message": null,
+    "attributes": {
+        "app.name": "agent-tracing-demo",
+        "app.version": "1.0.0",
+        "environment": "development",
+        "weather.city": "Madrid",
+        "weather.temperature": 22,
+        "weather.condition": "Soleado"
+    }
+}
+{
+    "trace_id": "4fc82a5eea60a7db41c8d09a53486573",
+    "span_id": "64ae082b2173b4db",
+    "parent_span_id": "9c42139785cacf5a",
+    "name": "calculator.compute",
+    "kind": "internal",
+    "start_time": 1766451454.26265,
+    "end_time": 1766451454.262655,
+    "duration_ms": 0.0050067901611328125,
+    "status": "ok",
+    "status_message": null,
+    "attributes": {
+        "app.name": "agent-tracing-demo",
+        "app.version": "1.0.0",
+        "environment": "development",
+        "calculator.operation": "divide",
+        "calculator.a": 100,
+        "calculator.b": 4,
+        "calculator.result": 25
+    }
+}
+{
+    "trace_id": "4fc82a5eea60a7db41c8d09a53486573",
+    "span_id": "9c42139785cacf5a",
+    "parent_span_id": null,
+    "name": "chat-multi-query",
+    "kind": "agent",
+    "start_time": 1766451452.897172,
+    "end_time": 1766451455.758905,
+    "duration_ms": 2861.7329597473145,
+    "status": "ok",
+    "status_message": null,
+    "attributes": {
+        "app.name": "agent-tracing-demo",
+        "app.version": "1.0.0",
+        "environment": "development",
+        "service.name": "agent-php-demo",
+        "agent.name": "asistente-demo",
+        "llm.total_tokens": 308
+    },
+    "events": [
+        {
+            "name": "chat.input_received",
+            "timestamp": 1766451452.897178,
+            "attributes": {
+                "input_length": 60
+            }
+        },
+        {
+            "name": "tool.invoked",
+            "timestamp": 1766451454.153501,
+            "attributes": {
+                "tool.name": "weather"
+            }
+        },
+        {
+            "name": "tool.completed",
+            "timestamp": 1766451454.26262,
+            "attributes": {
+                "tool.name": "weather",
+                "tool.success": true
+            }
+        },
+        {
+            "name": "tool.invoked",
+            "timestamp": 1766451454.262623,
+            "attributes": {
+                "tool.name": "calculator"
+            }
+        },
+        {
+            "name": "tool.completed",
+            "timestamp": 1766451454.262658,
+            "attributes": {
+                "tool.name": "calculator",
+                "tool.success": true
+            }
+        }
+    ],
+    "children": [
+        {
+            "trace_id": "4fc82a5eea60a7db41c8d09a53486573",
+            "span_id": "a0523091641fbf7a",
+            "parent_span_id": "9c42139785cacf5a",
+            "name": "weather.fetch",
+            "kind": "internal",
+            "start_time": 1766451454.153521,
+            "end_time": 1766451454.262604,
+            "duration_ms": 109.08293724060059,
+            "status": "ok",
+            "status_message": null,
+            "attributes": {
+                "app.name": "agent-tracing-demo",
+                "app.version": "1.0.0",
+                "environment": "development",
+                "weather.city": "Madrid",
+                "weather.temperature": 22,
+                "weather.condition": "Soleado"
+            }
+        },
+        {
+            "trace_id": "4fc82a5eea60a7db41c8d09a53486573",
+            "span_id": "64ae082b2173b4db",
+            "parent_span_id": "9c42139785cacf5a",
+            "name": "calculator.compute",
+            "kind": "internal",
+            "start_time": 1766451454.26265,
+            "end_time": 1766451454.262655,
+            "duration_ms": 0.0050067901611328125,
+            "status": "ok",
+            "status_message": null,
+            "attributes": {
+                "app.name": "agent-tracing-demo",
+                "app.version": "1.0.0",
+                "environment": "development",
+                "calculator.operation": "divide",
+                "calculator.a": 100,
+                "calculator.b": 4,
+                "calculator.result": 25
+            }
+        }
+    ]
+}
+{
+    "trace_id": "6978bd13fa09733055b69487ecd35501",
+    "span_id": "10d6396edbf5f38f",
+    "parent_span_id": null,
+    "name": "chat-react-mode",
+    "kind": "agent",
+    "start_time": 1766451455.759699,
+    "end_time": 1766451461.440804,
+    "duration_ms": 5681.104898452759,
+    "status": "ok",
+    "status_message": null,
+    "attributes": {
+        "app.name": "agent-tracing-demo",
+        "app.version": "1.0.0",
+        "environment": "development",
+        "service.name": "agent-php-demo",
+        "agent.name": "react-agent",
+        "react.enabled": true,
+        "react.max_steps": 3,
+        "react.total_steps": 1,
+        "react.thought_count": 0,
+        "react.action_count": 0
+    }
+}

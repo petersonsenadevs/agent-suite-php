@@ -5,6 +5,129 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2024-12-23
+
+### Added
+
+- **Distributed Tracing System** (`src/Tracing/`): OpenTelemetry-compatible tracing for full observability
+  - `Tracer` - Singleton pattern for trace management with global attributes
+  - `Span` - Individual operation representation with types: INTERNAL, AGENT, LLM, TOOL, ORCHESTRATOR, WORKFLOW
+  - `SpanContext` - W3C Trace Context compatible propagation (traceparent headers)
+  - **Exporters**:
+    - `ConsoleExporter` - Terminal output with 3 formats: compact, detailed, tree (hierarchical)
+    - `JsonExporter` - JSONL file export with automatic rotation
+    - `OpenTelemetryExporter` - OTLP HTTP export for Jaeger, Zipkin, Grafana Tempo
+    - `CallbackExporter` - Custom export logic via callbacks
+  - `AgentBuilder::withTracing(true)` - Enable tracing on agents
+  - LLM-specific attributes: provider, model, tokens, cost
+  - Documentation: `doc/TRACING_SYSTEM.md`
+  - Examples: `examples/legacy/tracing/`
+
+- **Multi-Agent Orchestration System** (`src/Core/`):
+  - `MultiAgentOrchestrator` - Coordinate multiple agents with routing strategies:
+    - `STRATEGY_ROUND_ROBIN` - Distribute requests evenly
+    - `STRATEGY_RANDOM` - Random agent selection
+    - `STRATEGY_CLASSIFIER` - Intent-based routing with classifier function
+    - `STRATEGY_SEQUENTIAL` - Chain agents in order
+    - `STRATEGY_PARALLEL` - Execute all agents simultaneously
+    - `STRATEGY_CUSTOM` - Custom routing logic
+    - `STRATEGY_REACT_ROUTER` - ReAct-powered intelligent routing
+  - Methods: `handoff()`, `handoffWithHistory()`, `broadcast()`, `chain()`, `withSupervisor()`
+  - Shared context between agents
+  - History tracking and statistics
+  - Documentation: Examples in `examples/legacy/multi-agent/`
+
+- **Agent Teams** (`AgentTeam`):
+  - Collaborative agent groups with roles
+  - `discuss()` - Multi-round group discussions
+  - `vote()` - Voting with tally and results
+  - `consensus()` - Build unified positions
+  - `collaborate()` - Sequential contributions
+  - Team leader designation
+  - Callbacks: on_discussion_start, on_discussion_round, on_vote, on_consensus
+
+- **Agent Workflows** (`AgentWorkflow`):
+  - Multi-step agent processes with conditional branching
+  - `step()` - Define workflow steps with agents
+  - Conditional transitions:
+    - `when()` - Custom condition function
+    - `whenMatches()` - Regex pattern matching
+    - `whenContains()` - Keyword detection
+    - `whenToolCalled()` - Tool usage detection
+  - `WorkflowResult` and `WorkflowStepResult` for execution tracking
+  - Callbacks: on_workflow_start, on_step_start, on_step_complete, on_workflow_complete
+  - Maximum steps limit to prevent infinite loops
+
+- **Ollama Provider** (`OllamaProvider`): Local LLM inference support
+  - Run models locally without API keys
+  - Support for Llama, Mistral, CodeLlama, and more
+  - `OllamaProvider::create($model, $baseUrl)` - Easy instantiation
+  - `listModels()` - List available models
+  - `pullModel()` - Download models from Ollama library
+  - `showModel()` - Get model information
+  - `embeddings()` - Generate text embeddings
+  - `isAvailable()` - Check server connectivity
+  - Tool calling support for compatible models (Llama 3.1+, Mistral)
+  - Multimodal support (images)
+
+### Example: Distributed Tracing
+
+```php
+use AgentPHP\Tracing\Tracer;
+use AgentPHP\Tracing\Exporters\ConsoleExporter;
+
+// Configure tracer
+$tracer = Tracer::getInstance('my-app');
+$tracer->addExporter(new ConsoleExporter(ConsoleExporter::FORMAT_TREE));
+
+// Create agent with tracing
+$agent = AgentBuilder::create()
+    ->withOpenAI($apiKey)
+    ->withTracing(true)
+    ->build();
+
+// All operations are automatically traced
+$response = $agent->chat('Hello!');
+
+// Output:
+// ✓ [agent] chat 234.56ms
+//   ├─ ✓ [llm] completion 220.12ms
+//   └─ ✓ [tool] weather_lookup 14.44ms
+```
+
+### Example: Multi-Agent Orchestration
+
+```php
+use AgentPHP\Core\MultiAgentOrchestrator;
+
+$orchestrator = MultiAgentOrchestrator::create()
+    ->register($codeAgent, 'coder', ['programming', 'code'])
+    ->register($writerAgent, 'writer', ['writing', 'content'])
+    ->setStrategy(MultiAgentOrchestrator::STRATEGY_CLASSIFIER)
+    ->setClassifier(fn($input) => classifyIntent($input));
+
+$response = $orchestrator->chat('Write a Python function');
+```
+
+### Example: Agent Workflow
+
+```php
+use AgentPHP\Core\AgentWorkflow;
+
+$workflow = AgentWorkflow::create('content-pipeline')
+    ->step('research', $researchAgent, 'write')
+    ->step('write', $writerAgent, 'review')
+    ->step('review', $reviewerAgent)
+    ->whenContains('research', ['needs_revision'], 'research');
+
+$result = $workflow->execute('Create an article about AI');
+echo $result->getFinalContent();
+```
+
+### Tests
+- All 1543 tests pass
+- Total assertions: 3593
+
 ## [1.4.0] - 2024-12-22
 
 ### Fixed

@@ -281,21 +281,25 @@ class GoogleProvider extends AbstractProvider
         // Handle tool calls
         if (isset($message['tool_calls'])) {
             foreach ($message['tool_calls'] as $tc) {
-                if ($tc instanceof ToolCall) {
-                    $parts[] = [
-                        'functionCall' => [
-                            'name' => $tc->getName(),
-                            'args' => $tc->getArguments(),
-                        ],
-                    ];
-                } else {
-                    $parts[] = [
-                        'functionCall' => [
-                            'name' => $tc['name'] ?? $tc['function']['name'] ?? '',
-                            'args' => $tc['arguments'] ?? $tc['input'] ?? $tc['function']['arguments'] ?? [],
-                        ],
-                    ];
+                $name = $tc instanceof ToolCall
+                    ? $tc->getName()
+                    : ($tc['name'] ?? $tc['function']['name'] ?? '');
+                $args = $tc instanceof ToolCall
+                    ? $tc->getArguments()
+                    : ($tc['arguments'] ?? $tc['input'] ?? $tc['function']['arguments'] ?? []);
+
+                // Si los argumentos vienen como string JSON, decodificar
+                if (is_string($args)) {
+                    $decoded = json_decode($args, true);
+                    $args = $decoded !== null ? $decoded : [];
                 }
+
+                $parts[] = [
+                    'functionCall' => [
+                        'name' => $name,
+                        'args' => $args,
+                    ],
+                ];
             }
         }
 

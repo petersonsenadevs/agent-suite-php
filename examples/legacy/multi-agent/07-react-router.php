@@ -23,7 +23,7 @@ use AgentPHP\Core\MultiAgentOrchestrator;
 
 echo "=== MultiAgentOrchestrator con ReAct Router ===\n\n";
 
-$openaiKey = requireEnv('OPENAI_API_KEY');
+$openaiKey = requireEnv('GOOGLE_API_KEY');
 
 // ============================================================================
 // SECCION 1: Crear Agentes Especializados
@@ -33,7 +33,7 @@ echo "--- Creando Agentes Especializados ---\n\n";
 
 // Agente de Desarrollo
 $desarrollador = AgentBuilder::create()
-    ->withOpenAI($openaiKey, 'gpt-4o-mini')
+    ->withGoogle($openaiKey, 'gemini-2.5-flash')
     ->withName('desarrollador')
     ->withSystemPrompt(
         'Eres un desarrollador de software experto. Ayudas con preguntas sobre ' .
@@ -46,7 +46,7 @@ $desarrollador = AgentBuilder::create()
 
 // Agente de DevOps
 $devops = AgentBuilder::create()
-    ->withOpenAI($openaiKey, 'gpt-4o-mini')
+    ->withGoogle($openaiKey, 'gemini-2.5-flash')
     ->withName('devops')
     ->withSystemPrompt(
         'Eres un ingeniero DevOps senior. Ayudas con preguntas sobre ' .
@@ -59,7 +59,7 @@ $devops = AgentBuilder::create()
 
 // Agente de Base de Datos
 $dba = AgentBuilder::create()
-    ->withOpenAI($openaiKey, 'gpt-4o-mini')
+    ->withGoogle($openaiKey, 'gemini-2.5-flash')
     ->withName('dba')
     ->withSystemPrompt(
         'Eres un administrador de bases de datos experto. Ayudas con ' .
@@ -72,7 +72,7 @@ $dba = AgentBuilder::create()
 
 // Agente de Seguridad
 $seguridad = AgentBuilder::create()
-    ->withOpenAI($openaiKey, 'gpt-4o-mini')
+    ->withGoogle($openaiKey, 'gemini-2.5-flash')
     ->withName('seguridad')
     ->withSystemPrompt(
         'Eres un especialista en ciberseguridad. Ayudas con ' .
@@ -85,7 +85,7 @@ $seguridad = AgentBuilder::create()
 
 // Agente General (fallback)
 $general = AgentBuilder::create()
-    ->withOpenAI($openaiKey, 'gpt-4o-mini')
+    ->withGoogle($openaiKey, 'gemini-2.5-flash')
     ->withName('general')
     ->withSystemPrompt(
         'Eres un asistente tecnico general. Ayudas con preguntas que ' .
@@ -105,7 +105,7 @@ echo "--- Creando Router ReAct ---\n\n";
 
 // El router es un agente ReAct que decide a cual agente enviar la solicitud
 $router = AgentBuilder::create()
-    ->withOpenAI($openaiKey, 'gpt-4o-mini')
+    ->withGoogle($openaiKey, 'gemini-2.5-flash')
     ->withName('router')
     ->withSystemPrompt(
         'Eres un router inteligente. Tu unica tarea es determinar cual agente especializado ' .

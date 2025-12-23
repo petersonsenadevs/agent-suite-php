@@ -22,6 +22,8 @@ use AgentPHP\Core\Response;
 use AgentPHP\Debug\ReActVerboseFormatter;
 use AgentPHP\Tools\AbstractTool;
 
+use function Symfony\Component\String\s;
+
 // ======================================================
 // Example Tools
 // ======================================================
@@ -196,7 +198,7 @@ class CalculatorTool extends AbstractTool
 // Get API key
 // ======================================================
 
-$apiKey = requireEnv('OPENAI_API_KEY');
+$apiKey = requireEnv('GOOGLE_API_KEY');
 
 echo "==============================================\n";
 echo "  ReAct Verbose Agent Demo\n";
@@ -211,7 +213,7 @@ echo "    Shows all ReAct steps with timing and token info.\n";
 echo "----------------------------------------------\n\n";
 
 $agent1 = AgentBuilder::create()
-    ->withOpenAI($apiKey, 'gpt-4o-mini')
+    ->withGoogle($apiKey, 'gemini-2.5-flash')
     ->withSystemPrompt('You are a helpful research assistant. Think step by step.')
     ->withTools([
         new WeatherTool(),
@@ -237,7 +239,7 @@ if ($stats) {
     echo "   Duration: {$stats['total_duration_ms']}ms\n";
     echo "   Tokens: {$stats['tokens']['input']} in, {$stats['tokens']['output']} out\n";
 }
-
+sleep(5); // Pause before next demo
 // ======================================================
 // Demo 2: Using ReActVerboseFormatter directly
 // ======================================================
@@ -250,7 +252,7 @@ echo "----------------------------------------------\n\n";
 $formatter = ReActVerboseFormatter::structured(true, 80);
 
 $agent2 = AgentBuilder::create()
-    ->withOpenAI($apiKey, 'gpt-4o-mini')
+    ->withGoogle($apiKey, 'gemini-2.5-flash')
     ->withSystemPrompt('You are a research assistant. Be thorough in your analysis.')
     ->withTools([
         new WeatherTool(),
@@ -297,7 +299,7 @@ $response2 = $agent2->chat(
 // ======================================================
 // Demo 3: Compact format for production logging
 // ======================================================
-
+sleep(5); // Pause before next demo
 echo "\n\n>>> Demo 3: Compact Format (Production-friendly)\n";
 echo "    Minimal output suitable for log files.\n";
 echo "----------------------------------------------\n\n";
@@ -326,7 +328,7 @@ echo "\n>>> Result: " . $response3->getContent() . "\n";
 // ======================================================
 // Demo 4: Accessing detailed step information
 // ======================================================
-
+sleep(5); // Pause before next demo
 echo "\n\n>>> Demo 4: Accessing Detailed Step Information\n";
 echo "    Programmatic access to all step data.\n";
 echo "----------------------------------------------\n\n";

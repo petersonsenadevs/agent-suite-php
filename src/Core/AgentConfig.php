@@ -76,6 +76,9 @@ class AgentConfig implements JsonSerializable
     /** @var int Verbose output level (1=minimal, 2=normal, 3=detailed) */
     private int $verboseLevel = 2;
 
+    /** @var bool Whether distributed tracing is enabled */
+    private bool $tracingEnabled = false;
+
     // =========================================================================
     // Thought Provider Configuration (for ReAct mode)
     // =========================================================================
@@ -555,6 +558,26 @@ class AgentConfig implements JsonSerializable
     public function setVerboseLevel(int $level): self
     {
         $this->verboseLevel = max(1, min(3, $level));
+
+        return $this;
+    }
+
+    /**
+     * Checks if distributed tracing is enabled.
+     */
+    public function isTracingEnabled(): bool
+    {
+        return $this->tracingEnabled;
+    }
+
+    /**
+     * Enables or disables distributed tracing.
+     *
+     * @param bool $enabled Whether tracing is enabled
+     */
+    public function setTracing(bool $enabled): self
+    {
+        $this->tracingEnabled = $enabled;
 
         return $this;
     }
