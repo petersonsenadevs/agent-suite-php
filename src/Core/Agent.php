@@ -18,6 +18,7 @@ use AgentPHP\Tools\ToolCall;
 use AgentPHP\Tools\ToolExecutor;
 use AgentPHP\Tools\ToolRegistry;
 use AgentPHP\Tools\ToolResult;
+use AgentPHP\Tracing\AgentTracer;
 use Throwable;
 
 /**
@@ -57,6 +58,9 @@ class Agent
 
     /** @var VerboseLogger|null The verbose logger */
     private ?VerboseLogger $verboseLogger = null;
+
+    /** @var AgentTracer|null The agent tracer for distributed tracing */
+    private ?AgentTracer $agentTracer = null;
 
     /** @var array Event callbacks */
     private array $callbacks = [
@@ -125,6 +129,11 @@ class Agent
         if ($this->config->isVerbose()) {
             $this->initVerboseLogger();
         }
+
+        // Initialize tracing if enabled
+        if ($this->config->isTracingEnabled()) {
+            $this->initTracing();
+        }
     }
 
     /**
@@ -175,6 +184,17 @@ class Agent
         $this->on('on_final', function (ReActStep $finalStep) {
             $this->verboseLogger->logFinalAnswer($finalStep);
         });
+    }
+
+    /**
+     * Initializes the distributed tracing system.
+     *
+     * Automatically attaches an AgentTracer to capture all agent operations
+     * including chat messages, LLM calls, tool executions, and ReAct steps.
+     */
+    private function initTracing(): void
+    {
+        $this->agentTracer = AgentTracer::attach($this);
     }
 
     /**
@@ -434,6 +454,22 @@ class Agent
     public function getVerboseLogger(): ?VerboseLogger
     {
         return $this->verboseLogger;
+    }
+
+    /**
+     * Checks if tracing is enabled.
+     */
+    public function isTracingEnabled(): bool
+    {
+        return $this->config->isTracingEnabled();
+    }
+
+    /**
+     * Gets the agent tracer.
+     */
+    public function getAgentTracer(): ?AgentTracer
+    {
+        return $this->agentTracer;
     }
 
     /**

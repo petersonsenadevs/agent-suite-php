@@ -585,6 +585,235 @@ $span->setAttribute('response.preview', substr($response, 0, 500));
 
 ---
 
+## Tracing Automatico con AgentTracer
+
+A partir de la version 1.5.0, AgentPHP incluye tracing automatico integrado en el Agent. Simplemente habilita tracing con `withTracing(true)` y todas las operaciones se trazan automaticamente.
+
+### Habilitacion Simple
+
+```php
+use AgentPHP\Core\AgentBuilder;
+use AgentPHP\Tracing\Tracer;
+use AgentPHP\Tracing\Exporters\HttpExporter;
+
+// Configurar tracer global
+$tracer = Tracer::getInstance('mi-app');
+$tracer->addExporter(HttpExporter::create(
+    'https://api.mi-dashboard.com/v1/traces',
+    'mi-api-key'
+));
+
+// Crear agente con tracing automatico
+$agent = AgentBuilder::create()
+    ->withOpenAI($apiKey)
+    ->withTracing(true)  // Habilita tracing automatico
+    ->build();
+
+// Todas las operaciones se trazan automaticamente
+$response = $agent->chat('Hola');
+
+// Las trazas incluyen:
+// - Mensajes de entrada/salida
+// - Tokens utilizados (input/output)
+// - Llamadas a herramientas
+// - Pasos ReAct (si esta habilitado)
+// - Errores y excepciones
+```
+
+### Datos Trazados Automaticamente
+
+| Categoria | Datos Incluidos |
+|-----------|-----------------|
+| **Chat** | Input/output content, message lengths, conversation context |
+| **LLM** | Provider, model, input/output tokens, finish reason |
+| **Tools** | Tool name, arguments, results, success/failure |
+| **ReAct** | Thoughts, actions, observations, final answer |
+| **Errors** | Exception type, message, stack trace |
+
+### Configuracion del AgentTracer
+
+```php
+use AgentPHP\Tracing\AgentTracer;
+
+// Configuracion manual con opciones
+$agentTracer = new AgentTracer($agent, $tracer, [
+    'include_message_content' => true,   // Incluir contenido de mensajes
+    'include_tool_arguments' => true,    // Incluir argumentos de tools
+    'include_tool_results' => true,      // Incluir resultados de tools
+    'max_content_length' => 10000,       // Truncar contenido largo
+]);
+```
+
+---
+
+## HttpExporter
+
+El `HttpExporter` permite enviar trazas a un backend HTTP/HTTPS como un dashboard personalizado o collector.
+
+### Configuracion Basica
+
+```php
+use AgentPHP\Tracing\Exporters\HttpExporter;
+
+$exporter = HttpExporter::create(
+    'https://api.dashboard.com/v1/traces',
+    'api-key-here'
+);
+
+$tracer->addExporter($exporter);
+```
+
+### Configuracion Completa
+
+```php
+$exporter = new HttpExporter([
+    // Endpoint (requerido)
+    'endpoint' => 'https://api.dashboard.com/v1/traces',
+
+    // Autenticacion
+    'api_key' => $_ENV['TRACING_API_KEY'],
+
+    // Configuracion de red
+    'timeout' => 30,              // Segundos
+    'batch_size' => 50,           // Spans por batch
+
+    // Headers adicionales
+    'headers' => [
+        'X-Custom-Header' => 'value',
+    ],
+
+    // Retry configuration
+    'retry' => [
+        'max_attempts' => 3,
+        'initial_delay_ms' => 100,
+        'multiplier' => 2.0,
+    ],
+
+    // Fallback a archivo local si falla
+    'fallback' => [
+        'enabled' => true,
+        'path' => '/var/log/traces/fallback.jsonl',
+    ],
+
+    // Multi-tenant
+    'tenant' => [
+        'id' => 'org-123',
+        'name' => 'Mi Organizacion',
+        'environment' => 'production',
+        'project' => 'chatbot-principal',
+    ],
+
+    // Tags globales
+    'global_tags' => [
+        'version' => '1.0.0',
+        'region' => 'us-east-1',
+    ],
+
+    // Compresion
+    'compress' => true,
+    'compression_level' => 6,
+
+    // Circuit breaker
+    'circuit_breaker' => [
+        'enabled' => true,
+        'failure_threshold' => 5,
+        'reset_timeout_seconds' => 60,
+    ],
+]);
+```
+
+### Filtrado de Datos Sensibles
+
+```php
+$exporter->setSensitiveDataFilter(function (array $attributes) {
+    $sensitiveKeys = ['password', 'api_key', 'token', 'secret'];
+
+    foreach ($attributes as $key => $value) {
+        foreach ($sensitiveKeys as $sensitive) {
+            if (stripos($key, $sensitive) !== false) {
+                $attributes[$key] = '[REDACTED]';
+                break;
+            }
+        }
+    }
+
+    return $attributes;
+});
+```
+
+### Caracteristicas
+
+| Caracteristica | Descripcion |
+|----------------|-------------|
+| **Batching** | Agrupa spans para envios eficientes |
+| **Retry** | Reintentos con backoff exponencial |
+| **Fallback** | Guarda en archivo local si falla |
+| **Compression** | Compresion gzip para payloads grandes |
+| **Circuit Breaker** | Proteccion contra fallos cascada |
+| **Signature** | HMAC-SHA256 para integridad |
+| **Multi-tenant** | Soporte para organizaciones |
+
+---
+
+## Estructura de Datos Exportados
+
+### Span JSON
+
+```json
+{
+    "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+    "span_id": "00f067aa0ba902b7",
+    "parent_span_id": null,
+    "name": "agent.chat.assistant",
+    "kind": "agent",
+    "start_time_ns": 1703347200123456000,
+    "end_time_ns": 1703347201234567000,
+    "duration_ms": 1111.11,
+    "status": "ok",
+    "status_message": null,
+    "attributes": {
+        "agent.name": "assistant",
+        "llm.provider": "openai",
+        "llm.model": "gpt-4",
+        "agent.has_tools": true,
+        "agent.tool_count": 3
+    },
+    "events": [
+        {
+            "name": "chat.input",
+            "timestamp": 1703347200.123,
+            "attributes": {
+                "input.length": 25,
+                "input.content": "Hola, necesito ayuda"
+            }
+        },
+        {
+            "name": "chat.output",
+            "timestamp": 1703347201.234,
+            "attributes": {
+                "output.length": 150,
+                "output.content": "Claro, ¿en que puedo ayudarte?",
+                "output.finish_reason": "stop"
+            }
+        }
+    ],
+    "llm": {
+        "provider": "openai",
+        "model": "gpt-4",
+        "input_tokens": 150,
+        "output_tokens": 250,
+        "total_tokens": 400,
+        "cost_usd": 0.012
+    },
+    "tags": {
+        "environment": "production",
+        "version": "1.0.0"
+    }
+}
+```
+
+---
+
 ## Archivos de Ejemplo
 
 | Archivo | Descripcion |
