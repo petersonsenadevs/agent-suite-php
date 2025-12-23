@@ -14,7 +14,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | El proveedor LLM que se usará por defecto.
-    | Opciones: 'openai', 'anthropic', 'google', 'google_interactions'
+    | Opciones: 'openai', 'anthropic', 'google', 'google_interactions', 'ollama', 'groq'
     |
     */
     'default' => env('AGENT_PROVIDER', 'openai'),
@@ -45,6 +45,16 @@ return [
         'google_interactions' => [
             'api_key' => env('GOOGLE_API_KEY'),
             'model' => env('GOOGLE_INTERACTIONS_MODEL', 'gemini-2.0-flash'),
+        ],
+
+        'ollama' => [
+            'model' => env('OLLAMA_MODEL', 'llama3.1'),
+            'base_url' => env('OLLAMA_BASE_URL', 'http://localhost:11434'),
+        ],
+
+        'groq' => [
+            'api_key' => env('GROQ_API_KEY'),
+            'model' => env('GROQ_MODEL', 'llama-3.1-70b-versatile'),
         ],
     ],
 

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace AgentPHP\Providers;
 
 use AgentPHP\Contracts\StreamInterface;
+use AgentPHP\Core\Message;
+use AgentPHP\Core\Metadata;
 use AgentPHP\Core\Response;
 use AgentPHP\Core\Usage;
 use AgentPHP\Exceptions\ProviderException;
@@ -49,11 +51,7 @@ class OllamaProvider extends AbstractProvider
         string $model = 'llama3.1',
         string $baseUrl = 'http://localhost:11434'
     ): self {
-        $config = new ProviderConfig([
-            'provider' => 'ollama',
-            'model' => $model,
-            'base_url' => $baseUrl,
-        ]);
+        $config = ProviderConfig::forOllama($model, $baseUrl);
 
         return new self($config);
     }
@@ -71,7 +69,7 @@ class OllamaProvider extends AbstractProvider
      */
     protected function getEndpoint(): string
     {
-        $baseUrl = $this->config->get('base_url', $this->baseUrl);
+        $baseUrl = $this->config->getBaseUrl() ?? $this->baseUrl;
 
         return rtrim($baseUrl, '/') . '/api/chat';
     }
@@ -100,15 +98,15 @@ class OllamaProvider extends AbstractProvider
         // Temperature
         if (isset($options['temperature'])) {
             $payload['options']['temperature'] = $options['temperature'];
-        } elseif ($this->config->getTemperature() !== null) {
-            $payload['options']['temperature'] = $this->config->getTemperature();
+        } elseif ($this->config->getDefaultOption('temperature') !== null) {
+            $payload['options']['temperature'] = $this->config->getDefaultOption('temperature');
         }
 
         // Max tokens (Ollama uses num_predict)
         if (isset($options['max_tokens'])) {
             $payload['options']['num_predict'] = $options['max_tokens'];
-        } elseif ($this->config->getMaxTokens() !== null) {
-            $payload['options']['num_predict'] = $this->config->getMaxTokens();
+        } elseif ($this->config->getDefaultOption('max_tokens') !== null) {
+            $payload['options']['num_predict'] = $this->config->getDefaultOption('max_tokens');
         }
 
         // Top P
@@ -149,13 +147,13 @@ class OllamaProvider extends AbstractProvider
      */
     protected function parseResponse(array $response): Response
     {
-        $message = $response['message'] ?? [];
-        $content = $message['content'] ?? '';
+        $messageData = $response['message'] ?? [];
+        $content = $messageData['content'] ?? '';
 
         // Parse tool calls if present
         $toolCalls = [];
-        if (!empty($message['tool_calls'])) {
-            $toolCalls = $this->createToolCalls($message['tool_calls']);
+        if (!empty($messageData['tool_calls'])) {
+            $toolCalls = $this->createToolCalls($messageData['tool_calls']);
         }
 
         // Create usage data
@@ -167,20 +165,31 @@ class OllamaProvider extends AbstractProvider
             );
         }
 
+        // Determine finish reason
+        $finishReason = !empty($toolCalls) ? Response::FINISH_TOOL_CALLS : Response::FINISH_STOP;
+
+        // Create Message object
+        $message = Message::assistant($content);
+
+        // Create metadata
+        $metadata = Metadata::fromArray([
+            'model' => $response['model'] ?? $this->config->getModel(),
+            'created_at' => $response['created_at'] ?? null,
+            'done' => $response['done'] ?? true,
+            'done_reason' => $response['done_reason'] ?? null,
+            'total_duration' => $response['total_duration'] ?? null,
+            'load_duration' => $response['load_duration'] ?? null,
+            'prompt_eval_duration' => $response['prompt_eval_duration'] ?? null,
+            'eval_duration' => $response['eval_duration'] ?? null,
+        ]);
+
         return new Response(
-            $content,
+            $message,
             $usage,
             $toolCalls,
-            [
-                'model' => $response['model'] ?? $this->config->getModel(),
-                'created_at' => $response['created_at'] ?? null,
-                'done' => $response['done'] ?? true,
-                'done_reason' => $response['done_reason'] ?? null,
-                'total_duration' => $response['total_duration'] ?? null,
-                'load_duration' => $response['load_duration'] ?? null,
-                'prompt_eval_duration' => $response['prompt_eval_duration'] ?? null,
-                'eval_duration' => $response['eval_duration'] ?? null,
-            ]
+            $finishReason,
+            $response['model'] ?? $this->config->getModel(),
+            $metadata
         );
     }
 
@@ -283,14 +292,21 @@ class OllamaProvider extends AbstractProvider
     }
 
     /**
+     * Gets the base URL for Ollama API.
+     */
+    private function getOllamaBaseUrl(): string
+    {
+        return $this->config->getBaseUrl() ?? $this->baseUrl;
+    }
+
+    /**
      * Lists available models on the Ollama server.
      *
      * @return array List of model information
      */
     public function listModels(): array
     {
-        $baseUrl = $this->config->get('base_url', $this->baseUrl);
-        $endpoint = rtrim($baseUrl, '/') . '/api/tags';
+        $endpoint = rtrim($this->getOllamaBaseUrl(), '/') . '/api/tags';
 
         $response = $this->httpClient->request('GET', $endpoint, [
             'headers' => $this->getHeaders(),
@@ -311,8 +327,7 @@ class OllamaProvider extends AbstractProvider
      */
     public function pullModel(string $model, bool $stream = false): array
     {
-        $baseUrl = $this->config->get('base_url', $this->baseUrl);
-        $endpoint = rtrim($baseUrl, '/') . '/api/pull';
+        $endpoint = rtrim($this->getOllamaBaseUrl(), '/') . '/api/pull';
 
         $response = $this->httpClient->request('POST', $endpoint, [
             'headers' => $this->getHeaders(),
@@ -334,8 +349,7 @@ class OllamaProvider extends AbstractProvider
      */
     public function showModel(string $model): array
     {
-        $baseUrl = $this->config->get('base_url', $this->baseUrl);
-        $endpoint = rtrim($baseUrl, '/') . '/api/show';
+        $endpoint = rtrim($this->getOllamaBaseUrl(), '/') . '/api/show';
 
         $response = $this->httpClient->request('POST', $endpoint, [
             'headers' => $this->getHeaders(),
@@ -357,8 +371,7 @@ class OllamaProvider extends AbstractProvider
      */
     public function embeddings(string $text, ?string $model = null): array
     {
-        $baseUrl = $this->config->get('base_url', $this->baseUrl);
-        $endpoint = rtrim($baseUrl, '/') . '/api/embeddings';
+        $endpoint = rtrim($this->getOllamaBaseUrl(), '/') . '/api/embeddings';
 
         $response = $this->httpClient->request('POST', $endpoint, [
             'headers' => $this->getHeaders(),
@@ -381,7 +394,7 @@ class OllamaProvider extends AbstractProvider
     public function isAvailable(): bool
     {
         try {
-            $baseUrl = $this->config->get('base_url', $this->baseUrl);
+            $baseUrl = $this->getOllamaBaseUrl();
             $response = $this->httpClient->request('GET', $baseUrl, [
                 'timeout' => 5,
             ]);

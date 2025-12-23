@@ -68,7 +68,7 @@ class ProviderComponentFactory
         }
 
         $formatter = match ($provider) {
-            'openai' => new OpenAIMessageFormatter(),
+            'openai', 'ollama', 'groq' => new OpenAIMessageFormatter(),
             'anthropic' => new AnthropicMessageFormatter(),
             'google', 'gemini' => new GoogleMessageFormatter(
                 $options['supportsSystemInstruction'] ?? true
@@ -106,7 +106,7 @@ class ProviderComponentFactory
         }
 
         $formatter = match ($provider) {
-            'openai' => new OpenAIToolFormatter(),
+            'openai', 'ollama', 'groq' => new OpenAIToolFormatter(),
             'anthropic' => new AnthropicToolFormatter(),
             'google', 'gemini' => new GoogleToolFormatter(),
             default => throw new ProviderException("Unknown provider: {$provider}"),
@@ -143,7 +143,7 @@ class ProviderComponentFactory
             ?? self::createToolFormatter($provider, $options);
 
         $parser = match ($provider) {
-            'openai' => new OpenAIResponseParser(
+            'openai', 'ollama', 'groq' => new OpenAIResponseParser(
                 $toolFormatter instanceof OpenAIToolFormatter ? $toolFormatter : null
             ),
             'anthropic' => new AnthropicResponseParser(
@@ -182,7 +182,7 @@ class ProviderComponentFactory
         }
 
         $parser = match ($provider) {
-            'openai' => new OpenAIStreamParser(),
+            'openai', 'ollama', 'groq' => new OpenAIStreamParser(),
             'anthropic' => new AnthropicStreamParser(),
             'google', 'gemini' => new GoogleStreamParser(),
             default => throw new ProviderException("Unknown provider: {$provider}"),
@@ -243,7 +243,7 @@ class ProviderComponentFactory
      */
     public static function getSupportedProviders(): array
     {
-        return ['openai', 'anthropic', 'google', 'gemini'];
+        return ['openai', 'anthropic', 'google', 'gemini', 'ollama', 'groq'];
     }
 
     /**

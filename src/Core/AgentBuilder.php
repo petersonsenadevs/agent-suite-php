@@ -22,6 +22,8 @@ use AgentPHP\Middleware\TimeoutMiddleware;
 use AgentPHP\Providers\AnthropicProvider;
 use AgentPHP\Providers\GoogleInteractionsProvider;
 use AgentPHP\Providers\GoogleProvider;
+use AgentPHP\Providers\GroqProvider;
+use AgentPHP\Providers\OllamaProvider;
 use AgentPHP\Providers\OpenAIProvider;
 use AgentPHP\Providers\ProviderConfig;
 use AgentPHP\Providers\ProviderFactory;
@@ -173,6 +175,74 @@ class AgentBuilder
     ): self {
         $config = ProviderConfig::forGoogleInteractions($apiKey, $model);
         $this->provider = new GoogleInteractionsProvider($config);
+
+        return $this;
+    }
+
+    /**
+     * Sets an Ollama provider for local LLM inference.
+     *
+     * Ollama allows running models locally without API keys.
+     * Supports Llama, Mistral, CodeLlama, and other models.
+     *
+     * @param string $model The model name (e.g., 'llama3.1', 'mistral', 'codellama')
+     * @param string $baseUrl The Ollama server URL (default: http://localhost:11434)
+     *
+     * @see https://ollama.ai/
+     *
+     * @example
+     * // Basic usage with default model
+     * $agent = AgentBuilder::create()
+     *     ->withOllama()
+     *     ->build();
+     *
+     * // With specific model
+     * $agent = AgentBuilder::create()
+     *     ->withOllama('codellama', 'http://localhost:11434')
+     *     ->build();
+     */
+    public function withOllama(
+        string $model = 'llama3.1',
+        string $baseUrl = 'http://localhost:11434'
+    ): self {
+        $this->provider = OllamaProvider::create($model, $baseUrl);
+
+        return $this;
+    }
+
+    /**
+     * Sets a Groq provider for ultra-fast LLM inference.
+     *
+     * Groq provides extremely fast inference using custom LPU hardware.
+     * Supports Llama 3.1, Mixtral, Gemma, and other open-source models.
+     *
+     * @param string $apiKey The Groq API key
+     * @param string $model The model name (default: llama-3.1-70b-versatile)
+     *
+     * @see https://groq.com/
+     * @see https://console.groq.com/docs/models
+     *
+     * @example
+     * // Basic usage
+     * $agent = AgentBuilder::create()
+     *     ->withGroq($apiKey)
+     *     ->build();
+     *
+     * // With specific model
+     * $agent = AgentBuilder::create()
+     *     ->withGroq($apiKey, 'llama-3.1-8b-instant')
+     *     ->build();
+     *
+     * // With Mixtral for longer context
+     * $agent = AgentBuilder::create()
+     *     ->withGroq($apiKey, 'mixtral-8x7b-32768')
+     *     ->build();
+     */
+    public function withGroq(
+        string $apiKey,
+        string $model = 'llama-3.1-70b-versatile'
+    ): self {
+        $this->provider = GroqProvider::create($apiKey, $model);
 
         return $this;
     }

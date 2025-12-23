@@ -215,6 +215,61 @@ class ProviderConfig implements JsonSerializable
     }
 
     /**
+     * Creates an Ollama-specific config.
+     *
+     * Ollama runs locally and doesn't require an API key.
+     * Uses a placeholder key internally.
+     *
+     * @param string $model The model (default: llama3.1)
+     * @param string $baseUrl The Ollama server URL (default: http://localhost:11434)
+     *
+     * @see https://ollama.ai/
+     */
+    public static function forOllama(
+        string $model = 'llama3.1',
+        string $baseUrl = 'http://localhost:11434'
+    ): self {
+        return new self(
+            'ollama-local',  // Placeholder - Ollama doesn't need API key
+            $model,
+            $baseUrl,
+            self::DEFAULT_TIMEOUT,
+            self::DEFAULT_MAX_RETRIES,
+            [],
+            [],
+            null,
+            null
+        );
+    }
+
+    /**
+     * Creates a Groq-specific config.
+     *
+     * Groq provides ultra-fast inference for open-source models.
+     *
+     * @param string $apiKey The Groq API key
+     * @param string $model The model (default: llama-3.1-70b-versatile)
+     *
+     * @see https://groq.com/
+     */
+    public static function forGroq(
+        string $apiKey,
+        string $model = 'llama-3.1-70b-versatile'
+    ): self {
+        return new self(
+            $apiKey,
+            $model,
+            'https://api.groq.com/openai/v1',
+            self::DEFAULT_TIMEOUT,
+            self::DEFAULT_MAX_RETRIES,
+            [],
+            [],
+            null,
+            null
+        );
+    }
+
+    /**
      * Gets the API key.
      */
     public function getApiKey(): string
@@ -397,6 +452,26 @@ class ProviderConfig implements JsonSerializable
             $this->organization,
             $this->apiVersion
         );
+    }
+
+    /**
+     * Creates a copy with a specific temperature setting.
+     *
+     * @param float $temperature The temperature (0.0 - 2.0)
+     */
+    public function withTemperature(float $temperature): self
+    {
+        return $this->withDefaultOptions(['temperature' => $temperature]);
+    }
+
+    /**
+     * Creates a copy with a specific max tokens setting.
+     *
+     * @param int $maxTokens Maximum tokens for response
+     */
+    public function withMaxTokens(int $maxTokens): self
+    {
+        return $this->withDefaultOptions(['max_tokens' => $maxTokens]);
     }
 
     /**
