@@ -117,6 +117,23 @@ class LoggingMiddleware implements MiddlewareInterface
     }
 
     /**
+     * Exports middleware configuration for serialization.
+     *
+     * @return array Configuration array
+     */
+    public function toArray(): array
+    {
+        return [
+            'type' => 'logging',
+            'request_level' => $this->requestLevel,
+            'response_level' => $this->responseLevel,
+            'error_level' => $this->errorLevel,
+            'log_content' => $this->logContent,
+            'sensitive_keys' => $this->sensitiveKeys,
+        ];
+    }
+
+    /**
      * Logs the request.
      *
      * @param Request $request The request

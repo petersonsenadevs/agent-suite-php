@@ -760,6 +760,101 @@ class Agent
     }
 
     /**
+     * Exports the agent configuration for dashboard visualization and code generation.
+     *
+     * Returns a complete representation of the agent that can be used to:
+     * - Visualize agent configuration in a dashboard
+     * - Generate code to recreate the agent
+     * - Compare agent configurations
+     *
+     * @return array Complete exportable configuration
+     */
+    public function toExportableConfig(): array
+    {
+        return [
+            'name' => $this->config->getName(),
+            'provider' => [
+                'type' => $this->provider->getName(),
+                'model' => $this->provider->getModel(),
+            ],
+            'config' => $this->config->toArray(),
+            'tools' => array_map(function ($tool) {
+                return [
+                    'name' => $tool->getName(),
+                    'description' => $tool->getDescription(),
+                    'parameters' => $tool->getParameters(),
+                    'requires_approval' => $tool->requiresApproval(),
+                ];
+            }, $this->tools->all()),
+            'middlewares' => array_map(function ($middleware) {
+                $config = [];
+                if (method_exists($middleware, 'toArray')) {
+                    $config = $middleware->toArray();
+                }
+
+                return [
+                    'class' => get_class($middleware),
+                    'type' => $this->getMiddlewareType($middleware),
+                    'config' => $config,
+                ];
+            }, $this->pipeline->getMiddlewares()),
+            'memory' => [
+                'type' => get_class($this->memory),
+                'short_type' => $this->getMemoryType(),
+                'max_tokens' => $this->config->getMaxContextTokens(),
+            ],
+            'react' => [
+                'enabled' => $this->config->isReActEnabled(),
+                'max_steps' => $this->config->getMaxReasoningSteps(),
+                'require_thought' => $this->config->shouldRequireThought(),
+                'thought_prompt' => $this->config->getThoughtPrompt(),
+                'has_thought_provider' => $this->config->hasThoughtConfiguration(),
+            ],
+            'tracing' => [
+                'enabled' => $this->config->isTracingEnabled(),
+            ],
+            'verbose' => [
+                'enabled' => $this->config->isVerbose(),
+                'level' => $this->config->getVerboseLevel(),
+            ],
+        ];
+    }
+
+    /**
+     * Gets the middleware type name.
+     */
+    private function getMiddlewareType($middleware): string
+    {
+        $class = get_class($middleware);
+        $parts = explode('\\', $class);
+        $name = end($parts);
+
+        // Remove 'Middleware' suffix if present
+        if (str_ends_with($name, 'Middleware')) {
+            $name = substr($name, 0, -10);
+        }
+
+        return strtolower($name);
+    }
+
+    /**
+     * Gets the memory type name.
+     */
+    private function getMemoryType(): string
+    {
+        $class = get_class($this->memory);
+        $parts = explode('\\', $class);
+        $name = end($parts);
+
+        // Remove 'Memory' suffix if present
+        if (str_ends_with($name, 'Memory')) {
+            $name = substr($name, 0, -6);
+        }
+
+        return strtolower($name);
+    }
+
+    /**
      * Creates a fork of this agent with a new conversation.
      */
     public function fork(): self

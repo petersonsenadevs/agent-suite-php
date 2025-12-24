@@ -5,6 +5,125 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2024-12-24
+
+### Added
+
+- **Tracing Session System** (`AgentTracer`): Group multiple chats under a single trace
+  - `startSession(?string $sessionId = null)` - Start a session with optional custom ID
+  - `endSession()` - Close session and flush traces
+  - `hasActiveSession()` - Check if a session is active
+  - `getSessionId()` - Get current session ID
+  - `getSessionSpan()` - Get the root session span
+  - Sessions ensure all chats share the same `trace_id` for grouping in dashboard
+
+- **Enhanced Tracing Attributes**: Added comprehensive trace attributes
+  - `user_prompt` - Captures the user's input message
+  - `assistant_response` - Captures the agent's response
+  - `conversation.history` - Full conversation context
+  - `session.id` - Session identifier for grouping
+  - `session.chat_count` - Number of chats in session
+
+- **Model Pricing Calculator** (`ModelPricing`): Automatic cost calculation for LLM calls
+  - Support for OpenAI, Anthropic, Google, Groq, and Ollama
+  - `ModelPricing::calculate($provider, $model, $inputTokens, $outputTokens)` - Get cost in USD
+  - `ModelPricing::getPricing($provider, $model)` - Get pricing per 1K tokens
+  - Costs are now automatically calculated in `Span::setLLMAttributes()`
+
+- **Agent Export Configuration** (`Agent::toExportableConfig()`): Export agent configuration
+  - Complete agent configuration for dashboard visualization
+  - Includes provider, tools, middlewares, memory, and ReAct settings
+  - Useful for Agent Builder code generation
+
+- **Middleware Serialization**: All middlewares now support `toArray()` method
+  - `RetryMiddleware::toArray()` - Export retry configuration
+  - `CacheMiddleware::toArray()` - Export cache configuration
+  - `LoggingMiddleware::toArray()` - Export logging configuration
+  - `RateLimitMiddleware::toArray()` - Export rate limit configuration
+  - `TimeoutMiddleware::toArray()` - Export timeout configuration
+
+- **Dashboard Integration Documentation**:
+  - `doc/DASHBOARD_SDK_ANALYSIS.md` - SDK data analysis for dashboard features
+  - `doc/DASHBOARD_SPECIFICATIONS.md` - Complete specifications for:
+    - Agent Studio (Graph mode + Chat mode)
+    - Monitoring Dashboard (Charts for traces, latency, cost, errors)
+    - Agent Builder (Visual configuration + Code export)
+
+- **Comprehensive Spanish Documentation** (`doc/es/`):
+  - `doc/es/README.md` - Main documentation index
+  - `doc/es/api/TRACING.md` - Complete tracing API reference
+  - `doc/es/guides/QUICK_START.md` - Getting started guide
+  - `doc/es/guides/TRACING.md` - Practical tracing guide with sessions
+  - `doc/es/examples/README.md` - Index of all examples
+
+- **New Examples**:
+  - `examples/legacy/multi-agent/08-complete-customer-support.php` - Complete customer support system with 3 specialized agents
+  - `examples/legacy/agentic/react-complete-example.php` - ReAct agent with all callbacks
+
+- **Groq Provider**: Fast inference with Groq LPU
+  - `AgentBuilder::withGroq($apiKey, $model)` - Create agent with Groq
+  - Support for Llama 3.1, Mixtral, Gemma models
+  - Tool calling support
+  - Integration tests
+
+### Fixed
+
+- **Tracer::flush()**: Now properly calls `$exporter->flush()` for all exporters
+- **HttpExporter**: Fixed trace data not being sent to dashboard
+
+### Changed
+
+- **Span::setLLMAttributes()**: Cost is now auto-calculated if not provided
+- Documentation reorganization for better navigation
+
+### Example: Session-Based Tracing
+
+```php
+$agent = AgentBuilder::create()
+    ->withOpenAI($apiKey, 'gpt-4o')
+    ->withTracing(
+        'http://localhost:4000',     // Dashboard URL
+        'aphp_sk_your_api_key',      // API key
+        ['project' => 'my-project']
+    )
+    ->build();
+
+// Get the tracer from agent
+$agentTracer = $agent->getAgentTracer();
+
+// Start session (all chats share same trace_id)
+$agentTracer->startSession();
+
+$agent->chat('Hello');
+$agent->chat('How are you?');
+$agent->chat('Goodbye');
+
+// End session and send traces
+$agentTracer->endSession();
+```
+
+### Example: Export Agent Configuration
+
+```php
+$agent = AgentBuilder::create()
+    ->withOpenAI($apiKey, 'gpt-4o')
+    ->withTools([new CalculatorTool(), new WeatherTool()])
+    ->withRetry(3, 1000, 2.0)
+    ->withReActMode(true)
+    ->build();
+
+// Get exportable configuration
+$config = $agent->toExportableConfig();
+// Returns: [
+//   'name' => 'agent',
+//   'provider' => ['type' => 'openai', 'model' => 'gpt-4o'],
+//   'tools' => [...],
+//   'middlewares' => [...],
+//   'react' => ['enabled' => true, 'max_steps' => 5],
+//   ...
+// ]
+```
+
 ## [1.5.0] - 2024-12-23
 
 ### Added

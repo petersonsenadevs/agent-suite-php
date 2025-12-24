@@ -126,6 +126,19 @@ class TimeoutMiddleware implements MiddlewareInterface
     }
 
     /**
+     * Exports middleware configuration for serialization.
+     *
+     * @return array Configuration array
+     */
+    public function toArray(): array
+    {
+        return [
+            'type' => 'timeout',
+            'timeout_seconds' => $this->timeoutSeconds,
+        ];
+    }
+
+    /**
      * Sets up the timeout signal handler.
      *
      * @param Request $request The request

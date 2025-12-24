@@ -203,6 +203,21 @@ class RateLimitMiddleware implements MiddlewareInterface
     }
 
     /**
+     * Exports middleware configuration for serialization.
+     *
+     * @return array Configuration array
+     */
+    public function toArray(): array
+    {
+        return [
+            'type' => 'rate_limit',
+            'max_requests' => $this->maxRequests,
+            'window_seconds' => $this->windowSeconds,
+            'wait_on_limit' => $this->waitOnLimit,
+        ];
+    }
+
+    /**
      * Gets the rate limit key for a request.
      *
      * @param Request $request The request

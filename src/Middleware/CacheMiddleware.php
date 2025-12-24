@@ -206,6 +206,22 @@ class CacheMiddleware implements MiddlewareInterface
     }
 
     /**
+     * Exports middleware configuration for serialization.
+     *
+     * @return array Configuration array
+     */
+    public function toArray(): array
+    {
+        return [
+            'type' => 'cache',
+            'ttl' => $this->ttl,
+            'prefix' => $this->prefix,
+            'enabled' => $this->enabled,
+            'has_psr16_cache' => $this->cache !== null,
+        ];
+    }
+
+    /**
      * Checks if cache should be bypassed.
      *
      * @param Request $request The request

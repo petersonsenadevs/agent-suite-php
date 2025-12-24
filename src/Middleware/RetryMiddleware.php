@@ -178,6 +178,24 @@ class RetryMiddleware implements MiddlewareInterface
     }
 
     /**
+     * Exports middleware configuration for serialization.
+     *
+     * @return array Configuration array
+     */
+    public function toArray(): array
+    {
+        return [
+            'type' => 'retry',
+            'max_retries' => $this->maxRetries,
+            'initial_delay_ms' => $this->initialDelayMs,
+            'multiplier' => $this->multiplier,
+            'max_delay_ms' => $this->maxDelayMs,
+            'use_jitter' => $this->useJitter,
+            'retryable_exceptions' => $this->retryableExceptions,
+        ];
+    }
+
+    /**
      * Determines if an exception should trigger a retry.
      *
      * @param Throwable $exception The exception

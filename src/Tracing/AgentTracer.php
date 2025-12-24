@@ -16,6 +16,8 @@ use Throwable;
  *
  * Attaches to an Agent instance and automatically traces all operations
  * including chat messages, LLM calls, tool executions, and ReAct steps.
+ *
+ * Supports conversation sessions where multiple chats share the same trace_id.
  */
 class AgentTracer
 {
@@ -24,6 +26,9 @@ class AgentTracer
 
     /** @var Tracer The tracer instance */
     private Tracer $tracer;
+
+    /** @var Span|null Current session span (root span for conversation) */
+    private ?Span $sessionSpan = null;
 
     /** @var Span|null Current chat span */
     private ?Span $currentChatSpan = null;
@@ -46,6 +51,12 @@ class AgentTracer
     /** @var array<string, Span> ReAct step spans by step number */
     private array $reactSpans = [];
 
+    /** @var string|null Current session ID */
+    private ?string $sessionId = null;
+
+    /** @var int Chat message counter within session */
+    private int $chatCounter = 0;
+
     /**
      * Creates a new AgentTracer.
      *
@@ -56,6 +67,7 @@ class AgentTracer
      *   - include_tool_arguments: (bool) Include tool arguments (default: true)
      *   - include_tool_results: (bool) Include tool results (default: true)
      *   - max_content_length: (int) Max content length to include (default: 10000)
+     *   - session_id: (string|null) Session ID for grouping traces (default: auto-generated)
      */
     public function __construct(
         Agent $agent,
@@ -69,6 +81,7 @@ class AgentTracer
         $this->includeToolArguments = $options['include_tool_arguments'] ?? true;
         $this->includeToolResults = $options['include_tool_results'] ?? true;
         $this->maxContentLength = $options['max_content_length'] ?? 10000;
+        $this->sessionId = $options['session_id'] ?? null;
 
         $this->attachCallbacks();
     }
@@ -102,6 +115,100 @@ class AgentTracer
     public function getCurrentChatSpan(): ?Span
     {
         return $this->currentChatSpan;
+    }
+
+    /**
+     * Gets the current session span.
+     */
+    public function getSessionSpan(): ?Span
+    {
+        return $this->sessionSpan;
+    }
+
+    /**
+     * Gets the current session ID.
+     */
+    public function getSessionId(): ?string
+    {
+        return $this->sessionId;
+    }
+
+    /**
+     * Starts a new conversation session.
+     *
+     * All subsequent chats will be grouped under this session's trace_id.
+     *
+     * @param string|null $sessionId Optional session ID (auto-generated if not provided)
+     * @return string The session ID
+     */
+    public function startSession(?string $sessionId = null): string
+    {
+        // End any existing session first
+        if ($this->sessionSpan !== null) {
+            $this->endSession();
+        }
+
+        $this->sessionId = $sessionId ?? 'session_' . bin2hex(random_bytes(8));
+        $this->chatCounter = 0;
+
+        $agentName = $this->agent->getName() ?? 'agent';
+
+        // Create the root session span
+        $this->sessionSpan = $this->tracer->startTrace(
+            "session.{$agentName}",
+            Span::KIND_AGENT,
+            [
+                'session.id' => $this->sessionId,
+                'agent.name' => $agentName,
+                'llm.provider' => $this->agent->getProvider()->getName(),
+                'llm.model' => $this->agent->getProvider()->getModel(),
+                'agent.has_tools' => $this->agent->hasTools(),
+                'agent.tool_count' => $this->agent->getTools()->count(),
+            ]
+        );
+
+        $this->sessionSpan->addEvent('session.start', [
+            'session.id' => $this->sessionId,
+        ]);
+
+        return $this->sessionId;
+    }
+
+    /**
+     * Ends the current conversation session.
+     *
+     * Flushes all pending spans and closes the session.
+     */
+    public function endSession(): void
+    {
+        if ($this->sessionSpan === null) {
+            return;
+        }
+
+        // Update session attributes with final stats
+        $this->sessionSpan->setAttribute('session.chat_count', $this->chatCounter);
+        $this->sessionSpan->addEvent('session.end', [
+            'session.id' => $this->sessionId,
+            'chat_count' => $this->chatCounter,
+        ]);
+
+        $this->sessionSpan->setStatus(Span::STATUS_OK);
+        $this->tracer->endSpan($this->sessionSpan);
+
+        $this->sessionSpan = null;
+        $this->sessionId = null;
+        $this->chatCounter = 0;
+
+        // Flush to send all session spans
+        $this->tracer->flush();
+    }
+
+    /**
+     * Checks if a session is currently active.
+     */
+    public function hasActiveSession(): bool
+    {
+        return $this->sessionSpan !== null;
     }
 
     /**
@@ -167,19 +274,41 @@ class AgentTracer
         $providerName = $this->agent->getProvider()->getName();
         $modelName = $this->agent->getProvider()->getModel();
 
-        // Start chat span
-        $this->currentChatSpan = $this->tracer->startTrace(
-            "agent.chat.{$agentName}",
-            Span::KIND_AGENT,
-            [
-                'agent.name' => $agentName,
-                'llm.provider' => $providerName,
-                'llm.model' => $modelName,
-                'agent.has_tools' => $this->agent->hasTools(),
-                'agent.tool_count' => $this->agent->getTools()->count(),
-                'agent.react_enabled' => $this->agent->isReActEnabled(),
-            ]
-        );
+        $this->chatCounter++;
+
+        // Determine if this chat should be part of an existing session
+        if ($this->sessionSpan !== null) {
+            // Create chat span as child of session span
+            $this->currentChatSpan = $this->tracer->startSpan(
+                "chat.{$this->chatCounter}",
+                Span::KIND_LLM,
+                $this->sessionSpan,
+                [
+                    'agent.name' => $agentName,
+                    'llm.provider' => $providerName,
+                    'llm.model' => $modelName,
+                    'agent.has_tools' => $this->agent->hasTools(),
+                    'agent.tool_count' => $this->agent->getTools()->count(),
+                    'agent.react_enabled' => $this->agent->isReActEnabled(),
+                    'chat.number' => $this->chatCounter,
+                    'session.id' => $this->sessionId,
+                ]
+            );
+        } else {
+            // No session - create standalone trace (original behavior)
+            $this->currentChatSpan = $this->tracer->startTrace(
+                "agent.chat.{$agentName}",
+                Span::KIND_AGENT,
+                [
+                    'agent.name' => $agentName,
+                    'llm.provider' => $providerName,
+                    'llm.model' => $modelName,
+                    'agent.has_tools' => $this->agent->hasTools(),
+                    'agent.tool_count' => $this->agent->getTools()->count(),
+                    'agent.react_enabled' => $this->agent->isReActEnabled(),
+                ]
+            );
+        }
 
         // Store the user prompt directly as an attribute for easy querying
         if ($this->includeMessageContent) {

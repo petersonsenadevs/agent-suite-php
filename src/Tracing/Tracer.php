@@ -374,16 +374,22 @@ class Tracer
      */
     public function flush(): void
     {
-        if (empty($this->completedSpans) || empty($this->exporters)) {
+        if (empty($this->exporters)) {
             return;
         }
 
+        // Get pending spans
         $spans = $this->completedSpans;
         $this->completedSpans = [];
 
         foreach ($this->exporters as $exporter) {
             try {
-                $exporter->exportBatch($spans);
+                // Send any pending spans
+                if (!empty($spans)) {
+                    $exporter->exportBatch($spans);
+                }
+                // Force flush the exporter's internal buffer
+                $exporter->flush();
             } catch (\Throwable $e) {
                 // Log error but don't throw
                 error_log(sprintf(

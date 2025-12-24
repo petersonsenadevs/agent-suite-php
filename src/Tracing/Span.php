@@ -242,11 +242,14 @@ class Span implements JsonSerializable
     /**
      * Sets LLM-specific attributes.
      *
+     * Cost is automatically calculated from provider, model, and token counts
+     * if not explicitly provided.
+     *
      * @param string $provider The provider name
      * @param string $model The model name
      * @param int|null $inputTokens Input tokens
      * @param int|null $outputTokens Output tokens
-     * @param float|null $cost Estimated cost
+     * @param float|null $cost Estimated cost (auto-calculated if null)
      */
     public function setLLMAttributes(
         string $provider,
@@ -259,6 +262,11 @@ class Span implements JsonSerializable
         $this->model = $model;
         $this->inputTokens = $inputTokens;
         $this->outputTokens = $outputTokens;
+
+        // Auto-calculate cost if not provided
+        if ($cost === null && $inputTokens !== null && $outputTokens !== null) {
+            $cost = ModelPricing::calculate($provider, $model, $inputTokens, $outputTokens);
+        }
         $this->cost = $cost;
 
         $this->setAttribute('llm.provider', $provider);
@@ -270,7 +278,7 @@ class Span implements JsonSerializable
         if ($outputTokens !== null) {
             $this->setAttribute('llm.output_tokens', $outputTokens);
         }
-        if ($cost !== null) {
+        if ($cost !== null && $cost > 0) {
             $this->setAttribute('llm.cost_usd', $cost);
         }
 
