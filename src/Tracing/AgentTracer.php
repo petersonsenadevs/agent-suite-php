@@ -181,6 +181,12 @@ class AgentTracer
             ]
         );
 
+        // Store the user prompt directly as an attribute for easy querying
+        if ($this->includeMessageContent) {
+            $this->currentChatSpan->setAttribute('user_prompt', $this->truncateContent($input));
+        }
+        $this->currentChatSpan->setAttribute('user_prompt_length', strlen($input));
+
         // Add input message event
         $this->currentChatSpan->addEvent('chat.input', [
             'input.length' => strlen($input),
@@ -189,9 +195,25 @@ class AgentTracer
                 : '[content hidden]',
         ]);
 
-        // Add conversation context
+        // Add conversation context and history
         $messages = $this->agent->getMemory()->getMessages();
         $this->currentChatSpan->setAttribute('conversation.message_count', count($messages));
+
+        // Include conversation history if configured
+        if ($this->includeMessageContent && count($messages) > 0) {
+            $history = [];
+            foreach ($messages as $msg) {
+                $role = $msg->getRole();
+                $content = $msg->getContent();
+                if (is_string($content)) {
+                    $history[] = [
+                        'role' => $role,
+                        'content' => $this->truncateContent($content),
+                    ];
+                }
+            }
+            $this->currentChatSpan->setAttribute('conversation.history', $history);
+        }
     }
 
     /**
@@ -205,6 +227,13 @@ class AgentTracer
 
         $content = $response->getContent();
         $usage = $response->getUsage();
+
+        // Store the assistant response directly as an attribute for easy querying
+        if ($this->includeMessageContent) {
+            $this->currentChatSpan->setAttribute('assistant_response', $this->truncateContent($content));
+        }
+        $this->currentChatSpan->setAttribute('assistant_response_length', strlen($content));
+        $this->currentChatSpan->setAttribute('finish_reason', $response->getFinishReason());
 
         // Add output event
         $this->currentChatSpan->addEvent('chat.output', [

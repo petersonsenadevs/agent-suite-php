@@ -8,8 +8,8 @@
                 "description": "Entry point for user messages"
             },
             "position": {
-                "x": 300,
-                "y": 0
+                "x": 400,
+                "y": 50
             },
             "style": {
                 "background": "#10b981",
@@ -26,8 +26,8 @@
                 "order": 0
             },
             "position": {
-                "x": 200,
-                "y": 100
+                "x": 310,
+                "y": 170
             },
             "style": {
                 "background": "#6366f1",
@@ -44,8 +44,8 @@
                 "order": 1
             },
             "position": {
-                "x": 400,
-                "y": 100
+                "x": 490,
+                "y": 170
             },
             "style": {
                 "background": "#6366f1",
@@ -62,8 +62,8 @@
                 "max_tokens": 4000
             },
             "position": {
-                "x": 100,
-                "y": 200
+                "x": 130,
+                "y": 290
             },
             "style": {
                 "background": "#ec4899",
@@ -82,8 +82,8 @@
                 "max_iterations": 10
             },
             "position": {
-                "x": 300,
-                "y": 200
+                "x": 400,
+                "y": 290
             },
             "style": {
                 "background": "#8b5cf6",
@@ -105,8 +105,8 @@
                 "max_tokens": 2000
             },
             "position": {
-                "x": 300,
-                "y": 400
+                "x": 670,
+                "y": 290
             },
             "style": {
                 "background": "#f59e0b",
@@ -124,8 +124,8 @@
                 "thought_prompt": false
             },
             "position": {
-                "x": 300,
-                "y": 300
+                "x": 400,
+                "y": 410
             },
             "style": {
                 "background": "#14b8a6",
@@ -162,8 +162,8 @@
                 "requires_approval": false
             },
             "position": {
-                "x": -300,
-                "y": 500
+                "x": 57.14285714285711,
+                "y": 530
             },
             "style": {
                 "background": "#06b6d4",
@@ -194,8 +194,8 @@
                 "requires_approval": true
             },
             "position": {
-                "x": -166.66666666666666,
-                "y": 500
+                "x": 171.4285714285714,
+                "y": 530
             },
             "style": {
                 "background": "#06b6d4",
@@ -244,8 +244,8 @@
                 "requires_approval": true
             },
             "position": {
-                "x": -33.333333333333314,
-                "y": 500
+                "x": 285.71428571428567,
+                "y": 530
             },
             "style": {
                 "background": "#06b6d4",
@@ -270,8 +270,8 @@
                 "requires_approval": false
             },
             "position": {
-                "x": 100,
-                "y": 500
+                "x": 400,
+                "y": 530
             },
             "style": {
                 "background": "#06b6d4",
@@ -314,8 +314,8 @@
                 "requires_approval": true
             },
             "position": {
-                "x": 233.33333333333337,
-                "y": 500
+                "x": 514.2857142857142,
+                "y": 530
             },
             "style": {
                 "background": "#06b6d4",
@@ -358,8 +358,8 @@
                 "requires_approval": true
             },
             "position": {
-                "x": 366.66666666666663,
-                "y": 500
+                "x": 628.5714285714286,
+                "y": 530
             },
             "style": {
                 "background": "#06b6d4",
@@ -384,8 +384,8 @@
                 "requires_approval": false
             },
             "position": {
-                "x": 500,
-                "y": 500
+                "x": 742.8571428571429,
+                "y": 530
             },
             "style": {
                 "background": "#06b6d4",
@@ -401,8 +401,8 @@
                 "description": "Final response to user"
             },
             "position": {
-                "x": 300,
-                "y": 600
+                "x": 400,
+                "y": 650
             },
             "style": {
                 "background": "#3b82f6",

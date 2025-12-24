@@ -375,7 +375,43 @@ Authorization: Bearer <API_KEY>
 | `end_time_ns` | number | Sí | Tiempo fin en nanosegundos |
 | `status` | string | Sí | Estado: "ok", "error", "unset" |
 | `attributes` | object | No | Atributos libres |
+| `events` | array | No | Eventos que ocurrieron durante el span |
 | `llm` | object | No | Datos LLM (si aplica) |
+
+### Atributos Importantes (en `attributes`)
+
+Para spans de tipo `agent`:
+
+| Atributo | Tipo | Descripción |
+|----------|------|-------------|
+| `user_prompt` | string | Mensaje/pregunta del usuario |
+| `user_prompt_length` | number | Longitud del mensaje del usuario |
+| `assistant_response` | string | Respuesta del asistente |
+| `assistant_response_length` | number | Longitud de la respuesta |
+| `finish_reason` | string | Razón de finalización (stop, tool_calls, etc.) |
+| `conversation.message_count` | number | Número de mensajes en la conversación |
+| `conversation.history` | array | Historial de la conversación |
+| `agent.name` | string | Nombre del agente |
+| `agent.has_tools` | boolean | Si tiene herramientas |
+| `agent.tool_count` | number | Número de herramientas |
+| `agent.react_enabled` | boolean | Si ReAct está habilitado |
+| `llm.provider` | string | Proveedor LLM |
+| `llm.model` | string | Modelo LLM |
+| `llm.input_tokens` | number | Tokens de entrada |
+| `llm.output_tokens` | number | Tokens de salida |
+| `llm.tokens.total` | number | Total de tokens |
+
+Para spans de tipo `tool`:
+
+| Atributo | Tipo | Descripción |
+|----------|------|-------------|
+| `tool.id` | string | ID del tool call |
+| `tool.name` | string | Nombre de la herramienta |
+| `tool.arguments` | string | Argumentos (JSON) |
+| `tool.arguments.count` | number | Número de argumentos |
+| `tool.result` | string | Resultado de la herramienta |
+| `tool.result.length` | number | Longitud del resultado |
+| `tool.success` | boolean | Si la ejecución fue exitosa |
 
 ### Tipos de Span (kind)
 

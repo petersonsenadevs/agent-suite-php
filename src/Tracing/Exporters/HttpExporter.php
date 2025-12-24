@@ -368,15 +368,38 @@ class HttpExporter implements TraceExporter
             return ($this->sensitiveDataFilter)($attributes);
         }
 
-        // Default sensitive data filter
+        // Patterns that should NOT be redacted (whitelist)
+        $safePatterns = [
+            'input_tokens', 'output_tokens', 'total_tokens',  // LLM token counts
+            'tokens.total', 'tokens.input', 'tokens.output',
+            'authentication_method', 'auth_type',              // Auth metadata (not secrets)
+        ];
+
+        // Default sensitive data filter - these patterns indicate secrets
         $sensitivePatterns = [
             'api_key', 'apikey', 'password', 'passwd', 'secret',
-            'token', 'authorization', 'auth', 'credential',
+            'access_token', 'refresh_token', 'bearer_token', 'auth_token',
+            'authorization', 'credential', 'private_key',
             'credit_card', 'ssn', 'social_security',
         ];
 
         foreach ($attributes as $key => $value) {
             $lowerKey = strtolower($key);
+
+            // Check if it's a safe pattern first
+            $isSafe = false;
+            foreach ($safePatterns as $safe) {
+                if (str_contains($lowerKey, $safe)) {
+                    $isSafe = true;
+                    break;
+                }
+            }
+
+            if ($isSafe) {
+                continue;
+            }
+
+            // Check if it matches a sensitive pattern
             foreach ($sensitivePatterns as $pattern) {
                 if (str_contains($lowerKey, $pattern)) {
                     $attributes[$key] = '[REDACTED]';
