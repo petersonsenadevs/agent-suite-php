@@ -54,6 +54,9 @@ class HttpExporter implements TraceExporter
     /** @var array Global tags added to all spans */
     private array $globalTags = [];
 
+    /** @var string|null Associated agent ID */
+    private ?string $agentId = null;
+
     /** @var bool Whether to compress payloads */
     private bool $compress;
 
@@ -132,6 +135,7 @@ class HttpExporter implements TraceExporter
         // Tenant configuration
         $this->tenant = $config['tenant'] ?? [];
         $this->globalTags = $config['global_tags'] ?? [];
+        $this->agentId = $config['agent_id'] ?? $this->globalTags['agent_id'] ?? null;
 
         // Compression
         $this->compress = $config['compress'] ?? true;
@@ -151,13 +155,49 @@ class HttpExporter implements TraceExporter
      *
      * @param string $endpoint The HTTP endpoint URL
      * @param string|null $apiKey API key for authentication
+     * @param array $options Additional options (agent_id, global_tags, etc.)
      */
-    public static function create(string $endpoint, ?string $apiKey = null): self
+    public static function create(string $endpoint, ?string $apiKey = null, array $options = []): self
     {
-        return new self([
+        return new self(array_merge([
             'endpoint' => $endpoint,
             'api_key' => $apiKey,
-        ]);
+        ], $options));
+    }
+
+    /**
+     * Creates an HttpExporter from an AgentRegistration.
+     *
+     * @param \AgentPHP\Tracing\AgentRegistration $registration The agent registration
+     * @param array $options Additional exporter options
+     */
+    public static function fromRegistration(\AgentPHP\Tracing\AgentRegistration $registration, array $options = []): self
+    {
+        return new self(array_merge(
+            $registration->toExporterConfig(),
+            $options
+        ));
+    }
+
+    /**
+     * Sets the associated agent ID.
+     *
+     * @param string $agentId The agent ID
+     */
+    public function setAgentId(string $agentId): self
+    {
+        $this->agentId = $agentId;
+        $this->globalTags['agent_id'] = $agentId;
+
+        return $this;
+    }
+
+    /**
+     * Gets the associated agent ID.
+     */
+    public function getAgentId(): ?string
+    {
+        return $this->agentId;
     }
 
     /**
@@ -349,10 +389,11 @@ class HttpExporter implements TraceExporter
      */
     private function buildPayload(array $spans): array
     {
-        return [
+        $payload = [
             'spans' => $spans,
             'metadata' => [
                 'sent_at' => microtime(true),
+                'sent_at_iso' => date('c'),
                 'sdk_version' => '1.5.0',
                 'sdk_language' => 'php',
                 'php_version' => PHP_VERSION,
@@ -360,6 +401,13 @@ class HttpExporter implements TraceExporter
             ],
             'tenant' => $this->tenant,
         ];
+
+        // Add agent ID if set
+        if ($this->agentId !== null) {
+            $payload['agent_id'] = $this->agentId;
+        }
+
+        return $payload;
     }
 
     /**

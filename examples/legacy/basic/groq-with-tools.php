@@ -32,7 +32,7 @@ class WeatherTool extends AbstractTool
     {
         $this->parameters = ToolSchemaBuilder::create()
             ->addString('location', 'The city and country, e.g., "San Francisco, USA"', required: true)
-            ->addEnum('unit', 'Temperature unit', ['celsius', 'fahrenheit'], default: 'celsius')
+            ->addEnum('unit', 'Temperature unit', ['celsius', 'fahrenheit'], true)
             ->build();
     }
 
