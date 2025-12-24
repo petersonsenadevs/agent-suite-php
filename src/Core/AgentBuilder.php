@@ -57,6 +57,15 @@ class AgentBuilder
     /** @var AgentConfig The configuration */
     private AgentConfig $config;
 
+    /** @var string|null Dashboard URL for tracing */
+    private ?string $dashboardUrl = null;
+
+    /** @var string|null Dashboard API key */
+    private ?string $dashboardApiKey = null;
+
+    /** @var array Dashboard options (project, environment, version, tags, description) */
+    private array $dashboardOptions = [];
+
     /**
      * Creates a new AgentBuilder instance.
      */
@@ -642,30 +651,66 @@ class AgentBuilder
     }
 
     /**
-     * Enables distributed tracing.
+     * Enables distributed tracing with optional dashboard integration.
      *
      * When enabled, the agent will emit trace spans for all operations
      * including chat requests, tool executions, and ReAct steps.
      *
-     * @param bool $enabled Whether to enable tracing
+     * If dashboard URL and API key are provided, the agent will automatically:
+     * 1. Register with the dashboard on build()
+     * 2. Send all traces to the dashboard
+     *
+     * @param string|null $dashboardUrl Dashboard URL (e.g., 'http://localhost:4000')
+     * @param string|null $apiKey Dashboard API key (e.g., 'aphp_sk_...')
+     * @param array $options Additional options:
+     *   - project: (string) Project name
+     *   - environment: (string) Environment (development, staging, production)
+     *   - version: (string) Agent version
+     *   - tags: (array) Tags for the agent
+     *   - description: (string) Agent description
+     *
+     * @throws ValidationException If dashboard URL is provided without API key
      *
      * @example
-     * use AgentPHP\Tracing\Tracer;
-     * use AgentPHP\Tracing\Exporters\ConsoleExporter;
-     *
-     * // Configure global tracer
-     * Tracer::getInstance()
-     *     ->addExporter(new ConsoleExporter());
-     *
-     * // Enable tracing on agent
+     * // Simple tracing (local only)
      * $agent = AgentBuilder::create()
      *     ->withOpenAI($apiKey)
-     *     ->withTracing(true)
+     *     ->withTracing()
+     *     ->build();
+     *
+     * @example
+     * // With dashboard integration
+     * $agent = AgentBuilder::create()
+     *     ->withOpenAI($apiKey)
+     *     ->withTracing(
+     *         'http://localhost:4000',
+     *         'aphp_sk_your_api_key',
+     *         [
+     *             'project' => 'my-project',
+     *             'environment' => 'production',
+     *             'version' => '1.0.0',
+     *         ]
+     *     )
      *     ->build();
      */
-    public function withTracing(bool $enabled = true): self
-    {
-        $this->config->setTracing($enabled);
+    public function withTracing(
+        ?string $dashboardUrl = null,
+        ?string $apiKey = null,
+        array $options = []
+    ): self {
+        $this->config->setTracing(true);
+
+        if ($dashboardUrl !== null) {
+            if ($apiKey === null) {
+                throw ValidationException::withErrors([
+                    'Dashboard API key is required when dashboard URL is provided',
+                ]);
+            }
+
+            $this->dashboardUrl = rtrim($dashboardUrl, '/');
+            $this->dashboardApiKey = $apiKey;
+            $this->dashboardOptions = $options;
+        }
 
         return $this;
     }
@@ -918,7 +963,7 @@ class AgentBuilder
         // Build memory
         $memory = $this->memory ?? new ConversationMemory();
 
-        return new Agent(
+        $agent = new Agent(
             $this->provider,
             $toolRegistry,
             $memory,
@@ -926,6 +971,18 @@ class AgentBuilder
             $this->config,
             $this->humanLoop
         );
+
+        // If dashboard is configured, register agent and setup tracing
+        if ($this->dashboardUrl !== null && $this->dashboardApiKey !== null) {
+            $dashboard = new \AgentPHP\Tracing\DashboardClient(
+                $this->dashboardUrl,
+                $this->dashboardApiKey,
+                $this->dashboardOptions
+            );
+            $dashboard->registerAndTrace($agent);
+        }
+
+        return $agent;
     }
 
     /**

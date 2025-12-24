@@ -316,23 +316,33 @@ class HttpExporter implements TraceExporter
 
     /**
      * Serializes a span for export.
+     *
+     * Format matches dashboard API:
+     * {
+     *   "id": "span-001",
+     *   "trace_id": "trace-uuid-12345",
+     *   "parent_span_id": null,
+     *   "name": "exec_react",
+     *   "kind": "agent",
+     *   "start_time_ns": 1700000000000000,
+     *   "end_time_ns": 1700000000500000,
+     *   "status": "ok",
+     *   "attributes": {...},
+     *   "llm": {...}
+     * }
      */
     private function serializeSpan(Span $span): array
     {
         $data = [
+            'id' => $span->getContext()->getSpanId(),
             'trace_id' => $span->getContext()->getTraceId(),
-            'span_id' => $span->getContext()->getSpanId(),
             'parent_span_id' => $span->getContext()->getParentSpanId(),
             'name' => $span->getName(),
             'kind' => $span->getKind(),
             'start_time_ns' => (int) ($span->getStartTime() * 1e9),
             'end_time_ns' => (int) (($span->getEndTime() ?? microtime(true)) * 1e9),
-            'duration_ms' => $span->getDurationMs(),
             'status' => $span->getStatus(),
-            'status_message' => $span->getStatusMessage(),
             'attributes' => $this->filterSensitiveData($span->getAttributes()),
-            'events' => $span->getEvents(),
-            'links' => $span->getLinks(),
         ];
 
         // Add LLM-specific data
@@ -342,14 +352,8 @@ class HttpExporter implements TraceExporter
                 'model' => $span->getModel(),
                 'input_tokens' => $span->getAttribute('llm.input_tokens'),
                 'output_tokens' => $span->getAttribute('llm.output_tokens'),
-                'total_tokens' => $span->getTotalTokens(),
                 'cost_usd' => $span->getCost(),
             ];
-        }
-
-        // Add global tags
-        if (!empty($this->globalTags)) {
-            $data['tags'] = $this->globalTags;
         }
 
         return $data;
@@ -386,26 +390,35 @@ class HttpExporter implements TraceExporter
 
     /**
      * Builds the payload for sending.
+     *
+     * Format matches dashboard API:
+     * {
+     *   "agent_id": "customer-support-01",
+     *   "trace_id": "trace-uuid-12345",
+     *   "name": "Consulta de Devolución",
+     *   "spans": [...]
+     * }
      */
     private function buildPayload(array $spans): array
     {
-        $payload = [
-            'spans' => $spans,
-            'metadata' => [
-                'sent_at' => microtime(true),
-                'sent_at_iso' => date('c'),
-                'sdk_version' => '1.5.0',
-                'sdk_language' => 'php',
-                'php_version' => PHP_VERSION,
-                'span_count' => count($spans),
-            ],
-            'tenant' => $this->tenant,
-        ];
+        // Get trace_id from the first span (all spans in a batch should have the same trace_id)
+        $traceId = !empty($spans) ? ($spans[0]['trace_id'] ?? null) : null;
 
-        // Add agent ID if set
-        if ($this->agentId !== null) {
-            $payload['agent_id'] = $this->agentId;
+        // Get trace name from the root span (the one without parent)
+        $traceName = 'trace';
+        foreach ($spans as $span) {
+            if ($span['parent_span_id'] === null) {
+                $traceName = $span['name'];
+                break;
+            }
         }
+
+        $payload = [
+            'agent_id' => $this->agentId,
+            'trace_id' => $traceId,
+            'name' => $traceName,
+            'spans' => $spans,
+        ];
 
         return $payload;
     }
@@ -448,6 +461,10 @@ class HttpExporter implements TraceExporter
      */
     private function send(array $payload): bool
     {
+        echo "[HttpExporter] Sending to {$this->endpoint}\n";
+        echo "[HttpExporter] Agent ID: {$this->agentId}\n";
+        echo "[HttpExporter] Spans: " . count($payload['spans'] ?? []) . "\n";
+
         if (!function_exists('curl_init')) {
             return $this->sendWithFileGetContents($payload);
         }
@@ -457,8 +474,12 @@ class HttpExporter implements TraceExporter
         $headers = $this->buildRequestHeaders();
         $jsonPayload = json_encode($payload);
 
+        echo "[HttpExporter] Payload size: " . strlen($jsonPayload) . " bytes\n";
+
         // Compress if enabled and payload is large enough
-        if ($this->compress && strlen($jsonPayload) > 1024) {
+        // Skip compression for localhost (development) as it requires special server config
+        $isLocalhost = str_contains($this->endpoint, 'localhost') || str_contains($this->endpoint, '127.0.0.1');
+        if ($this->compress && strlen($jsonPayload) > 1024 && !$isLocalhost) {
             $compressed = gzencode($jsonPayload, $this->compressionLevel);
             if ($compressed !== false) {
                 $jsonPayload = $compressed;
@@ -486,14 +507,23 @@ class HttpExporter implements TraceExporter
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $error = curl_error($ch);
+        $errno = curl_errno($ch);
         curl_close($ch);
 
-        if ($response === false) {
+        echo "[HttpExporter] HTTP {$httpCode}\n";
+
+        if ($response === false || $errno !== 0) {
+            echo "[HttpExporter] ERROR: cURL {$errno}: {$error}\n";
             error_log('HttpExporter: cURL error: ' . $error);
             return false;
         }
 
-        return $httpCode >= 200 && $httpCode < 300;
+        echo "[HttpExporter] Response: {$response}\n";
+
+        $success = $httpCode >= 200 && $httpCode < 300;
+        echo "[HttpExporter] " . ($success ? "SUCCESS" : "FAILED") . "\n";
+
+        return $success;
     }
 
     /**

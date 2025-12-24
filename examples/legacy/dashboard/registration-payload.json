@@ -1,0 +1,1208 @@
+{
+    "agent_id": "agent_eed20696037110c4",
+    "name": "CustomerSupportBot",
+    "description": "Full-featured customer support agent with knowledge base search, order management, and ticket creation.",
+    "version": "2.1.0",
+    "tags": [
+        "customer-support",
+        "e-commerce",
+        "react-mode"
+    ],
+    "project": "e-commerce-support",
+    "environment": "development",
+    "schema": {
+        "agent_id": "agent_eed20696037110c4",
+        "name": "CustomerSupportBot",
+        "schema_version": "1.0.0",
+        "generated_at": 1766535858,
+        "generated_at_iso": "2025-12-24T00:24:18+00:00",
+        "nodes": [
+            {
+                "id": "input",
+                "type": "input",
+                "label": "User Input",
+                "data": {
+                    "description": "Entry point for user messages"
+                }
+            },
+            {
+                "id": "middleware_0",
+                "type": "middleware",
+                "label": "RetryMiddleware",
+                "data": {
+                    "class": "AgentPHP\\Middleware\\RetryMiddleware",
+                    "order": 0
+                }
+            },
+            {
+                "id": "middleware_1",
+                "type": "middleware",
+                "label": "RateLimitMiddleware",
+                "data": {
+                    "class": "AgentPHP\\Middleware\\RateLimitMiddleware",
+                    "order": 1
+                }
+            },
+            {
+                "id": "memory",
+                "type": "memory",
+                "label": "Conversation Memory",
+                "data": {
+                    "type": "AgentPHP\\Memory\\ConversationMemory",
+                    "max_tokens": 4000
+                }
+            },
+            {
+                "id": "agent",
+                "type": "agent",
+                "label": "CustomerSupportBot",
+                "data": {
+                    "description": "Main agent orchestrator",
+                    "react_mode": true,
+                    "auto_execute_tools": true,
+                    "max_iterations": 10
+                }
+            },
+            {
+                "id": "llm",
+                "type": "llm",
+                "label": "openai",
+                "data": {
+                    "provider": "openai",
+                    "model": "gpt-4",
+                    "supports_tools": true,
+                    "supports_function_calling": true,
+                    "temperature": 0.7,
+                    "max_tokens": 2000
+                }
+            },
+            {
+                "id": "react",
+                "type": "react",
+                "label": "ReAct Loop",
+                "data": {
+                    "max_steps": 7,
+                    "require_thought": true,
+                    "thought_prompt": false
+                }
+            },
+            {
+                "id": "tool_search_knowledge_base",
+                "type": "tool",
+                "label": "search_knowledge_base",
+                "data": {
+                    "description": "Search the company knowledge base for articles, FAQs, and documentation",
+                    "parameters": [
+                        {
+                            "name": "query",
+                            "type": "string",
+                            "description": "The search query to find relevant articles",
+                            "required": true
+                        },
+                        {
+                            "name": "category",
+                            "type": "string",
+                            "description": "Optional category filter",
+                            "required": false
+                        },
+                        {
+                            "name": "limit",
+                            "type": "integer",
+                            "description": "Maximum number of results to return",
+                            "required": false
+                        }
+                    ],
+                    "requires_approval": false
+                }
+            },
+            {
+                "id": "tool_get_customer_info",
+                "type": "tool",
+                "label": "get_customer_info",
+                "data": {
+                    "description": "Retrieve customer information by email or customer ID",
+                    "parameters": [
+                        {
+                            "name": "email",
+                            "type": "string",
+                            "description": "Customer email address",
+                            "required": false
+                        },
+                        {
+                            "name": "customer_id",
+                            "type": "string",
+                            "description": "Customer ID",
+                            "required": false
+                        }
+                    ],
+                    "requires_approval": true
+                }
+            },
+            {
+                "id": "tool_create_support_ticket",
+                "type": "tool",
+                "label": "create_support_ticket",
+                "data": {
+                    "description": "Create a new support ticket for the customer",
+                    "parameters": [
+                        {
+                            "name": "customer_id",
+                            "type": "string",
+                            "description": "Customer ID",
+                            "required": true
+                        },
+                        {
+                            "name": "subject",
+                            "type": "string",
+                            "description": "Ticket subject",
+                            "required": true
+                        },
+                        {
+                            "name": "description",
+                            "type": "string",
+                            "description": "Detailed description of the issue",
+                            "required": true
+                        },
+                        {
+                            "name": "priority",
+                            "type": "string",
+                            "description": "Ticket priority",
+                            "required": false
+                        },
+                        {
+                            "name": "category",
+                            "type": "string",
+                            "description": "Ticket category",
+                            "required": true
+                        }
+                    ],
+                    "requires_approval": true
+                }
+            },
+            {
+                "id": "tool_check_order_status",
+                "type": "tool",
+                "label": "check_order_status",
+                "data": {
+                    "description": "Check the status of a customer order",
+                    "parameters": [
+                        {
+                            "name": "order_id",
+                            "type": "string",
+                            "description": "Order ID to check",
+                            "required": true
+                        }
+                    ],
+                    "requires_approval": false
+                }
+            },
+            {
+                "id": "tool_process_refund",
+                "type": "tool",
+                "label": "process_refund",
+                "data": {
+                    "description": "Process a refund for an order or specific items",
+                    "parameters": [
+                        {
+                            "name": "order_id",
+                            "type": "string",
+                            "description": "Order ID to refund",
+                            "required": true
+                        },
+                        {
+                            "name": "reason",
+                            "type": "string",
+                            "description": "Reason for the refund",
+                            "required": true
+                        },
+                        {
+                            "name": "amount",
+                            "type": "number",
+                            "description": "Refund amount (partial refund). If not provided, full refund is processed.",
+                            "required": false
+                        },
+                        {
+                            "name": "items",
+                            "type": "array",
+                            "description": "Specific item IDs to refund (for partial refund)",
+                            "required": false
+                        }
+                    ],
+                    "requires_approval": true
+                }
+            },
+            {
+                "id": "tool_send_email",
+                "type": "tool",
+                "label": "send_email",
+                "data": {
+                    "description": "Send an email to the customer",
+                    "parameters": [
+                        {
+                            "name": "to",
+                            "type": "string",
+                            "description": "Recipient email address",
+                            "required": true
+                        },
+                        {
+                            "name": "subject",
+                            "type": "string",
+                            "description": "Email subject",
+                            "required": true
+                        },
+                        {
+                            "name": "body",
+                            "type": "string",
+                            "description": "Email body (plain text or HTML)",
+                            "required": true
+                        },
+                        {
+                            "name": "template",
+                            "type": "string",
+                            "description": "Email template to use",
+                            "required": false
+                        }
+                    ],
+                    "requires_approval": true
+                }
+            },
+            {
+                "id": "tool_calculator",
+                "type": "tool",
+                "label": "calculator",
+                "data": {
+                    "description": "Perform mathematical calculations",
+                    "parameters": [
+                        {
+                            "name": "expression",
+                            "type": "string",
+                            "description": "Mathematical expression to evaluate (e.g., \"100 * 0.15\" for 15% of 100)",
+                            "required": true
+                        }
+                    ],
+                    "requires_approval": false
+                }
+            },
+            {
+                "id": "output",
+                "type": "output",
+                "label": "Response",
+                "data": {
+                    "description": "Final response to user"
+                }
+            }
+        ],
+        "edges": [
+            {
+                "source": "input",
+                "target": "middleware_0",
+                "type": "flow",
+                "label": "User message"
+            },
+            {
+                "source": "middleware_0",
+                "target": "middleware_1",
+                "type": "middleware",
+                "label": "Process"
+            },
+            {
+                "source": "middleware_1",
+                "target": "agent",
+                "type": "flow",
+                "label": "Processed request"
+            },
+            {
+                "source": "agent",
+                "target": "memory",
+                "type": "context",
+                "label": "Store\/Retrieve"
+            },
+            {
+                "source": "memory",
+                "target": "agent",
+                "type": "context",
+                "label": "Conversation context"
+            },
+            {
+                "source": "agent",
+                "target": "react",
+                "type": "flow",
+                "label": "Start reasoning"
+            },
+            {
+                "source": "react",
+                "target": "llm",
+                "type": "flow",
+                "label": "Generate thought\/action"
+            },
+            {
+                "source": "llm",
+                "target": "react",
+                "type": "flow",
+                "label": "LLM response"
+            },
+            {
+                "source": "react",
+                "target": "tool_search_knowledge_base",
+                "type": "tool_call",
+                "label": "Execute"
+            },
+            {
+                "source": "tool_search_knowledge_base",
+                "target": "react",
+                "type": "tool_call",
+                "label": "Observation"
+            },
+            {
+                "source": "react",
+                "target": "tool_get_customer_info",
+                "type": "tool_call",
+                "label": "Execute"
+            },
+            {
+                "source": "tool_get_customer_info",
+                "target": "react",
+                "type": "tool_call",
+                "label": "Observation"
+            },
+            {
+                "source": "react",
+                "target": "tool_create_support_ticket",
+                "type": "tool_call",
+                "label": "Execute"
+            },
+            {
+                "source": "tool_create_support_ticket",
+                "target": "react",
+                "type": "tool_call",
+                "label": "Observation"
+            },
+            {
+                "source": "react",
+                "target": "tool_check_order_status",
+                "type": "tool_call",
+                "label": "Execute"
+            },
+            {
+                "source": "tool_check_order_status",
+                "target": "react",
+                "type": "tool_call",
+                "label": "Observation"
+            },
+            {
+                "source": "react",
+                "target": "tool_process_refund",
+                "type": "tool_call",
+                "label": "Execute"
+            },
+            {
+                "source": "tool_process_refund",
+                "target": "react",
+                "type": "tool_call",
+                "label": "Observation"
+            },
+            {
+                "source": "react",
+                "target": "tool_send_email",
+                "type": "tool_call",
+                "label": "Execute"
+            },
+            {
+                "source": "tool_send_email",
+                "target": "react",
+                "type": "tool_call",
+                "label": "Observation"
+            },
+            {
+                "source": "react",
+                "target": "tool_calculator",
+                "type": "tool_call",
+                "label": "Execute"
+            },
+            {
+                "source": "tool_calculator",
+                "target": "react",
+                "type": "tool_call",
+                "label": "Observation"
+            },
+            {
+                "source": "react",
+                "target": "agent",
+                "type": "flow",
+                "label": "Final answer"
+            },
+            {
+                "source": "agent",
+                "target": "output",
+                "type": "flow",
+                "label": "Final response"
+            }
+        ],
+        "config": {
+            "name": "CustomerSupportBot",
+            "system_prompt": "You are a helpful customer support agent for an e-commerce platform.\n\nYour capabilities:\n- Search the knowledge base for answers to common questions\n- Look up customer information (with proper authorization)\n- Check order status and shipping information\n- Create support tickets for complex issues\n- Process refunds when appropriate\n- Send confirmation emails to customers\n- Perform calculations (discounts, totals, etc.)\n\nGuidelines:\n1. Always be polite and professional\n2. Verify customer identity before accessing personal information\n3. Escalate complex issues by creating tickets\n4. Provide clear, actionable responses\n5. Confirm sensitive actions (refunds, emails) before executing\n\nCurrent date: \" . date('Y-m-d') . \"",
+            "max_iterations": 10,
+            "timeout": 30,
+            "streaming": false,
+            "validate_tool_arguments": true,
+            "skip_approval": false,
+            "temperature": 0.7,
+            "max_tokens": 2000,
+            "provider_options": [],
+            "metadata": [],
+            "auto_execute_tools": true,
+            "max_context_tokens": 4000,
+            "throw_on_error": true,
+            "react_mode": true,
+            "max_reasoning_steps": 7,
+            "thought_prompt": null,
+            "require_thought": true,
+            "verbose": true,
+            "verbose_level": 2,
+            "thought_model": null,
+            "thought_temperature": null,
+            "thought_max_tokens": null,
+            "has_thought_provider": false
+        },
+        "metadata": [],
+        "summary": {
+            "total_nodes": 15,
+            "total_edges": 24,
+            "nodes_by_type": {
+                "input": 1,
+                "middleware": 2,
+                "memory": 1,
+                "agent": 1,
+                "llm": 1,
+                "react": 1,
+                "tool": 7,
+                "output": 1
+            },
+            "has_react": true,
+            "has_tools": true,
+            "has_middleware": true,
+            "tool_count": 7,
+            "middleware_count": 2
+        }
+    },
+    "visualization": {
+        "nodes": [
+            {
+                "id": "input",
+                "type": "input",
+                "data": {
+                    "label": "User Input",
+                    "description": "Entry point for user messages"
+                },
+                "position": {
+                    "x": 300,
+                    "y": 0
+                },
+                "style": {
+                    "background": "#10b981",
+                    "color": "#ffffff",
+                    "borderRadius": "50%"
+                }
+            },
+            {
+                "id": "middleware_0",
+                "type": "middleware",
+                "data": {
+                    "label": "RetryMiddleware",
+                    "class": "AgentPHP\\Middleware\\RetryMiddleware",
+                    "order": 0
+                },
+                "position": {
+                    "x": 200,
+                    "y": 100
+                },
+                "style": {
+                    "background": "#6366f1",
+                    "color": "#ffffff",
+                    "borderRadius": "4px"
+                }
+            },
+            {
+                "id": "middleware_1",
+                "type": "middleware",
+                "data": {
+                    "label": "RateLimitMiddleware",
+                    "class": "AgentPHP\\Middleware\\RateLimitMiddleware",
+                    "order": 1
+                },
+                "position": {
+                    "x": 400,
+                    "y": 100
+                },
+                "style": {
+                    "background": "#6366f1",
+                    "color": "#ffffff",
+                    "borderRadius": "4px"
+                }
+            },
+            {
+                "id": "memory",
+                "type": "memory",
+                "data": {
+                    "label": "Conversation Memory",
+                    "type": "AgentPHP\\Memory\\ConversationMemory",
+                    "max_tokens": 4000
+                },
+                "position": {
+                    "x": 100,
+                    "y": 200
+                },
+                "style": {
+                    "background": "#ec4899",
+                    "color": "#ffffff",
+                    "borderRadius": "8px"
+                }
+            },
+            {
+                "id": "agent",
+                "type": "agent",
+                "data": {
+                    "label": "CustomerSupportBot",
+                    "description": "Main agent orchestrator",
+                    "react_mode": true,
+                    "auto_execute_tools": true,
+                    "max_iterations": 10
+                },
+                "position": {
+                    "x": 300,
+                    "y": 200
+                },
+                "style": {
+                    "background": "#8b5cf6",
+                    "color": "#ffffff",
+                    "borderRadius": "8px",
+                    "fontWeight": "bold"
+                }
+            },
+            {
+                "id": "llm",
+                "type": "llm",
+                "data": {
+                    "label": "openai",
+                    "provider": "openai",
+                    "model": "gpt-4",
+                    "supports_tools": true,
+                    "supports_function_calling": true,
+                    "temperature": 0.7,
+                    "max_tokens": 2000
+                },
+                "position": {
+                    "x": 300,
+                    "y": 400
+                },
+                "style": {
+                    "background": "#f59e0b",
+                    "color": "#ffffff",
+                    "borderRadius": "8px"
+                }
+            },
+            {
+                "id": "react",
+                "type": "react",
+                "data": {
+                    "label": "ReAct Loop",
+                    "max_steps": 7,
+                    "require_thought": true,
+                    "thought_prompt": false
+                },
+                "position": {
+                    "x": 300,
+                    "y": 300
+                },
+                "style": {
+                    "background": "#14b8a6",
+                    "color": "#ffffff",
+                    "borderRadius": "8px"
+                }
+            },
+            {
+                "id": "tool_search_knowledge_base",
+                "type": "tool",
+                "data": {
+                    "label": "search_knowledge_base",
+                    "description": "Search the company knowledge base for articles, FAQs, and documentation",
+                    "parameters": [
+                        {
+                            "name": "query",
+                            "type": "string",
+                            "description": "The search query to find relevant articles",
+                            "required": true
+                        },
+                        {
+                            "name": "category",
+                            "type": "string",
+                            "description": "Optional category filter",
+                            "required": false
+                        },
+                        {
+                            "name": "limit",
+                            "type": "integer",
+                            "description": "Maximum number of results to return",
+                            "required": false
+                        }
+                    ],
+                    "requires_approval": false
+                },
+                "position": {
+                    "x": -300,
+                    "y": 500
+                },
+                "style": {
+                    "background": "#06b6d4",
+                    "color": "#ffffff",
+                    "borderRadius": "4px"
+                }
+            },
+            {
+                "id": "tool_get_customer_info",
+                "type": "tool",
+                "data": {
+                    "label": "get_customer_info",
+                    "description": "Retrieve customer information by email or customer ID",
+                    "parameters": [
+                        {
+                            "name": "email",
+                            "type": "string",
+                            "description": "Customer email address",
+                            "required": false
+                        },
+                        {
+                            "name": "customer_id",
+                            "type": "string",
+                            "description": "Customer ID",
+                            "required": false
+                        }
+                    ],
+                    "requires_approval": true
+                },
+                "position": {
+                    "x": -166.66666666666666,
+                    "y": 500
+                },
+                "style": {
+                    "background": "#06b6d4",
+                    "color": "#ffffff",
+                    "borderRadius": "4px"
+                }
+            },
+            {
+                "id": "tool_create_support_ticket",
+                "type": "tool",
+                "data": {
+                    "label": "create_support_ticket",
+                    "description": "Create a new support ticket for the customer",
+                    "parameters": [
+                        {
+                            "name": "customer_id",
+                            "type": "string",
+                            "description": "Customer ID",
+                            "required": true
+                        },
+                        {
+                            "name": "subject",
+                            "type": "string",
+                            "description": "Ticket subject",
+                            "required": true
+                        },
+                        {
+                            "name": "description",
+                            "type": "string",
+                            "description": "Detailed description of the issue",
+                            "required": true
+                        },
+                        {
+                            "name": "priority",
+                            "type": "string",
+                            "description": "Ticket priority",
+                            "required": false
+                        },
+                        {
+                            "name": "category",
+                            "type": "string",
+                            "description": "Ticket category",
+                            "required": true
+                        }
+                    ],
+                    "requires_approval": true
+                },
+                "position": {
+                    "x": -33.333333333333314,
+                    "y": 500
+                },
+                "style": {
+                    "background": "#06b6d4",
+                    "color": "#ffffff",
+                    "borderRadius": "4px"
+                }
+            },
+            {
+                "id": "tool_check_order_status",
+                "type": "tool",
+                "data": {
+                    "label": "check_order_status",
+                    "description": "Check the status of a customer order",
+                    "parameters": [
+                        {
+                            "name": "order_id",
+                            "type": "string",
+                            "description": "Order ID to check",
+                            "required": true
+                        }
+                    ],
+                    "requires_approval": false
+                },
+                "position": {
+                    "x": 100,
+                    "y": 500
+                },
+                "style": {
+                    "background": "#06b6d4",
+                    "color": "#ffffff",
+                    "borderRadius": "4px"
+                }
+            },
+            {
+                "id": "tool_process_refund",
+                "type": "tool",
+                "data": {
+                    "label": "process_refund",
+                    "description": "Process a refund for an order or specific items",
+                    "parameters": [
+                        {
+                            "name": "order_id",
+                            "type": "string",
+                            "description": "Order ID to refund",
+                            "required": true
+                        },
+                        {
+                            "name": "reason",
+                            "type": "string",
+                            "description": "Reason for the refund",
+                            "required": true
+                        },
+                        {
+                            "name": "amount",
+                            "type": "number",
+                            "description": "Refund amount (partial refund). If not provided, full refund is processed.",
+                            "required": false
+                        },
+                        {
+                            "name": "items",
+                            "type": "array",
+                            "description": "Specific item IDs to refund (for partial refund)",
+                            "required": false
+                        }
+                    ],
+                    "requires_approval": true
+                },
+                "position": {
+                    "x": 233.33333333333337,
+                    "y": 500
+                },
+                "style": {
+                    "background": "#06b6d4",
+                    "color": "#ffffff",
+                    "borderRadius": "4px"
+                }
+            },
+            {
+                "id": "tool_send_email",
+                "type": "tool",
+                "data": {
+                    "label": "send_email",
+                    "description": "Send an email to the customer",
+                    "parameters": [
+                        {
+                            "name": "to",
+                            "type": "string",
+                            "description": "Recipient email address",
+                            "required": true
+                        },
+                        {
+                            "name": "subject",
+                            "type": "string",
+                            "description": "Email subject",
+                            "required": true
+                        },
+                        {
+                            "name": "body",
+                            "type": "string",
+                            "description": "Email body (plain text or HTML)",
+                            "required": true
+                        },
+                        {
+                            "name": "template",
+                            "type": "string",
+                            "description": "Email template to use",
+                            "required": false
+                        }
+                    ],
+                    "requires_approval": true
+                },
+                "position": {
+                    "x": 366.66666666666663,
+                    "y": 500
+                },
+                "style": {
+                    "background": "#06b6d4",
+                    "color": "#ffffff",
+                    "borderRadius": "4px"
+                }
+            },
+            {
+                "id": "tool_calculator",
+                "type": "tool",
+                "data": {
+                    "label": "calculator",
+                    "description": "Perform mathematical calculations",
+                    "parameters": [
+                        {
+                            "name": "expression",
+                            "type": "string",
+                            "description": "Mathematical expression to evaluate (e.g., \"100 * 0.15\" for 15% of 100)",
+                            "required": true
+                        }
+                    ],
+                    "requires_approval": false
+                },
+                "position": {
+                    "x": 500,
+                    "y": 500
+                },
+                "style": {
+                    "background": "#06b6d4",
+                    "color": "#ffffff",
+                    "borderRadius": "4px"
+                }
+            },
+            {
+                "id": "output",
+                "type": "output",
+                "data": {
+                    "label": "Response",
+                    "description": "Final response to user"
+                },
+                "position": {
+                    "x": 300,
+                    "y": 600
+                },
+                "style": {
+                    "background": "#3b82f6",
+                    "color": "#ffffff",
+                    "borderRadius": "50%"
+                }
+            }
+        ],
+        "edges": [
+            {
+                "id": "e_0",
+                "source": "input",
+                "target": "middleware_0",
+                "type": "flow",
+                "label": "User message",
+                "animated": false,
+                "style": {
+                    "stroke": "#9ca3af",
+                    "strokeWidth": 2
+                }
+            },
+            {
+                "id": "e_1",
+                "source": "middleware_0",
+                "target": "middleware_1",
+                "type": "middleware",
+                "label": "Process",
+                "animated": false,
+                "style": {
+                    "stroke": "#6366f1",
+                    "strokeWidth": 2
+                }
+            },
+            {
+                "id": "e_2",
+                "source": "middleware_1",
+                "target": "agent",
+                "type": "flow",
+                "label": "Processed request",
+                "animated": false,
+                "style": {
+                    "stroke": "#9ca3af",
+                    "strokeWidth": 2
+                }
+            },
+            {
+                "id": "e_3",
+                "source": "agent",
+                "target": "memory",
+                "type": "context",
+                "label": "Store\/Retrieve",
+                "animated": false,
+                "style": {
+                    "stroke": "#ec4899",
+                    "strokeWidth": 1
+                }
+            },
+            {
+                "id": "e_4",
+                "source": "memory",
+                "target": "agent",
+                "type": "context",
+                "label": "Conversation context",
+                "animated": false,
+                "style": {
+                    "stroke": "#ec4899",
+                    "strokeWidth": 1
+                }
+            },
+            {
+                "id": "e_5",
+                "source": "agent",
+                "target": "react",
+                "type": "flow",
+                "label": "Start reasoning",
+                "animated": false,
+                "style": {
+                    "stroke": "#9ca3af",
+                    "strokeWidth": 2
+                }
+            },
+            {
+                "id": "e_6",
+                "source": "react",
+                "target": "llm",
+                "type": "flow",
+                "label": "Generate thought\/action",
+                "animated": false,
+                "style": {
+                    "stroke": "#9ca3af",
+                    "strokeWidth": 2
+                }
+            },
+            {
+                "id": "e_7",
+                "source": "llm",
+                "target": "react",
+                "type": "flow",
+                "label": "LLM response",
+                "animated": false,
+                "style": {
+                    "stroke": "#9ca3af",
+                    "strokeWidth": 2
+                }
+            },
+            {
+                "id": "e_8",
+                "source": "react",
+                "target": "tool_search_knowledge_base",
+                "type": "tool_call",
+                "label": "Execute",
+                "animated": true,
+                "style": {
+                    "stroke": "#06b6d4",
+                    "strokeWidth": 2,
+                    "strokeDasharray": "5,5"
+                }
+            },
+            {
+                "id": "e_9",
+                "source": "tool_search_knowledge_base",
+                "target": "react",
+                "type": "tool_call",
+                "label": "Observation",
+                "animated": true,
+                "style": {
+                    "stroke": "#06b6d4",
+                    "strokeWidth": 2,
+                    "strokeDasharray": "5,5"
+                }
+            },
+            {
+                "id": "e_10",
+                "source": "react",
+                "target": "tool_get_customer_info",
+                "type": "tool_call",
+                "label": "Execute",
+                "animated": true,
+                "style": {
+                    "stroke": "#06b6d4",
+                    "strokeWidth": 2,
+                    "strokeDasharray": "5,5"
+                }
+            },
+            {
+                "id": "e_11",
+                "source": "tool_get_customer_info",
+                "target": "react",
+                "type": "tool_call",
+                "label": "Observation",
+                "animated": true,
+                "style": {
+                    "stroke": "#06b6d4",
+                    "strokeWidth": 2,
+                    "strokeDasharray": "5,5"
+                }
+            },
+            {
+                "id": "e_12",
+                "source": "react",
+                "target": "tool_create_support_ticket",
+                "type": "tool_call",
+                "label": "Execute",
+                "animated": true,
+                "style": {
+                    "stroke": "#06b6d4",
+                    "strokeWidth": 2,
+                    "strokeDasharray": "5,5"
+                }
+            },
+            {
+                "id": "e_13",
+                "source": "tool_create_support_ticket",
+                "target": "react",
+                "type": "tool_call",
+                "label": "Observation",
+                "animated": true,
+                "style": {
+                    "stroke": "#06b6d4",
+                    "strokeWidth": 2,
+                    "strokeDasharray": "5,5"
+                }
+            },
+            {
+                "id": "e_14",
+                "source": "react",
+                "target": "tool_check_order_status",
+                "type": "tool_call",
+                "label": "Execute",
+                "animated": true,
+                "style": {
+                    "stroke": "#06b6d4",
+                    "strokeWidth": 2,
+                    "strokeDasharray": "5,5"
+                }
+            },
+            {
+                "id": "e_15",
+                "source": "tool_check_order_status",
+                "target": "react",
+                "type": "tool_call",
+                "label": "Observation",
+                "animated": true,
+                "style": {
+                    "stroke": "#06b6d4",
+                    "strokeWidth": 2,
+                    "strokeDasharray": "5,5"
+                }
+            },
+            {
+                "id": "e_16",
+                "source": "react",
+                "target": "tool_process_refund",
+                "type": "tool_call",
+                "label": "Execute",
+                "animated": true,
+                "style": {
+                    "stroke": "#06b6d4",
+                    "strokeWidth": 2,
+                    "strokeDasharray": "5,5"
+                }
+            },
+            {
+                "id": "e_17",
+                "source": "tool_process_refund",
+                "target": "react",
+                "type": "tool_call",
+                "label": "Observation",
+                "animated": true,
+                "style": {
+                    "stroke": "#06b6d4",
+                    "strokeWidth": 2,
+                    "strokeDasharray": "5,5"
+                }
+            },
+            {
+                "id": "e_18",
+                "source": "react",
+                "target": "tool_send_email",
+                "type": "tool_call",
+                "label": "Execute",
+                "animated": true,
+                "style": {
+                    "stroke": "#06b6d4",
+                    "strokeWidth": 2,
+                    "strokeDasharray": "5,5"
+                }
+            },
+            {
+                "id": "e_19",
+                "source": "tool_send_email",
+                "target": "react",
+                "type": "tool_call",
+                "label": "Observation",
+                "animated": true,
+                "style": {
+                    "stroke": "#06b6d4",
+                    "strokeWidth": 2,
+                    "strokeDasharray": "5,5"
+                }
+            },
+            {
+                "id": "e_20",
+                "source": "react",
+                "target": "tool_calculator",
+                "type": "tool_call",
+                "label": "Execute",
+                "animated": true,
+                "style": {
+                    "stroke": "#06b6d4",
+                    "strokeWidth": 2,
+                    "strokeDasharray": "5,5"
+                }
+            },
+            {
+                "id": "e_21",
+                "source": "tool_calculator",
+                "target": "react",
+                "type": "tool_call",
+                "label": "Observation",
+                "animated": true,
+                "style": {
+                    "stroke": "#06b6d4",
+                    "strokeWidth": 2,
+                    "strokeDasharray": "5,5"
+                }
+            },
+            {
+                "id": "e_22",
+                "source": "react",
+                "target": "agent",
+                "type": "flow",
+                "label": "Final answer",
+                "animated": false,
+                "style": {
+                    "stroke": "#9ca3af",
+                    "strokeWidth": 2
+                }
+            },
+            {
+                "id": "e_23",
+                "source": "agent",
+                "target": "output",
+                "type": "flow",
+                "label": "Final response",
+                "animated": false,
+                "style": {
+                    "stroke": "#9ca3af",
+                    "strokeWidth": 2
+                }
+            }
+        ]
+    },
+    "sdk_version": "1.5.0",
+    "registered_at": "2025-12-24T00:24:32+00:00"
+}

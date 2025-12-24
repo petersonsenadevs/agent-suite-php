@@ -485,23 +485,39 @@ class AgentSchema implements JsonSerializable
 
     /**
      * Calculates node positions for visualization.
+     *
+     * Layout: Top-down flow with clear hierarchy
+     *
+     *                [Input]
+     *                   |
+     *        [Middleware] [Middleware]
+     *                   |
+     *    [Memory] -- [Agent] -- [LLM]
+     *                   |
+     *               [ReAct]
+     *                   |
+     *     [Tool] [Tool] [Tool] [Tool]
+     *                   |
+     *               [Output]
      */
     private function calculateNodePositions(): array
     {
         $positions = [];
-        $yOffset = 0;
-        $xCenter = 300;
-        $ySpacing = 100;
-        $xSpacing = 200;
+        $yOffset = 50;
+        $xCenter = 400;
+        $ySpacing = 120;
+        $xSpacing = 180;
 
-        // Input at top
+        // Layer 1: Input at top center
         $positions['input'] = ['x' => $xCenter, 'y' => $yOffset];
         $yOffset += $ySpacing;
 
-        // Middlewares in a row
+        // Layer 2: Middlewares in a horizontal row
         $middlewares = array_filter($this->nodes, fn($n) => $n['type'] === self::NODE_MIDDLEWARE);
         if (count($middlewares) > 0) {
-            $startX = $xCenter - ((count($middlewares) - 1) * $xSpacing / 2);
+            $count = count($middlewares);
+            $totalWidth = ($count - 1) * $xSpacing;
+            $startX = $xCenter - ($totalWidth / 2);
             $i = 0;
             foreach ($middlewares as $node) {
                 $positions[$node['id']] = ['x' => $startX + ($i * $xSpacing), 'y' => $yOffset];
@@ -510,40 +526,39 @@ class AgentSchema implements JsonSerializable
             $yOffset += $ySpacing;
         }
 
-        // Memory to the left
-        $positions['memory'] = ['x' => $xCenter - $xSpacing, 'y' => $yOffset];
-
-        // Agent in center
+        // Layer 3: Agent in center, Memory to left, LLM to right
+        $positions['memory'] = ['x' => $xCenter - $xSpacing * 1.5, 'y' => $yOffset];
         $positions['agent'] = ['x' => $xCenter, 'y' => $yOffset];
+        $positions['llm'] = ['x' => $xCenter + $xSpacing * 1.5, 'y' => $yOffset];
+
+        if (isset($this->nodes['thought_llm'])) {
+            $positions['thought_llm'] = ['x' => $xCenter + $xSpacing * 2.5, 'y' => $yOffset];
+        }
         $yOffset += $ySpacing;
 
-        // ReAct or LLM
+        // Layer 4: ReAct (if enabled)
         if (isset($this->nodes['react'])) {
             $positions['react'] = ['x' => $xCenter, 'y' => $yOffset];
             $yOffset += $ySpacing;
         }
 
-        $positions['llm'] = ['x' => $xCenter, 'y' => $yOffset];
-
-        if (isset($this->nodes['thought_llm'])) {
-            $positions['thought_llm'] = ['x' => $xCenter + $xSpacing, 'y' => $yOffset];
-        }
-
-        $yOffset += $ySpacing;
-
-        // Tools in a row
+        // Layer 5: Tools in a horizontal row
         $tools = array_filter($this->nodes, fn($n) => $n['type'] === self::NODE_TOOL);
         if (count($tools) > 0) {
-            $startX = $xCenter - ((count($tools) - 1) * ($xSpacing / 2));
+            $count = count($tools);
+            // Calcular espaciado basado en cantidad de tools
+            $toolSpacing = min($xSpacing, 800 / max($count, 1));
+            $totalWidth = ($count - 1) * $toolSpacing;
+            $startX = $xCenter - ($totalWidth / 2);
             $i = 0;
             foreach ($tools as $node) {
-                $positions[$node['id']] = ['x' => $startX + ($i * $xSpacing / 1.5), 'y' => $yOffset];
+                $positions[$node['id']] = ['x' => $startX + ($i * $toolSpacing), 'y' => $yOffset];
                 $i++;
             }
             $yOffset += $ySpacing;
         }
 
-        // Output at bottom
+        // Layer 6: Output at bottom center
         $positions['output'] = ['x' => $xCenter, 'y' => $yOffset];
 
         return $positions;
