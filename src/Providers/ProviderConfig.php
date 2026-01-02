@@ -270,6 +270,34 @@ class ProviderConfig implements JsonSerializable
     }
 
     /**
+     * Creates an OpenRouter-specific config.
+     *
+     * OpenRouter provides a unified API gateway with access to 400+ models
+     * from 50+ providers (OpenAI, Anthropic, Google, Meta, etc.).
+     *
+     * @param string $apiKey The OpenRouter API key
+     * @param string $model The model (e.g., 'openai/gpt-4', 'anthropic/claude-3-opus')
+     *
+     * @see https://openrouter.ai/
+     */
+    public static function forOpenRouter(
+        string $apiKey,
+        string $model = 'openai/gpt-4-turbo'
+    ): self {
+        return new self(
+            $apiKey,
+            $model,
+            'https://openrouter.ai/api/v1',
+            self::DEFAULT_TIMEOUT,
+            self::DEFAULT_MAX_RETRIES,
+            [],
+            [],
+            null,
+            null
+        );
+    }
+
+    /**
      * Gets the API key.
      */
     public function getApiKey(): string

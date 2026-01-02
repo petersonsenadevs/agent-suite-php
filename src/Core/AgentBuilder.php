@@ -25,6 +25,7 @@ use AgentPHP\Providers\GoogleProvider;
 use AgentPHP\Providers\GroqProvider;
 use AgentPHP\Providers\OllamaProvider;
 use AgentPHP\Providers\OpenAIProvider;
+use AgentPHP\Providers\OpenRouterProvider;
 use AgentPHP\Providers\ProviderConfig;
 use AgentPHP\Providers\ProviderFactory;
 use AgentPHP\Tools\ToolRegistry;
@@ -252,6 +253,52 @@ class AgentBuilder
         string $model = 'llama-3.1-70b-versatile'
     ): self {
         $this->provider = GroqProvider::create($apiKey, $model);
+
+        return $this;
+    }
+
+    /**
+     * Sets an OpenRouter provider for accessing 400+ models from 50+ providers.
+     *
+     * OpenRouter provides a unified API gateway that normalizes requests
+     * across multiple LLM providers (OpenAI, Anthropic, Google, Meta, etc.)
+     * with features like automatic fallback, smart routing, and consistent API format.
+     *
+     * @param string $apiKey The OpenRouter API key
+     * @param string $model The model ID (e.g., 'openai/gpt-4-turbo', 'anthropic/claude-3-opus')
+     * @param string|null $baseUrl Optional custom base URL
+     *
+     * @see https://openrouter.ai/
+     * @see https://openrouter.ai/docs/models
+     *
+     * @example
+     * // Basic usage with OpenAI GPT-4 Turbo
+     * $agent = AgentBuilder::create()
+     *     ->withOpenRouter($apiKey)
+     *     ->build();
+     *
+     * // With Anthropic Claude 3 Opus
+     * $agent = AgentBuilder::create()
+     *     ->withOpenRouter($apiKey, 'anthropic/claude-3-opus')
+     *     ->build();
+     *
+     * // With custom base URL
+     * $agent = AgentBuilder::create()
+     *     ->withOpenRouter($apiKey, 'openai/gpt-4', 'https://custom.openrouter.ai/api/v1')
+     *     ->build();
+     */
+    public function withOpenRouter(
+        string $apiKey,
+        string $model = 'openai/gpt-4-turbo',
+        ?string $baseUrl = null
+    ): self {
+        $config = ProviderConfig::forOpenRouter($apiKey, $model);
+
+        if ($baseUrl !== null) {
+            $config = $config->withBaseUrl($baseUrl);
+        }
+
+        $this->provider = new OpenRouterProvider($config);
 
         return $this;
     }
@@ -891,6 +938,40 @@ class AgentBuilder
     }
 
     /**
+     * Convenience method to set up OpenRouter for thought phase.
+     *
+     * OpenRouter provides access to 400+ models from 50+ providers,
+     * making it an excellent choice for cost-effective thinking phases.
+     *
+     * @param string $apiKey The OpenRouter API key
+     * @param string $model The model ID (default: openai/gpt-4o-mini for cost efficiency)
+     * @param float|null $temperature Optional temperature
+     *
+     * @example
+     * $agent = AgentBuilder::create()
+     *     ->withAnthropic($anthropicKey, 'claude-3-opus')           // Main: Claude for actions
+     *     ->withThoughtOpenRouter($openrouterKey, 'openai/gpt-4o-mini') // Think: Fast & cheap
+     *     ->withReActMode(true)
+     *     ->build();
+     */
+    public function withThoughtOpenRouter(
+        string $apiKey,
+        string $model = 'openai/gpt-4o-mini',
+        ?float $temperature = null
+    ): self {
+        $config = ProviderConfig::forOpenRouter($apiKey, $model);
+
+        if ($temperature !== null) {
+            $config = $config->withTemperature($temperature);
+        }
+
+        $provider = new OpenRouterProvider($config);
+        $this->config->setThoughtProvider($provider);
+
+        return $this;
+    }
+
+    /**
      * Adds a provider option.
      *
      * @param string $key The option key
@@ -1039,7 +1120,7 @@ class AgentBuilder
         $errors = [];
 
         if ($this->provider === null) {
-            $errors[] = 'Provider is required. Use withOpenAI(), withAnthropic(), withGoogle(), or withProvider()';
+            $errors[] = 'Provider is required. Use withOpenAI(), withAnthropic(), withGoogle(), withOpenRouter(), withGroq(), or withProvider()';
         }
 
         if (!empty($errors)) {

@@ -21,6 +21,7 @@ class ProviderFactory
         'openai' => OpenAIProvider::class,
         'anthropic' => AnthropicProvider::class,
         'google' => GoogleProvider::class,
+        'openrouter' => OpenRouterProvider::class,
     ];
 
     /**
@@ -98,6 +99,19 @@ class ProviderFactory
     }
 
     /**
+     * Creates an OpenRouter provider.
+     *
+     * @param string $apiKey The API key
+     * @param string $model The model to use
+     */
+    public static function openrouter(
+        string $apiKey,
+        string $model = 'openai/gpt-4-turbo'
+    ): OpenRouterProvider {
+        return OpenRouterProvider::create($apiKey, $model);
+    }
+
+    /**
      * Creates a provider from environment variables.
      *
      * @param string $provider The provider name
@@ -122,6 +136,10 @@ class ProviderFactory
             'google' => self::google(
                 self::getEnv('GOOGLE_API_KEY'),
                 self::getEnv('GOOGLE_MODEL', 'gemini-pro')
+            ),
+            'openrouter' => self::openrouter(
+                self::getEnv('OPENROUTER_API_KEY'),
+                self::getEnv('OPENROUTER_MODEL', 'openai/gpt-4-turbo')
             ),
             default => throw new ProviderException(
                 "Unknown provider: {$provider}",
@@ -180,6 +198,7 @@ class ProviderFactory
             'openai' => OpenAIProvider::class,
             'anthropic' => AnthropicProvider::class,
             'google' => GoogleProvider::class,
+            'openrouter' => OpenRouterProvider::class,
         ];
     }
 
