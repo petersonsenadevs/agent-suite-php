@@ -263,11 +263,12 @@ $agent = AgentBuilder::create()
     ->withOpenAI($config['api_key'], $config['model'])
     ->withName('InvestigadorReAct')
     ->withSystemPrompt(
-        'Eres un agente de investigacion que usa razonamiento paso a paso. ' .
+        'Eres un agente de investigacion llama REBELIN que usa razonamiento paso a paso. ' .
         'Antes de cada accion, piensa cuidadosamente que informacion necesitas. ' .
         'Usa las herramientas disponibles para buscar datos y hacer calculos. ' .
         'Cuando tengas suficiente informacion, proporciona una respuesta completa.'
-    )
+    )->withDebugMode(enabled: true)
+    ->withRequiredThought(true)
     ->withTools([
         new WikiSearchTool(),
         new CalculatorTool(),

@@ -45,14 +45,14 @@ $config = [
     'dashboard_api_key' => $_ENV['AGENTPHP_API_KEY'] ?? getenv('AGENTPHP_API_KEY') ?: 'aphp_sk_your_api_key_here',
 
     // Agent settings
-    'agent_name' => 'TestInteractivo2',  
+    'agent_name' => 'pruebanueva',  
     'project' => 'e-commerce-support',
     'environment' => 'development',
     'version' => '2.1.0',
     'description' => 'Customer support agent with knowledge base, order management, and refund processing.',
 
     // Tracing mode: 'console', 'json', 'http', 'all'
-    'tracing_mode' => $_ENV['TRACING_MODE'] ?? getenv('TRACING_MODE') ?: 'console',
+    'tracing_mode' => $_ENV['TRACING_MODE'] ?? getenv('TRACING_MODE') ?: 'http',
 ];
 
 // =============================================================================
