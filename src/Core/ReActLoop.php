@@ -535,30 +535,6 @@ PROMPT;
         );
     }
 
-    /**
-     * Executes a thought-only call (no tools).
-     *
-     * Uses the thought provider/model if configured, otherwise falls back
-     * to the main provider.
-     *
-     * @param array $options Additional options
-     */
-    private function executeThoughtCall(array $options = []): Response
-    {
-        return $this->executeProviderCall($options, true);
-    }
-
-    /**
-     * Executes an action call (with tools).
-     *
-     * Always uses the main provider.
-     *
-     * @param array $options Additional options
-     */
-    private function executeActionCall(array $options = []): Response
-    {
-        return $this->executeProviderCall($options, false);
-    }
 
     /**
      * Executes tool calls.

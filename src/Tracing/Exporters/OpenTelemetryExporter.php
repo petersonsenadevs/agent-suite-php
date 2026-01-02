@@ -277,7 +277,7 @@ class OpenTelemetryExporter implements TraceExporter
     /**
      * Converts a value to OTLP format.
      */
-    private function convertValue($value): array
+    private function convertValue(mixed $value): array
     {
         if (is_string($value)) {
             return ['stringValue' => $value];

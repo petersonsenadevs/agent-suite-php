@@ -553,8 +553,11 @@ class AgentWorkflow implements JsonSerializable
 
     /**
      * Fires event callbacks.
+     *
+     * @param string $event The event name
+     * @param mixed ...$args Event arguments
      */
-    private function fireCallback(string $event, ...$args): void
+    private function fireCallback(string $event, mixed ...$args): void
     {
         if (!isset($this->callbacks[$event])) {
             return;

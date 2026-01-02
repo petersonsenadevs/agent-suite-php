@@ -165,11 +165,7 @@ class GoogleMessageFormatter extends AbstractMessageFormatter
     {
         if ($toolCall instanceof ToolCall) {
             $args = $toolCall->getArguments();
-            // Ensure args is an array, not a JSON string
-            if (is_string($args)) {
-                $decoded = json_decode($args, true);
-                $args = is_array($decoded) ? $decoded : [];
-            }
+            // getArguments() always returns an array
 
             return [
                 'functionCall' => [

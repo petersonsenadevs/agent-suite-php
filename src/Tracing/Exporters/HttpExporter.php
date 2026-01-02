@@ -484,10 +484,6 @@ class HttpExporter implements TraceExporter
      */
     private function send(array $payload): bool
     {
-        echo "[HttpExporter] Sending to {$this->endpoint}\n";
-        echo "[HttpExporter] Agent ID: {$this->agentId}\n";
-        echo "[HttpExporter] Spans: " . count($payload['spans'] ?? []) . "\n";
-
         if (!function_exists('curl_init')) {
             return $this->sendWithFileGetContents($payload);
         }
@@ -496,8 +492,6 @@ class HttpExporter implements TraceExporter
 
         $headers = $this->buildRequestHeaders();
         $jsonPayload = json_encode($payload);
-
-        echo "[HttpExporter] Payload size: " . strlen($jsonPayload) . " bytes\n";
 
         // Compress if enabled and payload is large enough
         // Skip compression for localhost (development) as it requires special server config
@@ -533,18 +527,12 @@ class HttpExporter implements TraceExporter
         $errno = curl_errno($ch);
         curl_close($ch);
 
-        echo "[HttpExporter] HTTP {$httpCode}\n";
-
         if ($response === false || $errno !== 0) {
-            echo "[HttpExporter] ERROR: cURL {$errno}: {$error}\n";
             error_log('HttpExporter: cURL error: ' . $error);
             return false;
         }
 
-        echo "[HttpExporter] Response: {$response}\n";
-
         $success = $httpCode >= 200 && $httpCode < 300;
-        echo "[HttpExporter] " . ($success ? "SUCCESS" : "FAILED") . "\n";
 
         return $success;
     }

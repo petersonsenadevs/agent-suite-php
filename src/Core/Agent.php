@@ -786,7 +786,7 @@ class Agent
                     'requires_approval' => $tool->requiresApproval(),
                 ];
             }, $this->tools->all()),
-            'middlewares' => array_map(function ($middleware) {
+            'middlewares' => array_map(function (object $middleware) {
                 $config = [];
                 if (method_exists($middleware, 'toArray')) {
                     $config = $middleware->toArray();
@@ -823,7 +823,7 @@ class Agent
     /**
      * Gets the middleware type name.
      */
-    private function getMiddlewareType($middleware): string
+    private function getMiddlewareType(object $middleware): string
     {
         $class = get_class($middleware);
         $parts = explode('\\', $class);

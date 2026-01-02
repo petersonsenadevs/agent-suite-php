@@ -22,9 +22,9 @@ abstract class AbstractResponseParser implements ResponseParserInterface
     {
         $error = $data['error'] ?? [];
 
-        if (is_string($error)) {
+        if (is_string($error) || !is_array($error)) {
             return [
-                'message' => $error,
+                'message' => (string) $error,
                 'code' => null,
                 'details' => [],
             ];
